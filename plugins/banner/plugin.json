@@ -1,0 +1,11 @@
+{
+    "name": "banner",
+    "title": "轮播管理",
+    "version": "1.0.0",
+    "description": "轮播插件：教务管理首页轮播图（排序/显隐），供小程序与门户调用。",
+    "requires": [],
+    "feature": "banner.manage",
+    "menu": [
+        {"path": "", "title": "轮播管理", "group": "教务", "icon": "轮"}
+    ]
+}

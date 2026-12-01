@@ -1,0 +1,11 @@
+{
+    "name": "news",
+    "title": "新闻管理",
+    "version": "1.0.0",
+    "description": "新闻插件：教务发布/置顶/删除新闻，学生浏览已发布新闻与评论（只读）。",
+    "requires": [],
+    "feature": "news.manage",
+    "menu": [
+        {"path": "", "title": "新闻管理", "group": "教务", "icon": "闻"}
+    ]
+}
