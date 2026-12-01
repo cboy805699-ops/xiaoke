@@ -1,0 +1,11 @@
+{
+    "name": "demo",
+    "title": "示例插件",
+    "version": "1.0.0",
+    "description": "插件开发样板：路由注册、菜单声明、自带视图与数据表迁移。新插件照此目录结构复制即可。",
+    "requires": [],
+    "feature": null,
+    "menu": [
+        {"path": "", "title": "示例列表", "group": "系统", "icon": "◆"}
+    ]
+}
