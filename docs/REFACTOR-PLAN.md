@@ -176,7 +176,7 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 | 范围：保留 | **微信支付**（`modules/payment/WechatPay.php`、`platform/pages/website/pay_notify_wechat.php`）不属于登录功能，本次决策不涉及；历史数据表（如 `wx_bind_requests`）保留不删，避免破坏历史数据，只移除功能入口与调用逻辑 |
 | 执行时机 | 编写 `auth` 登录插件、新登录页上线时同步执行；届时新登录页只保留账号密码方式，旧站与管理端相关入口一并移除 |
 | 验收标准 | 新登录页无微信登录入口；旧站与管理端不再出现微信登录/绑定功能；账号密码登录、已登录用户跨系统会话保持正常 |
-| 当前状态 | ✅ 已执行（P9 auth 插件上线：新登录页仅账号密码；mp_wx_* 等旧站微信功能不迁移、随旧站退役；`/mp/bridge/login` 为 web-view 会话桥接暂保留，见 `docs/CHANGES-P9.md` 第五章） |
+| 当前状态 | ✅ 已执行（P9 auth 插件上线：新登录页仅账号密码；mp_wx_* 等旧站微信功能不迁移、随旧站退役；`/mp/bridge/login` 为 web-view 会话桥接**保留**——2026-12-01 确认 bridge/login 先别删，web-view 页面先出完再评估下线，见 `docs/CHANGES-P9.md` 第五章） |
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
