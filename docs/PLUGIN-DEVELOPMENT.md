@@ -120,7 +120,7 @@ class ArtController
 ### 第 5 步：写视图 `plugins/art/views/index.php`
 
 模板里用 `view('art::index', ['works' => $works])` 调用；`$works` 直接是变量。
-输出用户内容时用 `e($v)` 转义（框架全局函数）。可参考 `plugins/demo/views/list.php`；真实业务样板见 `plugins/student/`（学员管理）和 `plugins/course/`（课程管理）。需要"教务端 + 学生端"双视角的插件，参考 `plugins/checkin/`（签到）与 `plugins/homework/`（作业）——它们在同一个入口类里用两组守卫分别注册管理路由和学生路由。
+输出用户内容时用 `e($v)` 转义（框架全局函数）。可参考 `plugins/demo/views/list.php`；真实业务样板见 `plugins/student/`（学员管理）和 `plugins/course/`（课程管理）。需要"教务端 + 学生端"双视角的插件，参考 `plugins/checkin/`（签到）与 `plugins/homework/`（作业）——它们在同一个入口类里用两组守卫分别注册管理路由和学生路由。**不受套餐控制的基础功能插件**（features 表无对应功能码）参考 `plugins/news/` 与 `plugins/banner/`——只挂角色守卫、不挂 `FeatureGate`，`plugin.json` 的 `feature` 字段仅作声明。删除时需要级联清理关联数据的，参考 `plugins/news/` 的 `delete()`（事务 + 子查询清理评论点赞）。
 
 ### 第 6 步：安装并访问
 
