@@ -50,19 +50,15 @@ class App
         // 全局帮助函数
         require_once $rootDir . '/src/helpers.php';
 
-        // 独立配置：读取本项目 .env，不再依赖旧项目 modules/
-        Config::load($rootDir);
-
-        // 独立 PDO 连接（与旧库同源，但不加载旧代码）
-        $dsn = 'mysql:host=' . (Config::get('DB_HOST', '127.0.0.1') ?? '127.0.0.1')
-            . ';dbname=' . (Config::get('DB_NAME', '') ?? '')
-            . ';charset=utf8mb4';
-        $pdo = new \PDO($dsn, Config::get('DB_USER', '') ?? '', Config::get('DB_PASS', '') ?? '', [
-            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
-            \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
-            \PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
-        Db::boot($pdo);
+        // 数据库依赖原项目 D:/xiaoke 的配置与连接封装（单一数据源）。
+        // 可用环境变量 XIAOKE_LEGACY_ROOT 覆盖旧项目路径。
+        $legacyRoot = getenv('XIAOKE_LEGACY_ROOT') ?: 'D:/xiaoke';
+        if (!is_file($legacyRoot . '/modules/config.php') || !is_file($legacyRoot . '/modules/db.php')) {
+            throw new \RuntimeException("旧项目配置未找到：{$legacyRoot}/modules/（设置 XIAOKE_LEGACY_ROOT 指向旧项目）");
+        }
+        require_once $legacyRoot . '/modules/config.php';
+        require_once $legacyRoot . '/modules/db.php';
+        Db::boot(\Database::getInstance()->getConnection());
 
         // 插件装载（enabledPlugins 为空 = 全部启用）
         $manager = new PluginManager($rootDir, $app->router, $app->menu, $enabledPlugins);

@@ -6,7 +6,7 @@
  * 兼容风格（无需 rewrite）：      https://域名/v2.php?_r=demo
  *
  * CLI 安装插件（幂等建表）：php v2.php install
- * 独立项目：D:/xiaoke1（数据库沿用原 xiaoke 的库，通过本项目 .env 配置连接）
+ * 独立项目：D:/xiaoke1（数据库依赖原项目 D:/xiaoke 的 modules/config.php + db.php，可通过 XIAOKE_LEGACY_ROOT 指定路径）
  */
 declare(strict_types=1);
 

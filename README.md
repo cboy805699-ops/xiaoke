@@ -1,0 +1,53 @@
+# 销课云 v2（D:/xiaoke1）
+
+> 面向教培机构的多租户 SaaS 教务系统。新旧项目并行开发，**日常新功能只在 xiaoke1 开发**。
+
+## 三个目录的关系（先看懂这个）
+
+| 目录 | 角色 | 能否改动 |
+|---|---|---|
+| `D:/xiaoke` | 旧项目（稳定线上版），也是**数据库配置的唯一来源**：`modules/config.php` + `modules/db.php` | 只读，不要改 |
+| `D:/xiaoke1` | 新项目：统一框架 + 插件化架构，所有新功能在这里开发 | 随便改 |
+| 数据库 | 两边共用同一个 MySQL 库；新库按 `sql/schema-clean.sql` 建，**只建表、不带冗余历史数据** | — |
+
+新框架通过环境变量 `XIAOKE_LEGACY_ROOT` 找到旧项目配置（默认 `D:/xiaoke`）。
+
+## 快速开始
+
+```bash
+# 进入项目
+cd D:/xiaoke1
+
+# 用本机 PHP 8.2
+set PHP=D:/phpstudy_pro/Extensions/php/php8.2.9nts/php.exe
+
+# 安装/升级插件（幂等，可重复执行）
+%PHP% v2.php install
+
+# 本地起服务，浏览器访问 http://127.0.0.1:8099/v2.php?_r=demo
+%PHP% -S 127.0.0.1:8099 -t D:/xiaoke1
+
+# 查看插件化框架跑通的示例
+http://127.0.0.1:8099/v2.php?_r=demo
+```
+
+## 怎么加一个新功能（一句话版）
+
+复制 `plugins/demo/` → 改名 → 写 `plugin.json` + 入口类 + 控制器 + 视图 → 访问 `/v2.php?_r=你的插件名`。**不用改内核，不用改其它插件。**
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [docs/REFACTOR-PLAN.md](docs/REFACTOR-PLAN.md) | 重构总说明：为什么改、改成什么样、数据库方案、阶段计划、团队规范（**新成员先读这个**） |
+| [docs/PLUGIN-DEVELOPMENT.md](docs/PLUGIN-DEVELOPMENT.md) | 插件开发手册：从零写一个插件的完整步骤和代码模板 |
+| [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
+| [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
+
+## 当前状态（2026-12-01）
+
+- ✅ 插件化框架内核：路由 / 插件管理 / 菜单注册 / 数据库访问 / 视图
+- ✅ demo 示例插件跑通（含建表、列表、增删改）
+- ✅ 干净库结构生成（70 张表，剔除 30 张遗留表）
+- ⬜ 鉴权守卫 + 租户/SaaS 功能迁移
+- ⬜ 第一个真实业务插件（学员管理 / 课程管理）

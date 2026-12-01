@@ -1,154 +1,214 @@
-# 销课云（xiaoke）项目文档与重构方案
+# 销课云 v2 重构总说明（团队版）
 
-> 生成日期：2026-12-01
-> 现状规模：260 个 PHP 文件 / 约 6.9 万行 / 100 张数据表 / 微信小程序 43 个文件
+| 项目 | 内容 |
+|---|---|
+| 文档版本 | v1.0 |
+| 更新日期 | 2026-12-01 |
+| 适用对象 | 开发、测试、运维、新加入的团队成员 |
+| 对应代码 | `D:/xiaoke1`（独立 git 仓库，初始提交 `b2d7016`） |
+| 旧项目 | `D:/xiaoke`（只读保留，git tag `v1-freeze` 是原版快照） |
 
 ---
 
-## 一、项目定位
+## 一、为什么要重构
 
-**销课云**是一个面向教培机构（书法/美术/学科类培训机构）的**多租户 SaaS 管理系统**，三层结构：
+现有系统（D:/xiaoke）能跑，但继续加功能会越来越慢：
 
-| 层 | 入口 | 说明 |
+| 问题 | 具体证据 | 后果 |
 |---|---|---|
-| 平台层（SaaS 官网 + 超管后台） | `?app=platform` → `platform/router.php` | 官网首页/定价/注册下单、平台超管管理租户/套餐/功能开关/订单 |
-| 租户层（机构教务系统） | `?app=tenant&tenant=slug` → `index.php` 路由表 | 机构日常教务：学员/课程/销课/签到/作业/字帖/新闻/预约/佣金/积分 |
-| 小程序端（学生/家长） | `miniprogram/` + 根目录 `mp_*.php` 接口 | 课表查询、作业提交、签到、录音/字帖上传、订阅消息 |
+| 一个函数文件几千行 | `modules/functions.php` 3980 行、`pages/functions.php` 3741 行 | 谁都不敢改，改一处崩全局 |
+| 页面文件里混着查库、业务逻辑和 HTML | `pages/` 下 150+ 个 PHP 文件，`homework_chat.php` 1777 行 | 复用困难，同类功能重复写 |
+| 路由靠硬编码数组 | `index.php` 中 400 行 `action => 文件` 映射 | 新增一个功能要同时改多处白名单 |
+| 每请求全量改写 HTML | `rewriteTenantUrlsInHtml()` 的全局 `ob_start` 回调 | 响应变慢，问题难排查 |
+| 数据表 100 张，约 30 张是早期模板残留 | `waybills`、`construction_projects`、`recruitments` 等在代码中零引用 | 备份、迁移、理解成本都高 |
 
-技术栈：PHP 8.2 + PDO(MySQL 8, utf8mb4) + 原生小程序。部署：Nginx + PHP-FPM（见 DEPLOY.md）。
+**目标**：响应更快、代码更少、未来新增科目或功能时只加插件不动老代码。
 
-## 二、功能清单（按模块）
+## 二、重构的四条硬原则
 
-**学员与课务**：学员档案/微信绑定/回访、课程管理、课时包/续费包、排课（class_times）、销课记录（course_records）、课时备份、停课/赠课/退费。
+1. **内核极小**：`src/` 只放框架能力（路由、插件管理、请求响应、数据库、视图），**不放任何业务逻辑**。
+2. **业务皆插件**：每个功能模块是一个独立目录 `plugins/xxx/`，自带路由、控制器、视图、建表脚本。
+3. **加功能不改老代码**：新增科目（美术/音乐/舞蹈等）= 新增一个插件目录；删除功能 = 停用插件。
+4. **数据库沿用旧项目的配置**：新项目不复制配置，通过 `D:/xiaoke/modules/config.php` + `db.php` 连接同一个库（`XIAOKE_LEGACY_ROOT` 可改路径）。
 
-**签到**：签到任务（定时任务）、学员签到记录、手动补签。
-
-**作业**：作业发布/提交/批改、作业对话（homework_chat，1777 行大文件）。
-
-**字帖**：字帖上传/编辑/字库/导出打印（copybook_*，8 个页面 + 导出模块）。
-
-**内容与运营**：新闻公告（含评论/点赞）、轮播图、海报（campus_poster/referral_poster/copybook 海报 + canvas 模板）、公共视频课、自定义页面（page_content）。
-
-**预约试听**：预约表单自定义字段、预约记录。
-
-**招生裂变**：推广员（promoter）、推荐码、佣金/提现审核、佣金设置。
-
-**积分商城**：学员积分、积分商品、兑换记录。
-
-**多校区**：校区管理/切换、按校区隔离数据（tenant_campuses / user_campus_scopes）。
-
-**SaaS 商业化**：套餐 plans / 功能开关 features / 订单 orders / 微信&支付宝支付回调 / 短信验证码注册、租户分组角色、续费管理。
-
-**平台超管**：租户管理、订单、套餐编辑、公告、上传设置、云存储迁移、海报预设。
-
-**小程序接口**：租户搜索、票据登录（ticket login）、录音/字帖/文件上传、订阅消息上报、微信手机号绑定。
-
-## 三、现状问题诊断（重构依据）
-
-### 3.1 结构性问题
-1. **上帝文件**：`modules/functions.php` 3980 行 + `pages/functions.php` 3741 行，几十个全局函数混杂鉴权/工具/业务/HTML 输出。
-2. **页面文件=控制器+模型+视图三合一**：`pages/` 150+ 个文件，每个都是"取数+HTML+POST 处理"混写，`homework_chat.php` 1777 行、`pages/index.php` 1443 行。
-3. **路由靠 400 行硬编码数组**：`index.php` 里 `action => 文件` 映射 + 多处 action 白名单（上传/录音/CSRF/FeatureGate 各自维护一份列表，新增功能要改 3~4 处）。
-4. **全局输出缓冲改写 HTML**：`rewriteTenantUrlsInHtml()` 对每个页面跑 ob 回调改 URL——性能杀手，且掩盖路由设计问题。
-5. **散落的根目录入口**：`mp_login.php`、`mp_search.php` 等 10 个根目录接口与 `pages/mp_*.php` 重复，入口不统一。
-
-### 3.2 数据层问题
-6. **~100 张表里约 1/3 是无关遗留表**（construction_projects、waybills、logistics、recruitments、member_wallets、order_contracts、languages、social_icons……），来自早期模板项目，徒增备份/心智负担。
-7. `fix_checkin_*.sql`（5 个）、`*.bak` 文件、1MB+ 的 SQL 备份混在项目根目录；`release/xiaoke-optimize-update/` 整套代码副本。
-
-### 3.3 性能问题
-8. 每请求都 `require functions.php`（近 4000 行）+ saas bootstrap + FeatureGate 查询；无 opcache 预热、无请求级缓存。
-9. HTML 全量 ob 改写（见 4）；部分列表页无分页/无索引（`update_optimize_indexes.sql` 是事后补救）。
-
-## 四、重构目标
-
-- **响应更快**：去掉全局 ob 改写、精简每请求加载、补索引、开启 opcache、热点查询加缓存。
-- **代码更少**：统一 CRUD 骨架 + 通用列表/表单组件，目标代码量压缩到现有的 40%~50%。
-- **利于加功能**：分层清晰（路由→控制器→服务→数据访问），新增一个功能只碰"1 个控制器 + 1 个服务类 + 路由注册"三处。
-
-## 五、目标架构：统一框架 + 插件化（保持 PHP + MySQL + 现有数据库）
-
-核心设计理念：**内核极小、业务皆插件**。未来新增科目（美术/音乐/舞蹈等）或新功能，都是"安装一个新插件"，不碰内核和其它插件。
+## 三、新旧项目与数据库的关系
 
 ```text
-src/                     # 内核（框架，不含任何业务逻辑）
-  Core/
-    Autoloader.php       # 自动加载（内核 + 插件）
-    App.php              # 启动器：配置、DB、Session、插件装载
-    Router.php           # 动态路由：插件可注册路由，支持参数与中间件
-    Request.php          # 请求封装
-    Response.php         # 响应封装（html/json/redirect）
-    View.php             # 模板渲染（插件自带视图目录）
-    Db.php               # 数据访问封装（复用现有 modules/db.php 的 Database）
-    PluginManager.php    # 插件管理：扫描/装载/启停/校验
-    MenuRegistry.php     # 菜单注册表：插件声明菜单项，统一渲染侧边栏
-    PluginInterface.php  # 插件契约
-  Auth/                  # 平台超管 / 机构用户 / 小程序票据 三种守卫
-  Tenant/                # TenantResolver、CampusService、FeatureGate（迁移现有实现）
-plugins/                 # 业务插件目录，每个功能模块一个目录
-  demo/                  # 示例插件（契约样板）
-    plugin.json          # 插件清单：名称/版本/依赖/菜单声明
-    DemoPlugin.php       # 插件入口类：注册路由/菜单/迁移
-    controllers/
-    views/
-    migrations/          # 该插件自己的建表/改表脚本
-routes/
-  web.php  api.php  mp.php   # 兜底路由（登录、上传等公共能力）
-v2.php                   # 新框架入口（与旧 index.php 并行，逐步切流）
-miniprogram/             # 小程序（API 调用统一走 /api/*）
-sql/                     # 全局迁移记录表 migrations
+D:/xiaoke   （旧项目，只读）
+  ├── modules/config.php  ─┐
+  ├── modules/db.php      ─┼─> 新框架 App::boot() 加载它们 → 同一个 MySQL 库
+  └── index.php（旧入口）  ─┘         ↑
+                                     │
+D:/xiaoke1  （新项目，开发这里）      │
+  ├── v2.php（新入口） ── 插件路由 ───┘
+  ├── src/（框架内核）
+  ├── plugins/（业务插件）
+  └── sql/schema-clean.sql（新库结构：70 张表，无历史数据）
 ```
 
-**插件契约（plugin.json + PluginInterface）**：
+一句话：**代码分开、配置共用、数据同源；新库不装旧垃圾数据。**
 
-```json
-{
-  "name": "calligraphy",
-  "title": "书法科目",
-  "version": "1.0.0",
-  "requires": ["core-checkin"],
-  "feature": "copybook",
-  "menu": [
-    {"path": "calligraphy/copybooks", "title": "字帖管理", "group": "教务", "icon": "book"}
-  ]
-}
+## 四、代码目录说明
+
+```text
+xiaoke1/
+├── v2.php                  新入口（旧系统 index.php 不受影响）
+├── src/
+│   ├── helpers.php         全局帮助函数 view() / e()
+│   └── Core/
+│       ├── App.php         启动器：加载旧项目配置、实例化插件
+│       ├── Router.php      路由：/插件名/路径，支持 {id} 参数和中间件
+│       ├── PluginManager.php 扫描插件清单、按依赖排序、装载与安装
+│       ├── PluginInterface.php 插件必须实现的契约
+│       ├── MenuRegistry.php  收集插件菜单，供后台统一渲染
+│       ├── Request.php / Response.php / View.php / Db.php
+├── plugins/
+│   └── demo/               示例插件（所有新插件的样板）
+│       ├── plugin.json     清单：名称/版本/依赖/功能开关/菜单
+│       ├── DemoPlugin.php  入口：注册路由、菜单、建表
+│       ├── controllers/    业务逻辑
+│       ├── views/          模板
+│       └── migrations/     （可选）复杂迁移
+├── sql/
+│   ├── schema-clean.sql    干净库：70 张业务表，无 INSERT 历史数据
+│   └── schema-excluded.md  剔除的 30 张冗余表及原因
+├── tools/build_clean_schema.py  从旧 dump 重新生成干净库结构的脚本
+├── README.md               上手指南
+└── docs/
+    ├── REFACTOR-PLAN.md    本文档
+    └── PLUGIN-DEVELOPMENT.md 插件开发手册
 ```
 
-插件入口类实现 `PluginInterface`：
-- `register(Router $r)` —— 注册自己的路由（自动挂上鉴权/租户中间件）
-- `menu(): array` —— 声明侧边栏菜单（配合 plugin.json）
-- `install()/uninstall()` —— 幂等迁移（建表、补索引、写种子数据）
-- 依赖声明：插件可声明依赖其它插件，PluginManager 按拓扑序装载
-- **与 SaaS 套餐打通**：plugin.json 的 `feature` 字段对接现有 features/plan_features 表——套餐勾选了该功能，插件才对该租户可见可访问
+## 五、插件机制（重点）
 
-**新功能 = 写插件**：一个新科目或新功能的改动范围被限制在 `plugins/xxx/` 一个目录内（控制器+视图+迁移），满足"利于后期加功能"的硬需求。
+### 5.1 一个插件是什么
 
-## 六、分阶段实施计划
+一个目录 = 一个插件。最小插件只需 4 个文件：
 
-| 阶段 | 内容 | 交付物 |
+```text
+plugins/你的插件名/
+├── plugin.json        身份证
+├── 你的插件名Plugin.php  入口类
+├── controllers/       逻辑
+└── views/             页面
+```
+
+### 5.2 自动获得的能力
+
+| 能力 | 说明 |
+|---|---|
+| 路由前缀 | 插件注册 `/list`，实际访问 `/v2.php?_r=你的插件名/list`，插件之间不会撞路径 |
+| 菜单 | 插件在 `menu()` 里声明菜单项，`MenuRegistry` 自动汇总，后台侧边栏不用改模板 |
+| 建表迁移 | `install()` 里写幂等 SQL（`CREATE TABLE IF NOT EXISTS`），执行 `php v2.php install` 即可 |
+| 依赖管理 | `plugin.json` 的 `requires` 声明依赖，框架按拓扑顺序装载；缺依赖会报错跳过 |
+| 套餐联动 | `plugin.json` 的 `feature` 对应旧库 `features` 表；将来租户没开通该功能时插件不可见 |
+
+### 5.3 插件运行流程
+
+```text
+请求 → v2.php → App::boot() → 加载旧项目 DB 配置
+                            → PluginManager 扫描 plugins/*/plugin.json
+                            → 依赖排序 → 实例化插件 → 注册路由/菜单
+                       → Router 匹配路径 → 中间件 → 插件控制器 → 视图 → 响应
+```
+
+## 六、数据库方案
+
+### 6.1 连接
+
+新项目**不保存数据库密码**，由 `D:/xiaoke/modules/config.php` 读取旧项目 `.env` 提供。
+`XIAOKE_LEGACY_ROOT` 环境变量可指定旧项目路径，方便部署到别的机器。
+
+### 6.2 新库结构
+
+| 项目 | 数量 | 说明 |
 |---|---|---|
-| P0 准备 | git 打 tag `v1-freeze`；建 `v2/` 开发分支或新目录；清理 .bak/临时 SQL/release 副本 | 干净基线 |
-| P1 框架内核 | App/Router/Request/Response/View/Db + PluginManager/MenuRegistry + 插件契约 + demo 示例插件跑通 | 框架骨架可用 |
-| P2 核心教务 | 学员、课程、排课、销课（使用频率最高的 4 个模块） | 机构可日常使用 |
-| P3 教学延伸 | 签到、作业、字帖 | — |
-| P4 运营变现 | 新闻/轮播/海报、预约、积分商城、佣金推广 | — |
-| P5 小程序 | `/api/mp/*` 统一接口，小程序只改 API_BASE | 小程序全功能 |
-| P6 SaaS 层 | 官网、套餐/功能开关/订单/支付回调、平台超管后台 | 商业闭环 |
-| P7 数据瘦身与性能 | 删除无关遗留表、补索引、opcache、缓存层 | 响应达标 |
+| 旧库 | 100 张表 | 含历史数据 |
+| 新库 | **70 张表** | 只建结构，**不导入任何历史数据** |
+| 剔除 | 30 张 | 早期模板残留，业务代码零引用（清单见 `sql/schema-excluded.md`） |
 
-每阶段结束跑一遍验收清单（DEPLOY.md 第 7 节）再进入下一阶段；旧版整目录保留可随时回滚。
+保留标准 = 旧项目 `install_saas.php` 认定的必需租户表 + 平台/SaaS/小程序/通知/流水表。
 
-## 七、性能优化清单（贯穿各阶段）
+### 6.3 建库步骤（给运维）
 
-1. Nginx `try_files` 不变；PHP 开启 opcache（`opcache.enable=1, validate_timestamps=1`）。
-2. 删除全局 `ob_start('rewriteTenantUrlsInHtml')`（估算节省每请求 5~15ms + 内存）。
-3. `functions.php` 按用途拆进 `Support/` + `Services/`，按需自动加载（composer classmap 或简易 spl_autoload）。
-4. 列表页统一分页 + 复查索引（沿用 `update_optimize_indexes.sql` 成果，迁移到版本化迁移脚本）。
-5. 租户配置/套餐/功能开关查询加请求级缓存（单请求只查一次），可选文件缓存。
-6. 小程序高频接口（课表、作业列表）加 60 秒微缓存。
+```bash
+# 1. 建空库
+mysql -uroot -p -e "CREATE DATABASE xiaoke_v2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-## 八、风险与回滚
+# 2. 导入干净结构（只有 CREATE TABLE，没有数据）
+mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 
-- 全程 git 管理，P0 打基线 tag；每阶段独立 commit。
-- 新旧目录并行期（如选新目录方案），Nginx 切换前用线上库副本做回归测试。
-- 支付回调、小程序票据登录、CSRF 白名单三类逻辑迁移时单独重点验证。
+# 3. 改旧项目 .env 的 DB_NAME 为 xiaoke_v2（新项目通过旧配置连库）
+# 4. 初始化平台基础数据：用旧项目的 install_saas.php（仅首次，装完关掉 ALLOW_INSTALL）
+# 5. 安装插件表：php v2.php install
+```
+
+注意：新库是空业务数据，旧租户/学员数据不要直接灌进来；需要迁移的具体表和数据另行评估，逐表写迁移脚本。
+
+## 七、阶段计划与当前进度
+
+| 阶段 | 内容 | 状态 |
+|---|---|---|
+| P0 | git 基线、清理临时文件/重复副本 | ✅ 完成 |
+| P1 | 框架内核 + 插件契约 + demo 插件跑通 | ✅ 完成 |
+| P1.5 | 迁移到独立项目 xiaoke1 + 干净库结构 + 团队文档 | ✅ 完成 |
+| P2 | 鉴权守卫（平台/机构/小程序票据）；TenantResolver / FeatureGate 迁入框架 | ⬜ 待开始 |
+| P3 | 第一个真实业务插件：学员管理 + 课程管理 | ⬜ |
+| P4 | 签到、作业、字帖插件 | ⬜ |
+| P5 | 新闻/轮播/海报、预约、积分、佣金插件 | ⬜ |
+| P6 | 小程序统一 `/api/mp/*` 接口 | ⬜ |
+| P7 | SaaS 官网/套餐/订单/平台后台迁移；逐个切流 | ⬜ |
+
+切流方式：新旧入口并行，一个模块迁移完成并验收后再把该模块流量切到新入口，不做一次性大爆炸切换。
+
+## 八、性能约束
+
+1. 不在全局做 HTML 字符串改写（去掉旧版 `rewriteTenantUrlsInHtml`）。
+2. 每个请求只加载内核 + 已启用插件，不加载 4000 行的 `functions.php`。
+3. 列表查询统一分页；新建表必须有索引；慢查询进 `logs/`。
+4. 租户配置、套餐、功能开关做请求级缓存，单请求只查一次。
+5. 开启 PHP opcache。
+
+## 九、团队协作规范
+
+**提交规范**：`类型: 简短说明`，如 `feat: 学员插件列表页`、`fix: 修复签到统计`。
+
+**新增功能的标准动作**：
+
+1. `cp -r plugins/demo plugins/新功能名`
+2. 改 `plugin.json`（name 必须与目录同名）、改入口类名
+3. 写控制器、视图、迁移脚本
+4. `php v2.php install` 建表
+5. 访问 `/v2.php?_r=新功能名` 自检
+6. 提交到 xiaoke1 的 git
+
+**禁止事项**：
+
+- 不要把业务逻辑写进 `src/` 内核
+- 不要在插件里直接改别的插件的文件
+- 不要修改 `D:/xiaoke` 的任何代码（它只提供数据库配置）
+- 不要把数据库密码写进 xiaoke1（包括 `.env`）
+
+**验收清单**（每个插件交付前）：
+
+- [ ] `php -l` 语法检查通过
+- [ ] 列表页、新增、编辑、删除都点过一遍
+- [ ] 重复执行 `php v2.php install` 不报错（幂等）
+- [ ] 没有引入旧项目里的大文件式写法
+
+## 十、常见问题
+
+**Q：为什么连库还要依赖旧项目？**
+A：用户要求单一配置源，避免两边 `.env` 不一致导致连错库。
+
+**Q：新库为什么要去掉 30 张表？**
+A：它们是早期模板项目残留，业务代码零引用，只增加备份和理解成本。确需恢复时从旧 dump 单独提取建表语句。
+
+**Q：旧数据怎么办？**
+A：暂时不迁。新库从空数据起步，确需迁移的表逐表写脚本、逐表验收，不整体倒入。
+
+**Q：怎么确认框架正常？**
+A：访问 `/v2.php?_r=demo` 能看到示例页；`php v2.php install` 输出 `已安装插件: demo`。
+
+**Q：旧系统还能用吗？**
+A：能。`D:/xiaoke/index.php` 完全没改，旧功能照常运行，直到某个模块迁移完成并切流。
