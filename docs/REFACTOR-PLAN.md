@@ -155,6 +155,18 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 
 ## 七、阶段计划与当前进度
 
+### 登录界面实施约定（已决定，尚未执行）
+
+> 2026-12-01 决策：**将来重写登录界面时，不实现任何微信登录方式**；旧程序中与微信登录相关的入口，以及管理端里与微信登录相关的功能，一并去掉。当前阶段不改动登录相关代码，登录仍走旧站。
+
+| 项目 | 内容 |
+|---|---|
+| 范围：去掉 | 微信快捷登录 / 小程序票据登录、`mp_wx_login.php`、`mp_ticket_login.php`、`mp_wx_bind_apply.php`、`mp_wx_bind_self.php`、`mp_wx_complete_profile.php`、`pages/student_wx_bind.php`、`pages/student_wx_guests.php`、`pages/profile.php` 中的「微信登录」区块，以及 `MiniProgramService` 中微信登录、资料补全相关逻辑和 SaaS bootstrap 中的微信登录桥接判断 |
+| 范围：保留 | **微信支付**（`modules/payment/WechatPay.php`、`platform/pages/website/pay_notify_wechat.php`）不属于登录功能，本次决策不涉及；历史数据表（如 `wx_bind_requests`）保留不删，避免破坏历史数据，只移除功能入口与调用逻辑 |
+| 执行时机 | 编写 `auth` 登录插件、新登录页上线时同步执行；届时新登录页只保留账号密码方式，旧站与管理端相关入口一并移除 |
+| 验收标准 | 新登录页无微信登录入口；旧站与管理端不再出现微信登录/绑定功能；账号密码登录、已登录用户跨系统会话保持正常 |
+| 当前状态 | ⬜ 待执行（P2/P3 未动登录代码，`docs/CHANGES-P2.md` 中"登录页仍在旧系统"的限制仍然有效） |
+
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | P0 | git 基线、清理临时文件/重复副本 | ✅ 完成 |
