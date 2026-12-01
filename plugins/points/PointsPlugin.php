@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\points;
+
+use App\Auth\Auth;
+use App\Core\PluginInterface;
+use App\Core\Router;
+use App\Tenant\FeatureGate;
+
+/** 积分商城插件：教务端积分/商品/核销管理 + 学生端商城。 */
+final class PointsPlugin implements PluginInterface
+{
+    public function name(): string
+    {
+        return 'points';
+    }
+
+    public function register(Router $router): void
+    {
+        $manage = [Auth::requireRole(3), FeatureGate::middleware('points.shop')];
+
+        // 积分管理（按学生）
+        $router->get('/', [controllers\PointsController::class, 'index'], $manage);
+        $router->get('/manage/{studentId}', [controllers\PointsController::class, 'manage'], $manage);
+        $router->post('/manage/{studentId}', [controllers\PointsController::class, 'operate'], $manage);
+
+        // 商品管理
+        $router->get('/products', [controllers\PointsController::class, 'products'], $manage);
+        $router->get('/products/create', [controllers\PointsController::class, 'productCreate'], $manage);
+        $router->post('/products/create', [controllers\PointsController::class, 'productStore'], $manage);
+        $router->get('/products/edit/{id}', [controllers\PointsController::class, 'productEdit'], $manage);
+        $router->post('/products/edit/{id}', [controllers\PointsController::class, 'productUpdate'], $manage);
+        $router->get('/products/delete/{id}', [controllers\PointsController::class, 'productDelete'], $manage);
+        $router->get('/products/toggle/{id}', [controllers\PointsController::class, 'productToggle'], $manage);
+
+        // 学生端
+        $student = [[Auth::class, 'requireUser'], FeatureGate::middleware('points.shop')];
+        $router->get('/shop', [controllers\PointsController::class, 'shop'], $student);
+        $router->post('/shop/exchange/{id}', [controllers\PointsController::class, 'exchange'], $student);
+        $router->get('/mine', [controllers\PointsController::class, 'mine'], $student);
+    }
+
+    public function menu(): array
+    {
+        return [];
+    }
+
+    public function install(): void
+    {
+        // no-op：student_points / point_products / messages 由 sql/schema-clean.sql 建立
+    }
+}

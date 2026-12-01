@@ -1,0 +1,12 @@
+{
+    "name": "booking",
+    "title": "预约管理",
+    "version": "1.0.0",
+    "description": "预约插件：教务自定义表单字段、跟进预约记录；访客无需登录即可提交预约。",
+    "requires": [],
+    "feature": "booking.system",
+    "menu": [
+        {"path": "/records", "title": "预约记录", "group": "教务", "icon": "约"},
+        {"path": "", "title": "表单字段", "group": "教务", "icon": "单"}
+    ]
+}

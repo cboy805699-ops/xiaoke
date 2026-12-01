@@ -1,0 +1,12 @@
+{
+    "name": "points",
+    "title": "积分商城",
+    "version": "1.0.0",
+    "description": "积分插件：商品管理、教务加/扣积分与兑换核销退回，学生端商城兑换与积分流水。",
+    "requires": [],
+    "feature": "points.shop",
+    "menu": [
+        {"path": "/products", "title": "商品管理", "group": "教务", "icon": "品"},
+        {"path": "", "title": "积分管理", "group": "教务", "icon": "分"}
+    ]
+}
