@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
+use App\Core\Csrf;
 use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
@@ -94,8 +95,37 @@ class Auth
     public static function requirePlatformAdmin(Request $req): void
     {
         if (!self::platformAdmin()) {
-            Response::redirect('/index.php?app=platform&action=platform_login');
+            Response::redirect('/v2.php?_r=platform/login');
         }
+    }
+
+    /**
+     * 平台超管登录（旧 platformAdminLogin，modules/saas/bootstrap.php:42）：
+     * platform_admins 表 + status=1 + password_verify，成功后重置会话 id 并轮换 CSRF。
+     * @return array{success:bool,message:string}
+     */
+    public static function platformAdminLogin(string $username, string $password): array
+    {
+        try {
+            $admin = Db::first('SELECT * FROM platform_admins WHERE username = ? AND status = 1 LIMIT 1', [$username]);
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => '平台尚未初始化，请先运行安装脚本'];
+        }
+        if (!$admin || !password_verify($password, (string)$admin['password'])) {
+            return ['success' => false, 'message' => '账号或密码错误'];
+        }
+        Session::regenerate();
+        Session::set('platform_admin_id', (int)$admin['id']);
+        Session::set('platform_admin_name', (string)($admin['real_name'] ?: $admin['username']));
+        Csrf::rotate();
+        return ['success' => true, 'message' => '登录成功'];
+    }
+
+    /** 平台超管登出（旧 platformAdminLogout：仅清平台键，不影响同会话的机构用户登录） */
+    public static function clearPlatformAdmin(): void
+    {
+        Session::forget('platform_admin_id', 'platform_admin_name');
+        Csrf::rotate();
     }
 
     /** 中间件：机构用户或推广人任一 */

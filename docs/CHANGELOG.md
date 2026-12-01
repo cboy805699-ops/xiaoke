@@ -73,8 +73,17 @@
 - 修复 `TenantResolver::url()` 内嵌 query 编码 bug（22 处）：`$path` 严禁带 `?`，参数一律走 `$params` 数组
 - 端到端验证 44 项全过（引擎四分支+幂等、提现全状态机、凭证 MIME 拒绝、 promoters 增改删结、推广人登出）；测试数据已归零（备份 json 保留），夹具 `tools/p7c_fixture.php` 长期保留
 
+## P8 — SaaS 官网 / 套餐 / 平台后台迁移（详档 `CHANGES-P8.md`）
+
+- 新增 `plugins/platform/`（4 批合并交付）：超管登录/CSRF/布局/仪表盘 → 租户/订单管理 → 套餐/功能定义/用户组权限/公告 → SaaS 官网与机构注册，共 25 条路由（总数 135）
+- 新增框架级 `src/Core/Csrf.php`（token 同键 `$_SESSION['_csrf']`，新旧互通；POST 校验 403 + 登录后轮换）；`Auth` 增平台超管登录/登出方法
+- 官网注册七表事务流与旧版逐行对照（platform_users → tenants 试用14天 → tenant_members → 教务组+权限复制 → 总校 → users 教务账号）；slug=u+手机号后6位
+- 决策：checkout/支付确认留旧站（依赖微信/支付宝网关，随支付域迁移）；平台设置页随平台设置域另行迁移
+- 端到端验证 12 项全过（含注册七表逐一核对 + 重复注册拦截 + CSRF 403 + 数据零残留）；测试库 `tests/`（MiniT，18 用例）于 P7c 后补齐
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral，路由 110 条
-- 待办：SaaS 官网/套餐/平台后台迁移
-- 登录界面：未重写（未登录仍跳旧站登录页）；微信登录去除约定见上
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform，路由 135 条
+- 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
+- 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；登录界面重写（去微信登录约定见上）
+- 登录界面：未重写（未登录仍跳旧站登录页；平台超管新登录页已可用）

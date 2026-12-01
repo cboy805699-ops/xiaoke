@@ -1,0 +1,8 @@
+{
+    "name": "platform",
+    "title": "平台管理",
+    "description": "SaaS 平台超管控制台：概览、租户管理、订单、套餐与官网（P8 起分批迁移）",
+    "version": "0.1.0",
+    "menu": [],
+    "routes_note": "平台侧路由不进租户菜单；上下文为 platform/website，不挂 FeatureGate"
+}
