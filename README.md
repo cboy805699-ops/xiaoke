@@ -44,6 +44,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P2.md](docs/CHANGES-P2.md) | P2 变更说明：鉴权与租户迁移的改动清单、行为说明、验证记录与回滚方式 |
 | [docs/CHANGES-P3.md](docs/CHANGES-P3.md) | P3 变更说明：学员/课程插件的路由与业务规则、干净库脚本修复、验证记录与回滚方式 |
 | [docs/CHANGES-P4.md](docs/CHANGES-P4.md) | P4 变更说明：签到/作业/字帖插件的双端路由与业务规则、验证记录与回滚方式 |
+| [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
 
@@ -51,7 +52,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 
 - ✅ 插件化框架内核：路由 / 插件管理 / 菜单注册 / 数据库访问 / 视图
 - ✅ demo 示例插件跑通（含建表、列表、增删改）
-- ✅ 干净库结构生成（70 张表，剔除 30 张遗留表）
+- ✅ 干净库结构生成（70 张表，剔除 30 张遗留表），已在真实空库导入验证通过
 - ✅ 鉴权守卫（机构用户/推广人/平台超管）+ 租户解析 + 套餐功能开关已迁入框架
 - ✅ demo 插件含受保护路由示例（`/demo/protected`、`/demo/admin`）
 - ✅ 第一个真实业务插件：学员管理 + 课程管理（CRUD / 守卫 / 租户隔离 / 表单校验）

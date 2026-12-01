@@ -97,11 +97,16 @@ def main() -> None:
 
     lines.append("-- 主键、索引与自增（不继承旧库的 AUTO_INCREMENT 计数）")
     lines.append("")
+    # 外键必须最后建：被引用的列要先有索引，否则 MySQL 报 1822。
+    foreign_keys: list[str] = []
     for name in sorted(blocks):
         if name not in KEEP:
             continue
         for body in alters.get(name, []):
-            lines.append(f"ALTER TABLE `{name}`\n  {body};")
+            if "FOREIGN KEY" in body.upper():
+                foreign_keys.append(f"ALTER TABLE `{name}`\n  {body};")
+            else:
+                lines.append(f"ALTER TABLE `{name}`\n  {body};")
             lines.append("")
         # 旧库有 6 张日志/流水表漏建主键，干净库统一补上自增主键
         if name not in alters and re.search(r"^  `id`\s+int\b", blocks[name], re.M):
@@ -111,6 +116,10 @@ def main() -> None:
                 "  ADD PRIMARY KEY (`id`);"
             )
             lines.append("")
+    if foreign_keys:
+        lines.append("-- 外键约束（必须最后建：被引用列需先有索引）")
+        lines.append("")
+        lines.extend(fk + "\n" for fk in foreign_keys)
     out.write_text("\n".join(lines), encoding="utf-8")
 
     excluded_doc = out.parent / "schema-excluded.md"

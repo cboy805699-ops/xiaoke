@@ -958,8 +958,6 @@ ALTER TABLE `consumption_records`
 ALTER TABLE `consumption_records`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
-ALTER TABLE `consumption_records`
-  ADD CONSTRAINT `consumption_records_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 ALTER TABLE `copybook_categories`
   ADD PRIMARY KEY (`id`),
@@ -1252,8 +1250,6 @@ ALTER TABLE `recharge_records`
 ALTER TABLE `recharge_records`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
-ALTER TABLE `recharge_records`
-  ADD CONSTRAINT `recharge_records_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 ALTER TABLE `referral_poster_backgrounds`
   ADD PRIMARY KEY (`id`),
@@ -1407,3 +1403,11 @@ ALTER TABLE `wx_bind_requests`
 
 ALTER TABLE `wx_bind_requests`
   MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+-- 外键约束（必须最后建：被引用列需先有索引）
+
+ALTER TABLE `consumption_records`
+  ADD CONSTRAINT `consumption_records_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `recharge_records`
+  ADD CONSTRAINT `recharge_records_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
