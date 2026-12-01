@@ -1,0 +1,8 @@
+{
+    "name": "portal",
+    "title": "学生门户",
+    "version": "1.0.0",
+    "description": "学生端 H5 门户（小程序 web-view 承载面）：门户首页/我的课程/消息/个人中心/视频与公开页/登出。P10 分批迁移自旧 pages/home.php 等学生页；作业/打卡/字帖/积分/新闻/推荐的学生端复用已有插件页面。",
+    "requires": ["mp"],
+    "menu": []
+}

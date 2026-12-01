@@ -1,0 +1,246 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\portal;
+
+use App\Auth\Auth;
+use App\Auth\Session;
+use App\Core\Db;
+
+/**
+ * 学生门户数据服务（迁移自旧 modules/functions.php 相关 helper + CampusService 展示逻辑）。
+ * 全部 SQL 与旧版逐条一致（tenant 过滤 = sqlTenantAnd 等价：TENANT_ID>0 时追加 AND tenant_id）。
+ */
+final class PortalService
+{
+    private const ROLE_STUDENT = 1;
+    private const RECORD_TYPE_DEDUCT = 1;
+    private const RECORD_TYPE_RECHARGE = 2;
+    private const MSG_TYPE_RECHARGE = 6;
+
+    private static function tenantAnd(string $tableAlias = ''): string
+    {
+        $tid = \App\Tenant\TenantResolver::id();
+        return $tid > 0 ? " AND {$tableAlias}tenant_id = " . $tid : '';
+    }
+
+    // ---- 站点信息（旧 loadSiteName / loadSiteLogo） ----
+
+    public static function siteName(): string
+    {
+        static $cache = null;
+        if ($cache !== null) {
+            return $cache;
+        }
+        try {
+            $tid = \App\Tenant\TenantResolver::id();
+            if ($tid > 0) {
+                $row = Db::first("SELECT setting_value FROM system_settings WHERE setting_key = 'site_name' AND tenant_id = ? LIMIT 1", [$tid]);
+                if ($row && !empty($row['setting_value'])) {
+                    return $cache = (string)$row['setting_value'];
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+        return $cache = (string)(defined('SITE_NAME') ? SITE_NAME : '销课云');
+    }
+
+    public static function siteLogo(): string
+    {
+        static $cache = [];
+        $tid = \App\Tenant\TenantResolver::id();
+        $key = (string)$tid;
+        if (array_key_exists($key, $cache)) {
+            return $cache[$key];
+        }
+        try {
+            if ($tid <= 0) {
+                return $cache[$key] = '';
+            }
+            $row = Db::first("SELECT setting_value FROM system_settings WHERE setting_key = 'site_logo' AND tenant_id = ? LIMIT 1", [$tid]);
+            $path = trim((string)($row['setting_value'] ?? ''));
+            if ($path === '') {
+                return $cache[$key] = '';
+            }
+            if (preg_match('#^https?://#i', $path)) {
+                return $cache[$key] = $path;
+            }
+            $path = ltrim(str_replace('\\', '/', $path), '/');
+            return str_starts_with($path, 'uploads/') ? $path : '';
+        } catch (\Throwable $e) {
+            return $cache[$key] = '';
+        }
+    }
+
+    // ---- 学生统计（旧 getStudentRemainingHours / getStudentTotalPoints / getUnreadMessageCount） ----
+
+    public static function remainingHours(int $studentId): float
+    {
+        $ts = self::tenantAnd();
+        $purchased = (float)Db::scalar(
+            "SELECT COALESCE(SUM(hours), 0) FROM course_records WHERE student_id = ? AND record_type = ?{$ts}",
+            [$studentId, self::RECORD_TYPE_RECHARGE]
+        );
+        $deducted = (float)Db::scalar(
+            "SELECT COALESCE(SUM(hours), 0) FROM course_records WHERE student_id = ? AND record_type = ?{$ts}",
+            [$studentId, self::RECORD_TYPE_DEDUCT]
+        );
+        return $purchased - $deducted;
+    }
+
+    public static function totalPoints(int $studentId): int
+    {
+        return (int)Db::scalar(
+            "SELECT COALESCE(SUM(points), 0) FROM student_points WHERE student_id = ?" . self::tenantAnd(),
+            [$studentId]
+        );
+    }
+
+    public static function unreadMessageCount(): int
+    {
+        if (!Auth::isUserLoggedIn()) {
+            return 0;
+        }
+        $uid = (int)Session::get('user_id');
+        return (int)Db::scalar(
+            "SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND (is_read = 0 OR (msg_type = ? AND extra_data IS NOT NULL AND extra_data <> ''))" . self::tenantAnd(),
+            [$uid, self::MSG_TYPE_RECHARGE]
+        );
+    }
+
+    // ---- 顶栏数据（旧 getStudentNavData） ----
+
+    public static function navData(): array
+    {
+        $data = [
+            'user' => null,
+            'unreadCount' => 0,
+            'recentMessages' => [],
+            'remaining' => 0,
+            'points' => 0,
+            'isLoggedIn' => Auth::isUserLoggedIn() && (int)Session::get('role') === self::ROLE_STUDENT,
+        ];
+        if (!$data['isLoggedIn']) {
+            return $data;
+        }
+        $uid = (int)Session::get('user_id');
+        $data['unreadCount'] = self::unreadMessageCount();
+        $data['remaining'] = self::remainingHours($uid);
+        $data['points'] = self::totalPoints($uid);
+        try {
+            $data['recentMessages'] = Db::select(
+                "SELECT id, title, content, is_read, created_at FROM messages WHERE receiver_id = ?" . self::tenantAnd() . " ORDER BY created_at DESC LIMIT 3",
+                [$uid]
+            );
+        } catch (\Throwable $e) {
+            $data['recentMessages'] = [];
+        }
+        return $data;
+    }
+
+    /** 顶栏校区名（旧 CampusService::getLoginCampusDisplay 等价，只读展示） */
+    public static function campusDisplay(): ?array
+    {
+        if (!Auth::isUserLoggedIn()) {
+            return null;
+        }
+        $cid = (int)Session::get('campus_id', 0);
+        $isAdmin = (int)Session::get('role') === 3;
+        if ($cid <= 0 && $isAdmin) {
+            return ['id' => 0, 'name' => '全部校区', 'is_head' => 0];
+        }
+        if ($cid <= 0) {
+            try {
+                $cid = (int)Db::scalar('SELECT campus_id FROM users WHERE id = ?', [(int)Session::get('user_id')]);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        }
+        if ($cid <= 0) {
+            return null;
+        }
+        try {
+            $campus = Db::first('SELECT name, is_head FROM tenant_campuses WHERE id = ?', [$cid]);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return $campus ? ['id' => $cid, 'name' => (string)$campus['name'], 'is_head' => (int)$campus['is_head']] : null;
+    }
+
+    // ---- 底栏菜单（旧 getStudentFooterMenus + tenantMenuUrl + FeatureGate 过滤） ----
+
+    public static function footerMenus(): array
+    {
+        $fallback = [
+            ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'key' => 'home'],
+            ['name' => '我的课程', 'icon' => 'fa-solid fa-book', 'url' => 'index.php?action=my_courses', 'key' => 'my_courses'],
+            ['name' => '作业提交', 'icon' => 'fa-solid fa-pen', 'url' => 'index.php?action=homework_list', 'key' => 'homework'],
+            ['name' => '打卡任务', 'icon' => 'fa-solid fa-calendar-check', 'url' => 'index.php?action=checkin_task_student', 'key' => 'checkin'],
+            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'key' => 'user_center'],
+        ];
+        try {
+            $menus = Db::select(
+                "SELECT * FROM menus WHERE is_visible = 1 AND role_type = 1" . self::tenantAnd() . " ORDER BY sort_order ASC, id ASC"
+            );
+        } catch (\Throwable $e) {
+            $menus = [];
+        }
+        if (!$menus) {
+            $menus = $fallback;
+        }
+        $out = [];
+        foreach ($menus as $m) {
+            $url = PortalPlugin::menuUrl((string)($m['url'] ?? ''));
+            if (preg_match('/[?&]action=([^&]+)/', $url, $mm)) {
+                $action = urldecode($mm[1]);
+                if (!PortalPlugin::canAccessAction($action)) {
+                    continue;
+                }
+            }
+            $out[] = ['name' => (string)$m['name'], 'icon' => (string)($m['icon'] ?: 'fa-solid fa-circle'), 'url' => $url];
+        }
+        return $out;
+    }
+
+    // ---- 展示 helper（旧 formatDate / formatHours / renderUserAvatar 等价） ----
+
+    public static function formatDate(?string $datetime, string $format = 'Y-m-d H:i'): string
+    {
+        if ($datetime === null || $datetime === '') {
+            return '';
+        }
+        $ts = strtotime($datetime);
+        return $ts ? date($format, $ts) : '';
+    }
+
+    public static function formatHours(float|int|string $hours): string
+    {
+        $h = (float)$hours;
+        return $h == (int)$h ? (string)(int)$h : rtrim(rtrim(number_format($h, 1, '.', ''), '0'), '.');
+    }
+
+    /** 头像渲染（旧 renderUserAvatar 简化等价）：http/uploads/data → 图片；纯数字 → 旧站卡通头像 SVG；否则首字母 */
+    public static function avatarHtml(?string $avatar, string $name, int $size = 32): string
+    {
+        $name = $name !== '' ? $name : 'U';
+        $style = 'width:' . $size . 'px;height:' . $size . 'px;font-size:' . (int)round($size * 0.42) . 'px;';
+        $a = trim((string)$avatar);
+        if ($a !== '' && (preg_match('#^(https?://|uploads/|data:image/)#i', $a))) {
+            return '<span class="user-avatar user-avatar-img" style="' . $style . '"><img src="' . e($a) . '" alt="" loading="lazy"></span>';
+        }
+        if ($a !== '' && ctype_digit($a)) {
+            return '<span class="user-avatar user-avatar-img" style="' . $style . '"><img src="/images/avatars/' . (int)$a . '.svg" alt="" loading="lazy"></span>';
+        }
+        return '<span class="user-avatar user-avatar-initial" style="' . $style . '">' . e(mb_substr($name, 0, 1)) . '</span>';
+    }
+
+    /** 外链合法性（旧 isValidExternalUrl 等价）：http(s) 绝对链或站内路径 */
+    public static function isValidExternalUrl(string $url): bool
+    {
+        $url = trim($url);
+        if ($url === '') {
+            return false;
+        }
+        return (bool)preg_match('~^(https?://|/|index\.php)~i', $url);
+    }
+}

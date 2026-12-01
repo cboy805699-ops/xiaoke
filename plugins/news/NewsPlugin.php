@@ -32,9 +32,9 @@ final class NewsPlugin implements PluginInterface
         $router->get('/delete/{id}', [controllers\NewsController::class, 'delete'], $manage);
         $router->get('/toggle_top/{id}', [controllers\NewsController::class, 'toggleTop'], $manage);
 
-        $student = [[Auth::class, 'requireUser']];
-        $router->get('/portal', [controllers\NewsController::class, 'portal'], $student);
-        $router->get('/view/{id}', [controllers\NewsController::class, 'view'], $student);
+        // 学生端浏览为公开访问（旧 news_list_public.php / news_detail.php 均无登录守卫）
+        $router->get('/portal', [controllers\NewsController::class, 'portal']);
+        $router->get('/view/{id}', [controllers\NewsController::class, 'view']);
     }
 
     public function menu(): array

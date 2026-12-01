@@ -1,0 +1,180 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\portal;
+
+use App\Core\PluginInterface;
+use App\Core\Router;
+use App\Tenant\FeatureGate;
+use App\Tenant\TenantResolver;
+
+/**
+ * 学生端 H5 门户插件（P10 分批迁移自旧 pages/ 学生页）：
+ *   P10a：mp 基座（环境标记复用 Plugin\mp\MpWebView）+ 门户首页 + 登出桥；
+ *   P10b：我的课程域；P10c：消息域；P10d：个人中心 + 视频/公开页；
+ *   P10e：作业对话/字帖预览（补进对应插件）；P10f：bridge 落点切换与切流收尾。
+ *
+ * 迁移期链接策略：ACTION_MAP 只登记已迁移的旧 action；未迁移的 action 菜单/入口
+ * 保持旧站 URL（同域共用会话，跳过去登录态直接生效），随批次推进逐个登记。
+ */
+class PortalPlugin implements PluginInterface
+{
+    /** 旧 action → 新框架路由（{id} 占位符用 query 同名参数填充） */
+    public const ACTION_MAP = [
+        'home'                => 'portal/home',
+        'index'               => 'portal/home',
+        'logout'              => 'portal/logout',
+        'homework_list'       => 'homework/mine',
+        'homework_submit'     => 'homework/submit',
+        'checkin_task_student' => 'checkin/mine',
+        'news_list_public'    => 'news/portal',
+        'news_detail'         => 'news/view/{id}',
+        'points_shop'         => 'points/shop',
+        'points_record'       => 'points/mine',
+        'referral_code'       => 'referral/code',
+    ];
+
+    /** 学生相关 action → 功能码（任一即可）；与旧 saas/routes.php 学生子集一致 */
+    public const ACTION_FEATURES = [
+        'course_list'          => ['course.manage'],
+        'referral_code'        => ['referral.system'],
+        'referral_list'        => ['referral.system'],
+        'commission_list'      => ['referral.system'],
+        'commission_withdraw'  => ['referral.system'],
+        'commission_withdraw_list' => ['referral.system'],
+        'homework_list'        => ['homework.student', 'homework.manage'],
+        'homework_submit'      => ['homework.student'],
+        'checkin_task_student' => ['checkin.student'],
+        'checkin_record'       => ['checkin.student'],
+        'points_shop'          => ['points.shop'],
+        'points_record'        => ['points.shop'],
+        'message_list'         => ['message.system'],
+        'message_detail'       => ['message.system'],
+        'notice_student'       => ['notice.system'],
+        'video_list'           => ['video.course'],
+        'video_play'           => ['video.course'],
+        'copybook_print_list'  => ['copybook.system'],
+        'copybook_preview'     => ['copybook.system'],
+    ];
+
+    /** 套餐开通即可浏览（登录即可，无角色限制）——同旧 tenantBrowseActions */
+    public const BROWSE_ACTIONS = ['course_list', 'referral_code', 'referral_list', 'commission_list', 'commission_withdraw', 'commission_withdraw_list'];
+
+    public function name(): string
+    {
+        return 'portal';
+    }
+
+    public function register(Router $router): void
+    {
+        // 门户首页：公开（未登录可见首页壳，四宫格按登录态/套餐展示）
+        $router->get('', [controllers\PortalController::class, 'home']);
+        $router->get('/home', [controllers\PortalController::class, 'home']);
+        // 登出：机构用户清 user 身份；mp web-view 内渲染 reLaunch 桥接页
+        $router->get('/logout', [controllers\PortalController::class, 'logout']);
+    }
+
+    public function menu(): array
+    {
+        return []; // 学生门户不进后台导航
+    }
+
+    public function install(): void
+    {
+        // banners/news/public_videos/class_notices/messages/student_points/menus 等均为既有表
+    }
+
+    /**
+     * 旧 index.php?action=xxx 链接 → 新框架路由；未登记的 action 保持旧站 URL。
+     * （等价旧 tenantMenuUrl；{id} 占位符由同名 query 参数填充）
+     */
+    public static function menuUrl(string $href): string
+    {
+        if ($href === '' || preg_match('~^(https?:|mailto:|tel:|javascript:|#)~i', $href)) {
+            return $href;
+        }
+        if (str_contains($href, '_r=') || str_contains($href, 'app=platform')) {
+            return $href;
+        }
+        $hash = '';
+        if (($hashPos = strpos($href, '#')) !== false) {
+            $hash = substr($href, $hashPos);
+            $href = substr($href, 0, $hashPos);
+        }
+        if (!str_starts_with($href, 'index.php?')) {
+            return $href . $hash;
+        }
+        parse_str(substr($href, strlen('index.php?')), $params);
+        $action = (string)($params['action'] ?? '');
+        if ($action === '') {
+            return $href . $hash;
+        }
+        if (!isset(self::ACTION_MAP[$action])) {
+            // 未迁移：生成旧站链接（带 tenant 参数，会话互通），随批次推进逐个登记
+            return TenantResolver::legacyUrl($action, $params) . $hash;
+        }
+        unset($params['action'], $params['app'], $params['tenant']);
+        $path = self::ACTION_MAP[$action];
+        if (str_contains($path, '{')) {
+            foreach ($params as $k => $v) {
+                $path = str_replace('{' . $k . '}', (string)$v, $path);
+                unset($params[$k]);
+            }
+        }
+        return TenantResolver::url($path, $params) . $hash;
+    }
+
+    /** 当前请求对应的旧 action（供底栏 active 判定；等价旧 $_GET['action']） */
+    public static function currentAction(): string
+    {
+        $r = (string)($_GET['_r'] ?? '');
+        if ($r === '') {
+            return 'index';
+        }
+        foreach (self::ACTION_MAP as $action => $path) {
+            $path = preg_replace('/\{[^}]+\}/', '', $path);
+            $path = rtrim((string)$path, '/');
+            if ($path !== '' && str_starts_with($r, $path)) {
+                return $action;
+            }
+        }
+        return '';
+    }
+
+    /** 底栏 active（等价旧 resolveFooterActive：详情页归并到列表页 key） */
+    public static function footerActive(string $activePage = ''): string
+    {
+        if ($activePage !== '') {
+            return $activePage;
+        }
+        $map = [
+            'index' => 'home', 'home' => 'home',
+            'my_courses' => 'my_courses', 'my_course_detail' => 'my_courses',
+            'homework_list' => 'homework', 'homework_submit' => 'homework',
+            'checkin_task_student' => 'checkin', 'checkin_task_detail' => 'checkin', 'checkin_record' => 'checkin',
+            'user_center' => 'user_center', 'profile' => 'user_center',
+            'copybook_print_list' => 'user_center', 'copybook_preview' => 'user_center',
+        ];
+        return $map[self::currentAction()] ?? '';
+    }
+
+    /** action 门控（等价旧 FeatureGate::canAccessAction：无码放行；browse 类登录+套餐即可） */
+    public static function canAccessAction(string $action): bool
+    {
+        $codes = self::ACTION_FEATURES[$action] ?? null;
+        if (!$codes) {
+            return true;
+        }
+        if (in_array($action, self::BROWSE_ACTIONS, true)
+            && \App\Auth\Auth::isUserLoggedIn()
+            && FeatureGate::tenantHasFeature($codes[0])) {
+            return true;
+        }
+        foreach ($codes as $code) {
+            if ($code !== '' && FeatureGate::hasFeature($code)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

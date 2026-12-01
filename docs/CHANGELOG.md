@@ -88,9 +88,17 @@
 - 决策执行：新登录页零微信元素；mp_wx_*、微信绑定审核等旧站功能不迁移随旧站退役；`/mp/bridge/login` 保留（web-view 会话桥接，已发版小程序依赖；用户确认 web-view 页面先出完再评估下线）；微信支付不受影响
 - 端到端验证 11 项全过（session 键逐项核对、MD5 升级实测、csrf_err 回跳、守卫 302、数据零残留）
 
+## P10a — 学生门户第一批：mp 基座 + 门户首页 + 登出桥（详档 `CHANGES-P10a.md`）
+
+- 新增 `plugins/portal/`（3 条路由，总数 141）与 `plugins/mp/MpWebView.php`：mp 环境判定（`_mp` 参数 / UA 正则 + 30 天 cookie `xk_mp`）、门户首页（banner 轮播 / 通知跑马灯+详情与列表双弹窗 / 四宫格登录态三分支+套餐门控 / 精选公开课横滑 / 校园动态头条去重）、登出三分支（ajax `{"ok":true}` / mp web-view 桥接页 reLaunch 回原生 / 302 新登录页）
+- 门户布局 `portal_layout_header/footer`：顶栏（机构名+校区 / 消息铃铛 / 头像弹窗 / 汉堡菜单）+ 底栏（menus 表 role_type=1 驱动，无数据回退 5 项）+ CSRF 引导脚本 + MP 内登出拦截脚本；静态资产 `assets/portal/` 自旧站只读拷贝
+- 迁移期链接映射：`PortalPlugin::ACTION_MAP` 登记 11 个已迁移 action（`{id}` 占位符自动填充），未迁移 action 经 `TenantResolver::legacyUrl()` 落旧站 URL（会话互通），随批次逐个登记
+- 修正 `plugins/news` 学生端两路由为公开访问（对齐旧 news_list_public / news_detail 无登录守卫）
+- 冒烟 7 项全过（未登录壳 / 登录态顶栏底栏 / 链接映射 / logout 三分支 / mp cookie / news 公开）
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth，路由 138 条
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 141 条
 - 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
 - 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；web-view 相关页面全部迁移完成后再评估下线 /mp/bridge/login（用户 2026-12-01 确认先保留）
