@@ -26,7 +26,13 @@ if (PHP_SAPI === 'cli') {
         }
         exit(0);
     }
-    echo "用法: php v2.php install\n";
+    if ($cmd === 'routes') {
+        foreach ($app->router->dump() as $route) {
+            echo $route . PHP_EOL;
+        }
+        exit(0);
+    }
+    echo "用法: php v2.php install|routes\n";
     exit(0);
 }
 

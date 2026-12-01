@@ -861,3 +861,549 @@ CREATE TABLE `wx_bind_requests` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='微信绑定学生申请';
+
+-- 主键、索引与自增（不继承旧库的 AUTO_INCREMENT 计数）
+
+ALTER TABLE `banners`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `status_sort` (`status`,`sort_order`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `banners`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `booking_form_fields`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `field_name` (`field_name`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `booking_form_fields`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `booking_records`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `status` (`status`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `booking_records`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `checkin_records`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `task_student_date` (`task_id`,`student_id`,`checkin_date`),
+  ADD KEY `task_id` (`task_id`),
+  ADD KEY `student_id` (`student_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `checkin_records`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `checkin_tasks`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `creator_id` (`creator_id`),
+  ADD KEY `status_enddate` (`status`,`end_date`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `checkin_tasks`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `class_notices`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `class_notices`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `class_times`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `day_of_week` (`day_of_week`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `class_times`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `commission_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `commission_settings`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `commission_withdrawals`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_status` (`tenant_id`,`status`),
+  ADD KEY `idx_user` (`user_id`);
+
+ALTER TABLE `commission_withdrawals`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `commissions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `referrer_id` (`referrer_id`),
+  ADD KEY `referral_id` (`referral_id`),
+  ADD KEY `status` (`status`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `commissions`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `consumption_records`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `user_id` (`user_id`);
+
+ALTER TABLE `consumption_records`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `consumption_records`
+  ADD CONSTRAINT `consumption_records_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `copybook_categories`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `tenant_slug` (`tenant_id`,`slug`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `copybook_categories`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `copybook_char_library`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `category_id` (`category_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `copybook_char_library`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `copybooks`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `copybooks`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `course_records`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `student_id` (`student_id`),
+  ADD KEY `course_id` (`course_id`),
+  ADD KEY `teacher_id` (`teacher_id`),
+  ADD KEY `student_record_type` (`student_id`,`record_type`),
+  ADD KEY `created_at` (`created_at`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `course_records`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT '销课记录ID';
+
+ALTER TABLE `courses`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `teacher_id` (`teacher_id`),
+  ADD KEY `status` (`status`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `courses`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT '课程ID';
+
+ALTER TABLE `features`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_code` (`code`);
+
+ALTER TABLE `features`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `homework_reviews`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `submission_id` (`submission_id`),
+  ADD KEY `reviewer_id` (`reviewer_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `homework_reviews`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `homework_submissions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `student_id` (`student_id`),
+  ADD KEY `course_id` (`course_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `homework_submissions`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `homeworks`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `course_id` (`course_id`),
+  ADD KEY `status` (`status`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `homeworks`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT '作业ID';
+
+ALTER TABLE `menus`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `menus`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `messages`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `receiver_id` (`receiver_id`),
+  ADD KEY `receiver_read` (`receiver_id`,`is_read`),
+  ADD KEY `receiver_type` (`receiver_id`,`msg_type`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `messages`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT '消息ID';
+
+ALTER TABLE `mp_subscribe_log`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_time` (`tenant_id`,`created_at`),
+  ADD KEY `idx_tenant_user` (`tenant_id`,`user_id`);
+
+ALTER TABLE `mp_subscribe_log`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `mp_subscriptions`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_tenant_user_tpl` (`tenant_id`,`user_id`,`template_key`);
+
+ALTER TABLE `mp_subscriptions`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `news`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `status_top_published` (`status`,`is_top`,`published_at`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `news`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `news_comment_reactions`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uniq_user_reaction` (`comment_id`,`user_id`,`reaction_type`),
+  ADD UNIQUE KEY `uniq_visitor_reaction` (`comment_id`,`visitor_key`,`reaction_type`),
+  ADD KEY `comment_id` (`comment_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `news_comment_reactions`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `news_comments`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `news_id` (`news_id`),
+  ADD KEY `user_id` (`user_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `news_comments`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `news_reactions`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uniq_news_user_reaction` (`news_id`,`user_id`,`reaction_type`),
+  ADD UNIQUE KEY `uniq_news_visitor_reaction` (`news_id`,`visitor_key`,`reaction_type`),
+  ADD KEY `news_id` (`news_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `news_reactions`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `notice_reads`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `notice_student` (`notice_id`,`student_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `notice_reads`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `notification_read_logs`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT,
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `notifications`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT,
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `order_items`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT,
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `order_logs`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT,
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `orders`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_order_no` (`order_no`),
+  ADD KEY `idx_tenant` (`tenant_id`);
+
+ALTER TABLE `orders`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `page_contents`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_tenant_page_key` (`tenant_id`,`page_key`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `page_contents`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `plan_features`
+  ADD PRIMARY KEY (`plan_id`,`feature_id`);
+
+ALTER TABLE `plans`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_code` (`code`);
+
+ALTER TABLE `plans`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `platform_admins`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_username` (`username`);
+
+ALTER TABLE `platform_admins`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `platform_notices`
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `platform_notices`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `platform_poster_presets`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_slot` (`slot_key`);
+
+ALTER TABLE `platform_poster_presets`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `platform_settings`
+  ADD PRIMARY KEY (`setting_key`);
+
+ALTER TABLE `platform_users`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_phone` (`phone`),
+  ADD UNIQUE KEY `uk_email` (`email`);
+
+ALTER TABLE `platform_users`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `point_products`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `point_products`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `promoter_commission_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `promoter_id` (`promoter_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `promoter_commission_settings`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `promoter_commissions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `promoter_id` (`promoter_id`),
+  ADD KEY `referral_id` (`referral_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `promoter_commissions`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `promoter_referrals`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `user_id` (`user_id`),
+  ADD KEY `promoter_id` (`promoter_id`),
+  ADD KEY `status` (`status`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `promoter_referrals`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `promoters`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `code` (`code`),
+  ADD KEY `phone` (`phone`),
+  ADD KEY `status` (`status`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `promoters`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `public_videos`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `status_sort` (`status`,`sort_order`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `public_videos`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `recharge_records`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `user_id` (`user_id`);
+
+ALTER TABLE `recharge_records`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `recharge_records`
+  ADD CONSTRAINT `recharge_records_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `referral_poster_backgrounds`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `referral_poster_backgrounds`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `referral_rewards`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT,
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `referrals`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `referrer_id` (`referrer_id`),
+  ADD KEY `referee_id` (`referee_id`),
+  ADD KEY `status` (`status`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `referrals`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `renewal_packages`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_course_id` (`course_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `renewal_packages`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `sms_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_phone` (`phone`);
+
+ALTER TABLE `sms_logs`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `student_courses`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `student_course` (`student_id`,`course_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `student_courses`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `student_points`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `student_id` (`student_id`),
+  ADD KEY `type` (`type`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `student_points`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `system_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `system_settings`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `tenant_campuses`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_tenant_code` (`tenant_id`,`code`),
+  ADD KEY `idx_tenant` (`tenant_id`);
+
+ALTER TABLE `tenant_campuses`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `tenant_group_features`
+  ADD PRIMARY KEY (`group_id`,`feature_id`);
+
+ALTER TABLE `tenant_members`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_user_tenant` (`platform_user_id`,`tenant_id`);
+
+ALTER TABLE `tenant_members`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `tenant_role_groups`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant` (`tenant_id`);
+
+ALTER TABLE `tenant_role_groups`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `tenant_user_groups`
+  ADD PRIMARY KEY (`user_id`,`group_id`);
+
+ALTER TABLE `tenants`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_slug` (`slug`),
+  ADD UNIQUE KEY `uk_custom_domain` (`custom_domain`);
+
+ALTER TABLE `tenants`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `transactions`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT,
+  ADD PRIMARY KEY (`id`);
+
+ALTER TABLE `upload_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `upload_settings`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `user_campus_scopes`
+  ADD PRIMARY KEY (`user_id`,`campus_id`),
+  ADD KEY `idx_campus` (`campus_id`);
+
+ALTER TABLE `users`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_tenant_username` (`tenant_id`,`username`),
+  ADD UNIQUE KEY `uk_tenant_phone` (`tenant_id`,`phone`),
+  ADD UNIQUE KEY `uk_tenant_mp_openid` (`tenant_id`,`mp_openid`),
+  ADD KEY `role_status` (`role`,`status`),
+  ADD KEY `idx_teacher_id` (`teacher_id`),
+  ADD KEY `idx_referral_code` (`referral_code`),
+  ADD KEY `deleted_at` (`deleted_at`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
+
+ALTER TABLE `users`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT '用户ID';
+
+ALTER TABLE `video_progress`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `video_id` (`video_id`),
+  ADD KEY `student_id` (`student_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `video_progress`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT '学习进度ID';
+
+ALTER TABLE `videos`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `course_id` (`course_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`);
+
+ALTER TABLE `videos`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT '视频ID';
+
+ALTER TABLE `wx_bind_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_tenant_status` (`tenant_id`,`status`),
+  ADD KEY `idx_openid` (`openid`),
+  ADD KEY `idx_wx_user` (`wx_user_id`);
+
+ALTER TABLE `wx_bind_requests`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;

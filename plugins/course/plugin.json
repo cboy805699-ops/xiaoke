@@ -1,0 +1,11 @@
+{
+    "name": "course",
+    "title": "课程管理",
+    "version": "1.0.0",
+    "description": "课程列表/新增/编辑/删除；有学员购买记录时自动下架而非物理删除。",
+    "requires": [],
+    "feature": "course.manage",
+    "menu": [
+        {"path": "", "title": "课程管理", "group": "教务", "icon": "课"}
+    ]
+}

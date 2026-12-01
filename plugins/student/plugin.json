@@ -1,0 +1,11 @@
+{
+    "name": "student",
+    "title": "学员管理",
+    "version": "1.0.0",
+    "description": "第一个真实业务插件：学员列表/搜索/新增/编辑/软删除，自动按当前租户隔离数据。",
+    "requires": [],
+    "feature": "student.manage",
+    "menu": [
+        {"path": "", "title": "学员管理", "group": "教务", "icon": "学"}
+    ]
+}

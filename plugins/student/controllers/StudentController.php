@@ -1,0 +1,212 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\student\controllers;
+
+use App\Core\Db;
+use App\Core\Request;
+use App\Core\Response;
+use App\Tenant\TenantResolver;
+
+/**
+ * 学员管理：列表 / 新增 / 编辑 / 软删除。
+ * 所有查询都带 tenant_id 条件，插件之间不共享状态。
+ */
+final class StudentController
+{
+    private function url(string $path = '', array $params = []): string
+    {
+        return TenantResolver::url('student' . ($path === '' ? '' : '/' . $path), $params);
+    }
+
+    public function index(Request $req): never
+    {
+        $tenantId = TenantResolver::id();
+        $search = trim((string)$req->query('search', ''));
+        $page = max(1, (int)$req->query('page', 1));
+        $perPage = 15;
+        $offset = ($page - 1) * $perPage;
+
+        $where = 'u.role = 1 AND u.status != -1 AND u.tenant_id = ?';
+        $params = [$tenantId];
+        if ($search !== '') {
+            $where .= ' AND (u.real_name LIKE ? OR u.phone LIKE ? OR u.username LIKE ?)';
+            $like = '%' . $search . '%';
+            array_push($params, $like, $like, $like);
+        }
+
+        $total = (int)Db::scalar("SELECT COUNT(*) FROM users u WHERE {$where}", $params);
+        $rows = Db::select(
+            "SELECT u.id, u.username, u.real_name, u.phone, u.status, u.created_at,
+                    COALESCE(r.total, 0) - COALESCE(d.total, 0) AS remaining
+             FROM users u
+             LEFT JOIN (SELECT student_id, SUM(hours) AS total FROM course_records
+                        WHERE record_type = 2 AND tenant_id = ? GROUP BY student_id) r ON r.student_id = u.id
+             LEFT JOIN (SELECT student_id, SUM(hours) AS total FROM course_records
+                        WHERE record_type = 1 AND tenant_id = ? GROUP BY student_id) d ON d.student_id = u.id
+             WHERE {$where}
+             ORDER BY u.created_at DESC
+             LIMIT {$offset}, {$perPage}",
+            array_merge([$tenantId, $tenantId], $params)
+        );
+
+        // 一次性查出关联老师/课程，避免列表页 N+1 查询
+        $teachers = [];
+        $ids = array_column($rows, 'id');
+        if ($ids !== []) {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $rels = Db::select(
+                "SELECT sc.student_id, u.real_name AS teacher_name, c.name AS course_name
+                 FROM student_courses sc
+                 LEFT JOIN users u ON u.id = sc.teacher_id
+                 LEFT JOIN courses c ON c.id = sc.course_id
+                 WHERE sc.student_id IN ({$ph}) AND sc.tenant_id = ?",
+                [...$ids, $tenantId]
+            );
+            foreach ($rels as $rel) {
+                $teachers[$rel['student_id']][] = $rel['teacher_name'] ?: $rel['course_name'];
+            }
+        }
+
+        Response::html(view('student::list', [
+            'rows'    => $rows,
+            'teachers' => $teachers,
+            'total'   => $total,
+            'page'    => $page,
+            'pages'   => max(1, (int)ceil($total / $perPage)),
+            'search'  => $search,
+        ]));
+    }
+
+    public function create(Request $req): never
+    {
+        $this->form(null, $req, []);
+    }
+
+    public function store(Request $req): never
+    {
+        $this->save(null, $req);
+    }
+
+    public function edit(Request $req, string $id): never
+    {
+        $student = $this->find($id);
+        if ($student === null) {
+            Response::notFound('学员不存在');
+        }
+        $this->form($student, $req, []);
+    }
+
+    public function update(Request $req, string $id): never
+    {
+        $student = $this->find($id);
+        if ($student === null) {
+            Response::notFound('学员不存在');
+        }
+        $this->save($student, $req);
+    }
+
+    /** 软删除：与旧版一致，status = -1 并写 deleted_at */
+    public function delete(Request $req, string $id): never
+    {
+        Db::update(
+            'users',
+            ['status' => -1, 'deleted_at' => date('Y-m-d H:i:s')],
+            'id = ? AND role = 1 AND tenant_id = ?',
+            [(int)$id, TenantResolver::id()]
+        );
+        Response::redirect($this->url());
+    }
+
+    private function find(string $id): ?array
+    {
+        return Db::first(
+            'SELECT * FROM users WHERE id = ? AND role = 1 AND status != -1 AND tenant_id = ?',
+            [(int)$id, TenantResolver::id()]
+        );
+    }
+
+    private function form(?array $student, Request $req, array $errors): never
+    {
+        Response::html(view('student::form', [
+            'student' => $student,
+            'errors'  => $errors,
+            'values'  => [
+                'username'  => (string)$req->input('username', $student['username'] ?? ''),
+                'real_name' => (string)$req->input('real_name', $student['real_name'] ?? ''),
+                'phone'     => (string)$req->input('phone', $student['phone'] ?? ''),
+                'campus_id' => (int)$req->input('campus_id', $student['campus_id'] ?? 0),
+            ],
+            'action'  => $this->url($student === null ? 'create' : 'edit/' . $student['id']),
+        ]));
+    }
+
+    private function save(?array $student, Request $req): never
+    {
+        $tenantId = TenantResolver::id();
+        $values = [
+            'username'  => trim((string)$req->input('username', '')),
+            'real_name' => trim((string)$req->input('real_name', '')),
+            'phone'     => trim((string)$req->input('phone', '')),
+            'campus_id' => (int)$req->input('campus_id', 0),
+        ];
+        $password = (string)$req->input('password', '');
+        $errors = [];
+
+        if ($student === null && $values['username'] === '') {
+            $errors[] = '用户名不能为空';
+        }
+        if ($values['real_name'] === '') {
+            $errors[] = '姓名不能为空';
+        }
+        if ($values['phone'] !== '' && !preg_match('/^1[3-9]\d{9}$/', $values['phone'])) {
+            $errors[] = '手机号格式不正确';
+        }
+        if (strlen($password) > 0 && strlen($password) < 6) {
+            $errors[] = '密码至少 6 位';
+        } elseif ($student === null && $password === '') {
+            $errors[] = '请设置初始密码';
+        }
+
+        // 租户内唯一性校验（含软删除记录也参与判断，避免复用已删账号）
+        if ($values['username'] !== '') {
+            $sql = 'SELECT id FROM users WHERE username = ? AND tenant_id = ?' . ($student ? ' AND id != ?' : '');
+            $dupParams = $student ? [$values['username'], $tenantId, (int)$student['id']] : [$values['username'], $tenantId];
+            if (Db::first($sql, $dupParams)) {
+                $errors[] = '用户名已存在';
+            }
+        }
+        if ($values['phone'] !== '') {
+            $sql = 'SELECT id FROM users WHERE phone = ? AND tenant_id = ?' . ($student ? ' AND id != ?' : '');
+            $dupParams = $student ? [$values['phone'], $tenantId, (int)$student['id']] : [$values['phone'], $tenantId];
+            if (Db::first($sql, $dupParams)) {
+                $errors[] = '手机号已存在';
+            }
+        }
+
+        if ($errors !== []) {
+            $this->form($student, $req, $errors);
+        }
+
+        $data = [
+            'real_name' => $values['real_name'],
+            'phone'     => $values['phone'] !== '' ? $values['phone'] : null,
+            'campus_id' => $values['campus_id'],
+        ];
+        if ($password !== '') {
+            $data['password'] = password_hash($password, PASSWORD_DEFAULT);
+        }
+
+        if ($student === null) {
+            Db::insert('users', $data + [
+                'username'  => $values['username'],
+                'role'      => 1,
+                'status'    => 1,
+                'tenant_id' => $tenantId,
+            ]);
+        } else {
+            Db::update('users', $data, 'id = ? AND tenant_id = ?', [(int)$student['id'], $tenantId]);
+        }
+        Response::redirect($this->url());
+    }
+}

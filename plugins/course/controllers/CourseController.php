@@ -1,0 +1,154 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\course\controllers;
+
+use App\Core\Db;
+use App\Core\Request;
+use App\Core\Response;
+use App\Tenant\TenantResolver;
+
+/** 课程管理：列表 / 新增 / 编辑 / 删除（有关联学员时改为下架）。 */
+final class CourseController
+{
+    private function url(string $path = ''): string
+    {
+        return TenantResolver::url('course' . ($path === '' ? '' : '/' . $path));
+    }
+
+    public function index(Request $req): never
+    {
+        $tenantId = TenantResolver::id();
+        $rows = Db::select(
+            "SELECT c.*, u.real_name AS teacher_name,
+                    COALESCE(sc.student_count, 0) AS student_count
+             FROM courses c
+             LEFT JOIN users u ON u.id = c.teacher_id
+             LEFT JOIN (SELECT course_id, COUNT(*) AS student_count FROM student_courses
+                        WHERE tenant_id = ? GROUP BY course_id) sc ON sc.course_id = c.id
+             WHERE c.tenant_id = ?
+             ORDER BY c.status DESC, c.id DESC",
+            [$tenantId, $tenantId]
+        );
+        Response::html(view('course::list', ['rows' => $rows]));
+    }
+
+    public function create(Request $req): never
+    {
+        $this->form(null, $req, []);
+    }
+
+    public function store(Request $req): never
+    {
+        $this->save(null, $req);
+    }
+
+    public function edit(Request $req, string $id): never
+    {
+        $course = $this->find($id);
+        if ($course === null) {
+            Response::notFound('课程不存在');
+        }
+        $this->form($course, $req, []);
+    }
+
+    public function update(Request $req, string $id): never
+    {
+        $course = $this->find($id);
+        if ($course === null) {
+            Response::notFound('课程不存在');
+        }
+        $this->save($course, $req);
+    }
+
+    /** 与旧版一致：有学员购买的课程只下架，不物理删除 */
+    public function delete(Request $req, string $id): never
+    {
+        $tenantId = TenantResolver::id();
+        $course = $this->find($id);
+        if ($course === null) {
+            Response::notFound('课程不存在');
+        }
+        $count = (int)Db::scalar(
+            'SELECT COUNT(*) FROM student_courses WHERE course_id = ? AND tenant_id = ?',
+            [(int)$id, $tenantId]
+        );
+        if ($count > 0) {
+            Db::update('courses', ['status' => 0], 'id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
+        } else {
+            Db::execute('DELETE FROM courses WHERE id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
+        }
+        Response::redirect($this->url());
+    }
+
+    private function find(string $id): ?array
+    {
+        return Db::first('SELECT * FROM courses WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
+    }
+
+    private function form(?array $course, Request $req, array $errors): never
+    {
+        $old = static fn(string $key, mixed $default = '') => (string)$req->input($key, $course[$key] ?? $default);
+        Response::html(view('course::form', [
+            'course'  => $course,
+            'errors'  => $errors,
+            'values'  => [
+                'name'                 => $old('name'),
+                'description'          => $old('description'),
+                'price'                => $old('price', '0'),
+                'package_price'        => $old('package_price', '0'),
+                'duration'             => $old('duration', '45'),
+                'total_lessons'        => $old('total_lessons', '0'),
+                'course_type'          => (int)$req->input('course_type', $course['course_type'] ?? 1),
+                'teacher_id'           => (int)$req->input('teacher_id', $course['teacher_id'] ?? 0),
+                'commission_per_lesson'=> $old('commission_per_lesson', '0'),
+                'status'               => (int)$req->input('status', $course['status'] ?? 1),
+            ],
+            'teachers' => Db::select(
+                'SELECT id, real_name FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? ORDER BY real_name',
+                [TenantResolver::id()]
+            ),
+            'action' => $this->url($course === null ? 'create' : 'edit/' . $course['id']),
+        ]));
+    }
+
+    private function save(?array $course, Request $req): never
+    {
+        $tenantId = TenantResolver::id();
+        $courseType = (int)$req->input('course_type', 1);
+        $price = (float)$req->input('price', 0);
+        $packagePrice = (float)$req->input('package_price', 0);
+        $values = [
+            'name'                 => trim((string)$req->input('name', '')),
+            'description'          => trim((string)$req->input('description', '')),
+            'price'                => $courseType === 2 ? 0.0 : $price,
+            'package_price'        => $courseType === 2 ? $packagePrice : 0.0,
+            'duration'             => max(1, (int)$req->input('duration', 45)),
+            'total_lessons'        => max(0, (int)$req->input('total_lessons', 0)),
+            'course_type'          => $courseType === 2 ? 2 : 1,
+            'teacher_id'           => (int)$req->input('teacher_id', 0) ?: null,
+            'commission_per_lesson'=> max(0.0, (float)$req->input('commission_per_lesson', 0)),
+            'status'               => (int)$req->input('status', 1) === 0 ? 0 : 1,
+        ];
+        $errors = [];
+        if ($values['name'] === '') {
+            $errors[] = '课程名称不能为空';
+        }
+        if ($values['course_type'] === 1 && $values['price'] <= 0) {
+            $errors[] = '常规课程单价必须大于 0';
+        }
+        if ($values['course_type'] === 2 && $values['package_price'] <= 0) {
+            $errors[] = '活动课程套餐价必须大于 0';
+        }
+        if ($errors !== []) {
+            $this->form($course, $req, $errors);
+        }
+
+        if ($course === null) {
+            Db::insert('courses', $values + ['tenant_id' => $tenantId]);
+        } else {
+            Db::update('courses', $values, 'id = ? AND tenant_id = ?', [(int)$course['id'], $tenantId]);
+        }
+        Response::redirect($this->url());
+    }
+}

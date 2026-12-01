@@ -80,12 +80,37 @@ def main() -> None:
         "SET NAMES utf8mb4;",
         "",
     ]
+    # mysqldump 把主键、索引、AUTO_INCREMENT 放在独立的 ALTER TABLE 语句里，
+    # 必须一并提取，否则新库既没有主键/索引，id 也不会自增。
+    alter_pattern = re.compile(r"ALTER TABLE `([a-z0-9_]+)`\s+(.*?);", re.S | re.I)
+    alters: dict[str, list[str]] = {}
+    for m in alter_pattern.finditer(sql):
+        body = re.sub(r",\s*AUTO_INCREMENT=\d+", "", m.group(2)).strip()
+        alters.setdefault(m.group(1), []).append(body)
+
     kept = 0
     for name in sorted(blocks):
         if name in KEEP:
             lines.append(blocks[name].strip())
             lines.append("")
             kept += 1
+
+    lines.append("-- 主键、索引与自增（不继承旧库的 AUTO_INCREMENT 计数）")
+    lines.append("")
+    for name in sorted(blocks):
+        if name not in KEEP:
+            continue
+        for body in alters.get(name, []):
+            lines.append(f"ALTER TABLE `{name}`\n  {body};")
+            lines.append("")
+        # 旧库有 6 张日志/流水表漏建主键，干净库统一补上自增主键
+        if name not in alters and re.search(r"^  `id`\s+int\b", blocks[name], re.M):
+            lines.append(
+                f"ALTER TABLE `{name}`\n"
+                "  MODIFY `id` int NOT NULL AUTO_INCREMENT,\n"
+                "  ADD PRIMARY KEY (`id`);"
+            )
+            lines.append("")
     out.write_text("\n".join(lines), encoding="utf-8")
 
     excluded_doc = out.parent / "schema-excluded.md"
