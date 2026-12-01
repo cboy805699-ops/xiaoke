@@ -1,0 +1,11 @@
+{
+    "name": "copybook",
+    "title": "字帖管理",
+    "version": "1.0.0",
+    "description": "字帖插件：生成型字帖/分类字库管理、启停控制与学生字帖列表。",
+    "requires": [],
+    "feature": "copybook.system",
+    "menu": [
+        {"path": "", "title": "字帖管理", "group": "教务", "icon": "帖"}
+    ]
+}

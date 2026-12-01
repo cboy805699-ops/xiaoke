@@ -1,0 +1,11 @@
+{
+    "name": "checkin",
+    "title": "打卡管理",
+    "version": "1.0.0",
+    "description": "签到打卡插件：教务管理打卡任务、查看记录与点评，学生打卡。",
+    "requires": [],
+    "feature": "checkin.manage",
+    "menu": [
+        {"path": "", "title": "打卡任务", "group": "教务", "icon": "签"}
+    ]
+}

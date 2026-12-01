@@ -1,0 +1,11 @@
+{
+    "name": "homework",
+    "title": "作业管理",
+    "version": "1.0.0",
+    "description": "作业插件：教务查看/点评/删除提交，学生每日提交作业（按已购课程）。",
+    "requires": [],
+    "feature": "homework.manage",
+    "menu": [
+        {"path": "", "title": "作业管理", "group": "教务", "icon": "作"}
+    ]
+}
