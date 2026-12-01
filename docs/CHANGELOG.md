@@ -43,8 +43,16 @@
 - 两插件为全套餐基础功能，与旧版一致**不挂 FeatureGate**（features 表无对应功能码）
 - 冒烟测试暴露并修复：`news_comment_reactions` 无 `news_id` 列（`comment_id` 关联）导致删除 500
 
+## P6 — 预约试听 + 积分商城插件（`8ee4fe8`，详档 `CHANGES-P6.md`）
+
+- 预约 booking（8 条路由）：动态表单字段 CRUD、公开提交页（无需登录，checkbox 中文逗号拼接）、记录跟进（打开即已读、状态备注）
+- 积分商城 points（11 条路由）：学员积分列表/明细（加减分/代兑换/核销/退回）、商品 CRUD+上下架、学生端商城与我的积分
+- 兑换事务：余额+库存校验、原子扣减防超卖、负流水待核销、学生兑换自动通知全部教务（msg_type=8）；退回按商品名恢复库存（沿用旧版约定）
+- 修复：PointsController 缺 `use App\Auth\Auth;`（学生端会 fatal）
+- 新增长期回归测试夹具 `tools/p6_fixture.php`（含会话路径/会话名/输出缓冲三个踩坑点注释）
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner，路由 66 条
-- 待办：P6 预约 + 积分商城（进行中）→ 小程序统一 `/api/mp/*` → SaaS 官网/套餐/平台后台迁移
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points，路由 77 条
+- 待办：小程序统一 `/api/mp/*` → 佣金插件 → SaaS 官网/套餐/平台后台迁移
 - 登录界面：未重写（未登录仍跳旧站登录页）；微信登录去除约定见上
