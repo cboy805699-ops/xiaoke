@@ -62,6 +62,12 @@ xiaoke1/
 │       ├── PluginInterface.php 插件必须实现的契约
 │       ├── MenuRegistry.php  收集插件菜单，供后台统一渲染
 │       ├── Request.php / Response.php / View.php / Db.php
+│   ├── Auth/
+│   │   ├── Session.php     与旧系统共用 Session（名称/路径/Cookie 策略一致）
+│   │   └── Auth.php        三类身份守卫、登录、角色校验（可作路由中间件）
+│   └── Tenant/
+│       ├── TenantResolver.php 租户解析（域名/URL/session）、状态校验、链接生成
+│       └── FeatureGate.php  套餐功能开关校验，支持插件声明 feature
 ├── plugins/
 │   └── demo/               示例插件（所有新插件的样板）
 │       ├── plugin.json     清单：名称/版本/依赖/功能开关/菜单
@@ -152,7 +158,7 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 | P0 | git 基线、清理临时文件/重复副本 | ✅ 完成 |
 | P1 | 框架内核 + 插件契约 + demo 插件跑通 | ✅ 完成 |
 | P1.5 | 迁移到独立项目 xiaoke1 + 干净库结构 + 团队文档 | ✅ 完成 |
-| P2 | 鉴权守卫（平台/机构/小程序票据）；TenantResolver / FeatureGate 迁入框架 | ⬜ 待开始 |
+| P2 | 鉴权守卫（平台/机构/小程序票据）；TenantResolver / FeatureGate 迁入框架 | ✅ 完成 |
 | P3 | 第一个真实业务插件：学员管理 + 课程管理 | ⬜ |
 | P4 | 签到、作业、字帖插件 | ⬜ |
 | P5 | 新闻/轮播/海报、预约、积分、佣金插件 | ⬜ |
@@ -211,4 +217,4 @@ A：暂时不迁。新库从空数据起步，确需迁移的表逐表写脚本�
 A：访问 `/v2.php?_r=demo` 能看到示例页；`php v2.php install` 输出 `已安装插件: demo`。
 
 **Q：旧系统还能用吗？**
-A：能。`D:/xiaoke/index.php` 完全没改，旧功能照常运行，直到某个模块迁移完成并切流。
+A：能。`D:/xiaoke/index.php` 完全没改，旧功能照常运行，直到某个模块迁移完成并切流。未登录跳转默认去同域 `/index.php`；若新旧项目独立部署，设置环境变量 `XIAOKE_LEGACY_BASE=https://旧站域名/` 即可。

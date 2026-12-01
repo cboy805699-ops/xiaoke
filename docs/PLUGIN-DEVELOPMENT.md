@@ -141,6 +141,8 @@ D:/phpstudy_pro/Extensions/php/php8.2.9nts/php.exe v2.php install
 | 返回 JSON | `Response::jsonOk($data)` / `Response::jsonError('原因')` |
 | 跳转 | `Response::redirect('/art')` |
 | 查库 | `Db::select($sql, $params)` / `first()` / `insert()` / `update()` / `execute()` / `transaction()` |
+| 限制访问 | 路由中间件 `[\App\Auth\Auth::class,'requireUser']`、`\App\Auth\Auth::requireRole(ROLE_ADMIN)`、`\App\Tenant\FeatureGate::middleware('copybook.system')` |
+| 拿当前登录用户 | `Auth::user()`；租户 `TenantResolver::id()/slug()` |
 | 转义输出 | `e($value)` |
 | 声明菜单 | `plugin.json` 的 `menu` 或入口类 `menu()`，两者会合并 |
 

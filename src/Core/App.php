@@ -60,6 +60,13 @@ class App
         require_once $legacyRoot . '/modules/db.php';
         Db::boot(\Database::getInstance()->getConnection());
 
+        // 会话与租户上下文（与旧系统共用 session）
+        \App\Auth\Session::start($legacyRoot);
+        \App\Tenant\TenantResolver::resolve(Request::capture());
+
+        // 全局中间件：租户状态校验（不存在/停用/过期）
+        $app->use(fn(Request $req) => \App\Tenant\TenantResolver::requireActive());
+
         // 插件装载（enabledPlugins 为空 = 全部启用）
         $manager = new PluginManager($rootDir, $app->router, $app->menu, $enabledPlugins);
         // 用反射注入 enabledPlugins 后替换（保持构造简单）

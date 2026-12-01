@@ -23,6 +23,10 @@ class DemoPlugin implements PluginInterface
         $router->get('/', [controllers\DemoController::class, 'index']);
         $router->post('/add', [controllers\DemoController::class, 'add']);
         $router->get('/delete/{id}', [controllers\DemoController::class, 'delete']);
+
+        // P2 守卫示例：/demo/protected 需登录；/demo/admin 需教务角色
+        $router->get('/protected', [controllers\DemoController::class, 'protected'], [[\App\Auth\Auth::class, 'requireUser']]);
+        $router->get('/admin', [controllers\DemoController::class, 'admin'], [\App\Auth\Auth::requireRole(3)]);
     }
 
     public function menu(): array
