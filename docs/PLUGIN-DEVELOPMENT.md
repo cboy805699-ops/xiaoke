@@ -120,7 +120,7 @@ class ArtController
 ### 第 5 步：写视图 `plugins/art/views/index.php`
 
 模板里用 `view('art::index', ['works' => $works])` 调用；`$works` 直接是变量。
-输出用户内容时用 `e($v)` 转义（框架全局函数）。可参考 `plugins/demo/views/list.php`。
+输出用户内容时用 `e($v)` 转义（框架全局函数）。可参考 `plugins/demo/views/list.php`；真实业务样板见 `plugins/student/`（学员管理）和 `plugins/course/`（课程管理）。
 
 ### 第 6 步：安装并访问
 

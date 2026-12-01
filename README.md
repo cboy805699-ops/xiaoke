@@ -42,6 +42,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/REFACTOR-PLAN.md](docs/REFACTOR-PLAN.md) | 重构总说明：为什么改、改成什么样、数据库方案、阶段计划、团队规范（**新成员先读这个**） |
 | [docs/PLUGIN-DEVELOPMENT.md](docs/PLUGIN-DEVELOPMENT.md) | 插件开发手册：从零写一个插件的完整步骤和代码模板 |
 | [docs/CHANGES-P2.md](docs/CHANGES-P2.md) | P2 变更说明：鉴权与租户迁移的改动清单、行为说明、验证记录与回滚方式 |
+| [docs/CHANGES-P3.md](docs/CHANGES-P3.md) | P3 变更说明：学员/课程插件的路由与业务规则、干净库脚本修复、验证记录与回滚方式 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
 
@@ -52,4 +53,5 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - ✅ 干净库结构生成（70 张表，剔除 30 张遗留表）
 - ✅ 鉴权守卫（机构用户/推广人/平台超管）+ 租户解析 + 套餐功能开关已迁入框架
 - ✅ demo 插件含受保护路由示例（`/demo/protected`、`/demo/admin`）
-- ⬜ 第一个真实业务插件（学员管理 / 课程管理）
+- ✅ 第一个真实业务插件：学员管理 + 课程管理（CRUD / 守卫 / 租户隔离 / 表单校验）
+- ⬜ 签到、作业、字帖插件

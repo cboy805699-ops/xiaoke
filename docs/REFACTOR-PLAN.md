@@ -69,12 +69,14 @@ xiaoke1/
 │       ├── TenantResolver.php 租户解析（域名/URL/session）、状态校验、链接生成
 │       └── FeatureGate.php  套餐功能开关校验，支持插件声明 feature
 ├── plugins/
-│   └── demo/               示例插件（所有新插件的样板）
-│       ├── plugin.json     清单：名称/版本/依赖/功能开关/菜单
-│       ├── DemoPlugin.php  入口：注册路由、菜单、建表
-│       ├── controllers/    业务逻辑
-│       ├── views/          模板
-│       └── migrations/     （可选）复杂迁移
+│   ├── demo/               示例插件（所有新插件的样板）
+│   │   ├── plugin.json     清单：名称/版本/依赖/功能开关/菜单
+│   │   ├── DemoPlugin.php  入口：注册路由、菜单、建表
+│   │   ├── controllers/    业务逻辑
+│   │   ├── views/          模板
+│   │   └── migrations/     （可选）复杂迁移
+│   ├── student/            学员管理插件（真实业务样板）
+│   └── course/             课程管理插件（真实业务样板）
 ├── sql/
 │   ├── schema-clean.sql    干净库：70 张业务表，无 INSERT 历史数据
 │   └── schema-excluded.md  剔除的 30 张冗余表及原因
@@ -159,7 +161,7 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 | P1 | 框架内核 + 插件契约 + demo 插件跑通 | ✅ 完成 |
 | P1.5 | 迁移到独立项目 xiaoke1 + 干净库结构 + 团队文档 | ✅ 完成 |
 | P2 | 鉴权守卫（机构用户/推广人/平台超管）；TenantResolver / FeatureGate 迁入框架。小程序票据登录仍走旧入口 | ✅ 完成 |
-| P3 | 第一个真实业务插件：学员管理 + 课程管理 | ⬜ |
+| P3 | 第一个真实业务插件：学员管理 + 课程管理（CRUD / 守卫 / 租户隔离）；修复干净库脚本丢失主键/索引/自增 | ✅ 完成 |
 | P4 | 签到、作业、字帖插件 | ⬜ |
 | P5 | 新闻/轮播/海报、预约、积分、佣金插件 | ⬜ |
 | P6 | 小程序统一 `/api/mp/*` 接口 | ⬜ |
