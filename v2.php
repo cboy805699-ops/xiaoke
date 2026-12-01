@@ -10,6 +10,16 @@
  */
 declare(strict_types=1);
 
+// 静态文件直通（php -S 内置 server：router 返回 false 即直接输出该文件）。
+// 放在框架启动之前，静态请求不 boot 全框架；生产 Nginx 由 web 服务器直接服务。
+if (PHP_SAPI !== 'cli') {
+    $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $reqFile = __DIR__ . str_replace('/', DIRECTORY_SEPARATOR, $reqPath);
+    if ($reqPath !== '/' && is_file($reqFile) && !str_ends_with($reqPath, '.php')) {
+        return false;
+    }
+}
+
 require_once __DIR__ . '/src/Core/Autoloader.php';
 (new App\Core\Autoloader(__DIR__))->register();
 

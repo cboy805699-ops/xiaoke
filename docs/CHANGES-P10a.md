@@ -8,7 +8,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 阶段 | P10a（六批中的第一批）：小程序 web-view 基座（mp 环境判定/cookie 标记）+ 学生门户首页（home）+ 登出（logout 三分支含 mp 桥接页） |
-| 范围 | 新增 `plugins/portal/`（plugin.json + PortalPlugin + PortalService + PortalController + `_layout.php` + `home.php`）与 `plugins/mp/MpWebView.php`；静态资产 `assets/portal/`（style.css/ui-kit.css/home-student.css/fontawesome/app.js，自旧站只读拷贝）；`plugins/news/NewsPlugin.php` 学生端两路由改公开（对齐旧版）；**零表结构变更** |
+| 范围 | 新增 `plugins/portal/`（plugin.json + PortalPlugin + PortalService + PortalController + `_layout.php` + `home.php`）与 `plugins/mp/MpWebView.php`；静态资产 `assets/portal/`（style.css/ui-kit.css/home-student.css/fontawesome/app.js，自旧站只读拷贝）；`plugins/news/NewsPlugin.php` 学生端两路由改公开（对齐旧版）；`v2.php` 增加静态文件直通（php -S router 返回 false，框架 boot 前判断；生产 Nginx 不经过入口不受影响）；**零表结构变更** |
 | 路由 | 3 条（GET /portal、/portal/home、/portal/logout，路由总数 138 → 141） |
 | 迁移来源 | 旧 `pages/home.php`（847 行）、`pages/logout.php`、`templates/student_header.php` / `student_footer.php`、`modules/functions.php` 学生端 helper、`modules/CampusService.php` 展示逻辑、`security.php` CSRF 引导脚本、`bootstrap.php` mp 判定与登出桥接脚本 |
 
@@ -51,6 +51,7 @@
 | 5 | logout 三分支：ajax → `{"ok":true}`；UA=miniProgram → 桥接页（reLaunch `/pages/home/home?logged_out=1&tenant=demo`）；普通 → 302 `/auth/login&tenant=demo`，登录态已清（home 回未登录壳） | ✅ |
 | 6 | `_mp=1` → 30 天 cookie `xk_mp` + `body.is-mp-webview` + jweixin 注入 | ✅ |
 | 7 | news 守卫修正后 /news/view/9 与 /news/portal 未登录均 200（对齐旧版公开访问） | ✅ |
+| 8 | 全量回归脚本 38 项 PASS=38 FAIL=0（静态资产 5 项、未登录壳 12 项、登录态 9 项、news 公开 2 项、mp web-view 8 项、logout 3 项；含 v2.php 静态直通修复后复测） | ✅ |
 
 ## 六、回滚方案
 
