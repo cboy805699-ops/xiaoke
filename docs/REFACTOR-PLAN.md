@@ -55,7 +55,7 @@ xiaoke1/
 ├── v2.php                  新入口（旧系统 index.php 不受影响）
 ├── src/
 │   ├── helpers.php         全局帮助函数 view() / e()
-│   └── Core/
+│   ├── Core/
 │       ├── App.php         启动器：加载旧项目配置、实例化插件
 │       ├── Router.php      路由：/插件名/路径，支持 {id} 参数和中间件
 │       ├── PluginManager.php 扫描插件清单、按依赖排序、装载与安装
@@ -158,7 +158,7 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 | P0 | git 基线、清理临时文件/重复副本 | ✅ 完成 |
 | P1 | 框架内核 + 插件契约 + demo 插件跑通 | ✅ 完成 |
 | P1.5 | 迁移到独立项目 xiaoke1 + 干净库结构 + 团队文档 | ✅ 完成 |
-| P2 | 鉴权守卫（平台/机构/小程序票据）；TenantResolver / FeatureGate 迁入框架 | ✅ 完成 |
+| P2 | 鉴权守卫（机构用户/推广人/平台超管）；TenantResolver / FeatureGate 迁入框架。小程序票据登录仍走旧入口 | ✅ 完成 |
 | P3 | 第一个真实业务插件：学员管理 + 课程管理 | ⬜ |
 | P4 | 签到、作业、字帖插件 | ⬜ |
 | P5 | 新闻/轮播/海报、预约、积分、佣金插件 | ⬜ |
