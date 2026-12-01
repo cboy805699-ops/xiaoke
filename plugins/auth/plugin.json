@@ -1,0 +1,8 @@
+{
+    "name": "auth",
+    "title": "登录",
+    "version": "1.0.0",
+    "description": "统一登录入口：机构用户账号密码登录（兼容旧 MD5 自动升级）+ 推广员回落登录 + 登出。按既定约定（docs/REFACTOR-PLAN.md 第七章）仅保留账号密码方式，不含任何微信登录。",
+    "requires": [],
+    "menu": []
+}

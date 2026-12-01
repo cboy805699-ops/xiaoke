@@ -35,7 +35,7 @@ if (!function_exists('platform_layout_header')) {
             <?php endforeach; ?>
             <div style="margin:12px 18px 4px;padding-top:10px;border-top:1px solid #3d5166;font-size:12px;opacity:.6;">快捷入口</div>
             <a href="/v2.php?_r=platform/site/home" style="display:block;padding:10px 18px;color:#cfd8e3;text-decoration:none;font-size:14px;">官网首页</a>
-            <a href="<?= e(\App\Tenant\TenantResolver::legacyUrl('login')) ?>" target="_blank" rel="noopener" style="display:block;padding:10px 18px;color:#cfd8e3;text-decoration:none;font-size:14px;">机构后台</a>
+            <a href="<?= e(\App\Auth\Auth::loginUrl()) ?>" target="_blank" rel="noopener" style="display:block;padding:10px 18px;color:#cfd8e3;text-decoration:none;font-size:14px;">机构后台</a>
         </nav>
         <div style="position:fixed;bottom:0;width:210px;padding:12px 18px;border-top:1px solid #3d5166;font-size:13px;">
             <span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#1cc88a;color:#fff;font-size:12px;"><?= e(mb_substr($adminName, 0, 1)) ?></span>

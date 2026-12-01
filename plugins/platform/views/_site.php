@@ -40,7 +40,7 @@ if (!function_exists('site_header')) {
         <div>© 销课云 · 教培机构课程销售与教务管理系统</div>
         <div>
             <a href="/v2.php?_r=platform/site/register" style="color:#cfd8e3;text-decoration:none;margin-right:16px;">机构注册</a>
-            <a href="<?= e(\App\Tenant\TenantResolver::legacyUrl('login')) ?>" style="color:#cfd8e3;text-decoration:none;">机构登录</a>
+            <a href="<?= e(\App\Auth\Auth::loginUrl()) ?>" style="color:#cfd8e3;text-decoration:none;">机构登录</a>
         </div>
     </div>
 </footer>

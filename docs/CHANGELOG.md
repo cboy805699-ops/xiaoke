@@ -81,9 +81,16 @@
 - 决策：checkout/支付确认留旧站（依赖微信/支付宝网关，随支付域迁移）；平台设置页随平台设置域另行迁移
 - 端到端验证 12 项全过（含注册七表逐一核对 + 重复注册拦截 + CSRF 403 + 数据零残留）；测试库 `tests/`（MiniT，18 用例）于 P7c 后补齐
 
+## P9 — 登录界面重写，执行"去微信登录"决策（详档 `CHANGES-P9.md`）
+
+- 新增 `plugins/auth/`（3 条路由，总数 138）：机构用户账号密码登录（MD5 兼容自动升级、campus_id 会话初始化）+ 推广员回落登录（跳新框架推广人中心）+ 登出（多身份共存语义）
+- 守卫跳转改指新登录页（带 tenant 参数）；官网页脚与平台后台登录入口同步切换
+- 决策执行：新登录页零微信元素；mp_wx_*、微信绑定审核等旧站功能不迁移随旧站退役；`/mp/bridge/login` 保留（web-view 会话桥接，已发版小程序依赖）；微信支付不受影响
+- 端到端验证 11 项全过（session 键逐项核对、MD5 升级实测、csrf_err 回跳、守卫 302、数据零残留）
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform，路由 135 条
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth，路由 138 条
 - 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
-- 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；登录界面重写（去微信登录约定见上）
-- 登录界面：未重写（未登录仍跳旧站登录页；平台超管新登录页已可用）
+- 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
+- 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；小程序 web-view 页面原生化后下线 /mp/bridge/login

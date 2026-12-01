@@ -65,17 +65,17 @@ class Auth
         return self::hasRole(defined('ROLE_ADMIN') ? ROLE_ADMIN : 3);
     }
 
-    /** 中间件：要求机构用户已登录；租户不匹配时清会话并要求重新登录 */
+    /** 中间件：要求机构用户已登录；租户不匹配时清会话并要求重新登录（跳新登录页 auth/login） */
     public static function requireUser(Request $req): void
     {
         if (!self::isUserLoggedIn()) {
-            Response::redirect(TenantResolver::legacyUrl('login'));
+            Response::redirect(self::loginUrl());
         }
         $sessionTenant = (int)Session::get('tenant_id', 0);
         $currentTenant = TenantResolver::id();
         if ($sessionTenant > 0 && $currentTenant > 0 && $sessionTenant !== $currentTenant) {
             self::clearUser();
-            Response::redirect(TenantResolver::legacyUrl('login'));
+            Response::redirect(self::loginUrl());
         }
     }
 
@@ -132,8 +132,15 @@ class Auth
     public static function requireAny(Request $req): void
     {
         if (!self::isLoggedIn()) {
-            Response::redirect(TenantResolver::legacyUrl('login'));
+            Response::redirect(self::loginUrl());
         }
+    }
+
+    /** 新登录页地址（auth 插件；带 tenant 参数保证登录时按租户过滤） */
+    public static function loginUrl(): string
+    {
+        $slug = TenantResolver::slug();
+        return TenantResolver::url('auth/login', $slug !== '' ? ['tenant' => $slug] : []);
     }
 
     /**
@@ -175,6 +182,16 @@ class Auth
             Session::set('tenant_id', $tenantId);
             Session::set('tenant_slug', TenantResolver::slug());
         }
+        // 校区会话初始化（旧 CampusService::initSessionForUser 等价，modules/saas/CampusService.php:268）：
+        // 管理员未选过校区时写入绑定校区（未绑定则 0=全部）；非管理员仅在绑定校区时写入
+        $campusId = (int)($user['campus_id'] ?? 0);
+        if ((int)$user['role'] === (defined('ROLE_ADMIN') ? ROLE_ADMIN : 3)) {
+            if (Session::get('campus_id') === null) {
+                Session::set('campus_id', $campusId > 0 ? $campusId : 0);
+            }
+        } elseif ($campusId > 0) {
+            Session::set('campus_id', $campusId);
+        }
         if ($rehash) {
             try {
                 Db::update('users', ['password' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [(int)$user['id']]);
@@ -193,6 +210,21 @@ class Auth
     public static function clearPromoter(): void
     {
         Session::forget('promoter_id', 'promoter_username', 'promoter_name', 'promoter_avatar');
+    }
+
+    /**
+     * 推广人登录（旧 promoterLogin，modules/auth.php:139）：
+     * 清普通用户身份避免串扰 → 重置会话 id 并轮换 CSRF → 写 4 个 promoter_* 键。
+     */
+    public static function promoterLogin(array $promoter): void
+    {
+        self::clearUser();
+        Session::regenerate();
+        Session::set('promoter_id', (int)$promoter['id']);
+        Session::set('promoter_username', (string)$promoter['username']);
+        Session::set('promoter_name', $promoter['name'] ?? $promoter['real_name'] ?? null);
+        Session::set('promoter_avatar', $promoter['avatar'] ?? null);
+        Csrf::rotate();
     }
 
     public static function logout(): void
