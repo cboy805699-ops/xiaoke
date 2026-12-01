@@ -39,6 +39,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 
 | 文档 | 内容 |
 |---|---|
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | 变更日志：P0~P5 各阶段提交与要点汇总（**快速了解项目演进看这个**） |
 | [docs/REFACTOR-PLAN.md](docs/REFACTOR-PLAN.md) | 重构总说明：为什么改、改成什么样、数据库方案、阶段计划、团队规范（**新成员先读这个**） |
 | [docs/PLUGIN-DEVELOPMENT.md](docs/PLUGIN-DEVELOPMENT.md) | 插件开发手册：从零写一个插件的完整步骤和代码模板 |
 | [docs/CHANGES-P2.md](docs/CHANGES-P2.md) | P2 变更说明：鉴权与租户迁移的改动清单、行为说明、验证记录与回滚方式 |
