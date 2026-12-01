@@ -1,0 +1,215 @@
+{
+    "__note": "P7b 端到端测试数据归零备份 2026-12-01 20:20",
+    "users": [
+        {
+            "id": 319,
+            "username": "p7admin",
+            "password": "$2y$10$gL4OghdyxJKRqMmI4Q75wuDocw8GAFxu1m6EfYXgJN6QZ.zf2piUq",
+            "real_name": "p7admin",
+            "phone": null,
+            "email": null,
+            "role": 3,
+            "avatar": null,
+            "class_time": null,
+            "total_lessons": 0,
+            "used_lessons": 0,
+            "balance": "0.00",
+            "status": 1,
+            "created_at": "2026-12-01 20:14:48",
+            "updated_at": "2026-12-01 20:14:48",
+            "referral_code": null,
+            "referred_by": null,
+            "promoter_id": null,
+            "commission_balance": "0.00",
+            "deleted_at": null,
+            "teacher_id": null,
+            "new_viewed": 0,
+            "tenant_id": 1,
+            "campus_id": 0,
+            "mp_openid": null
+        },
+        {
+            "id": 320,
+            "username": "p7stu",
+            "password": "$2y$10$\/AFP.h7cirkBOgp1IqoyNeICgw7voDm4Qd8CJs97i2.IaJ4aOTqLy",
+            "real_name": "p7stu",
+            "phone": null,
+            "email": null,
+            "role": 1,
+            "avatar": null,
+            "class_time": null,
+            "total_lessons": 0,
+            "used_lessons": 0,
+            "balance": "0.00",
+            "status": 1,
+            "created_at": "2026-12-01 20:14:48",
+            "updated_at": "2026-12-01 20:14:48",
+            "referral_code": null,
+            "referred_by": null,
+            "promoter_id": null,
+            "commission_balance": "0.00",
+            "deleted_at": null,
+            "teacher_id": null,
+            "new_viewed": 0,
+            "tenant_id": 1,
+            "campus_id": 0,
+            "mp_openid": null
+        }
+    ],
+    "courses": [
+        {
+            "id": 70,
+            "name": "P7测试课程",
+            "description": "P7b 端到端测试",
+            "price": "0.00",
+            "course_points": 1,
+            "duration": 60,
+            "total_lessons": 10,
+            "teacher_id": 319,
+            "status": 1,
+            "created_at": "2026-12-01 20:14:48",
+            "updated_at": "2026-12-01 20:14:48",
+            "course_type": 1,
+            "package_price": "0.00",
+            "class_time_ids": null,
+            "commission_per_lesson": "0.00",
+            "tenant_id": 1,
+            "campus_id": 0
+        }
+    ],
+    "homework_submissions": [
+        {
+            "id": 28,
+            "student_id": 320,
+            "course_id": 70,
+            "content": "P7b 测试提交",
+            "images": null,
+            "videos": null,
+            "status": 1,
+            "submitted_at": "2026-12-01 20:14:48",
+            "tenant_id": 1,
+            "campus_id": 0
+        }
+    ],
+    "homework_reviews": [
+        {
+            "id": 38,
+            "submission_id": 28,
+            "reviewer_id": 319,
+            "message_type": 4,
+            "content": "",
+            "file_path": "uploads\/1\/homework\/20261201201854_6b0ebb2e1f78e9.48381178.mp3",
+            "points": 0,
+            "created_at": "2026-12-01 20:18:54",
+            "tenant_id": 0
+        },
+        {
+            "id": 39,
+            "submission_id": 28,
+            "reviewer_id": 320,
+            "message_type": 4,
+            "content": "",
+            "file_path": "uploads\/1\/homework\/20261201201901_6b0ebb35213bd7.17678896.mp3",
+            "points": 0,
+            "created_at": "2026-12-01 20:19:01",
+            "tenant_id": 0
+        }
+    ],
+    "messages": [
+        {
+            "id": 2833,
+            "sender_id": 319,
+            "receiver_id": 320,
+            "title": "作业已点评",
+            "content": "您的P7测试课程作业收到了p7admin的语音点评。",
+            "msg_type": 2,
+            "is_read": 0,
+            "created_at": "2026-12-01 20:18:54",
+            "updated_at": "2026-12-01 20:18:54",
+            "extra_data": "{\"type\":\"homework_review\",\"submission_id\":28}",
+            "tenant_id": 0
+        },
+        {
+            "id": 2834,
+            "sender_id": 320,
+            "receiver_id": 319,
+            "title": "学生作业回复",
+            "content": "p7stu 在P7测试课程作业中发送了语音消息。",
+            "msg_type": 2,
+            "is_read": 0,
+            "created_at": "2026-12-01 20:19:01",
+            "updated_at": "2026-12-01 20:19:01",
+            "extra_data": "{\"type\":\"homework_review\",\"submission_id\":28}",
+            "tenant_id": 0
+        }
+    ],
+    "copybooks": [
+        {
+            "id": 45,
+            "title": "P7端到端字帖",
+            "category_id": 0,
+            "type": 2,
+            "preset_char": "P",
+            "content": "",
+            "file_path": "uploads\/1\/copybook\/20261201201519_6b0eba57c1f960.30664704.pdf",
+            "file_name": "sample.pdf",
+            "cols": 10,
+            "rows_per_char": 2,
+            "status": 1,
+            "sort_order": 0,
+            "creator_id": 319,
+            "created_at": "2026-12-01 20:15:20",
+            "updated_at": "2026-12-01 20:15:20",
+            "tenant_id": 1
+        }
+    ],
+    "mp_tickets": [
+        {
+            "file": "0a17adb444c2617a6d47c26107573835d7b854102f49393b.json",
+            "data": {
+                "user_id": 319,
+                "tenant_slug": "demo",
+                "copybook_id": 45,
+                "file_name": "P7端到端字帖.pdf",
+                "ext": "pdf",
+                "kind": "pdf",
+                "type": "file",
+                "exp": 1796129197
+            }
+        },
+        {
+            "file": "2d1516ddf0a9c588e80f1e4873508a8aff00addf674a05cf.json",
+            "data": {
+                "user_id": 319,
+                "tenant_slug": "demo",
+                "submission_id": 28,
+                "type": "record",
+                "exp": 1796129320
+            }
+        },
+        {
+            "file": "89cc422d0324b30856182cfbe062604297459e492a97c4d7.json",
+            "data": {
+                "user_id": 319,
+                "tenant_slug": "demo",
+                "title": "P7端到端字帖",
+                "type": "copybook",
+                "exp": 1796129107
+            }
+        }
+    ],
+    "uploaded_files": [
+        {
+            "file": "D:\/xiaoke\/uploads\/1\/homework\/20261201201854_6b0ebb2e1f78e9.48381178.mp3",
+            "size": 1278
+        },
+        {
+            "file": "D:\/xiaoke\/uploads\/1\/homework\/20261201201901_6b0ebb35213bd7.17678896.mp3",
+            "size": 1278
+        },
+        {
+            "file": "D:\/xiaoke\/uploads\/1\/copybook\/20261201201519_6b0eba57c1f960.30664704.pdf",
+            "size": 69
+        }
+    ]
+}

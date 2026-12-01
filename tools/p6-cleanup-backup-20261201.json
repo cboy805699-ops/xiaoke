@@ -1,0 +1,291 @@
+{
+    "__note": "P6 冒烟测试数据归零备份 2026-12-01 16:59，仅包含将被删除的行",
+    "users": [
+        {
+            "id": 317,
+            "username": "p6admin",
+            "password": "$2y$10$YN40MwrWc1I1oVFrIWe5ZeIszvwfMwQMamGl6ySVOuUOhOdb2CdAW",
+            "real_name": "p6admin",
+            "phone": null,
+            "email": null,
+            "role": 3,
+            "avatar": null,
+            "class_time": null,
+            "total_lessons": 0,
+            "used_lessons": 0,
+            "balance": "0.00",
+            "status": 1,
+            "created_at": "2026-12-01 16:50:31",
+            "updated_at": "2026-12-01 16:50:31",
+            "referral_code": null,
+            "referred_by": null,
+            "promoter_id": null,
+            "commission_balance": "0.00",
+            "deleted_at": null,
+            "teacher_id": null,
+            "new_viewed": 0,
+            "tenant_id": 1,
+            "campus_id": 0,
+            "mp_openid": null
+        },
+        {
+            "id": 318,
+            "username": "p6stu",
+            "password": "$2y$10$fJimUdL\/nuTB2w8w0vr1neTZwS.qkcQSDfMJRtOA6d8qORNFo\/IAW",
+            "real_name": "p6stu",
+            "phone": null,
+            "email": null,
+            "role": 1,
+            "avatar": null,
+            "class_time": null,
+            "total_lessons": 0,
+            "used_lessons": 0,
+            "balance": "0.00",
+            "status": 1,
+            "created_at": "2026-12-01 16:50:32",
+            "updated_at": "2026-12-01 16:50:32",
+            "referral_code": null,
+            "referred_by": null,
+            "promoter_id": null,
+            "commission_balance": "0.00",
+            "deleted_at": null,
+            "teacher_id": null,
+            "new_viewed": 0,
+            "tenant_id": 1,
+            "campus_id": 0,
+            "mp_openid": null
+        }
+    ],
+    "student_points": [
+        {
+            "id": 419,
+            "student_id": 318,
+            "points": 500,
+            "type": "manual",
+            "reference_id": 0,
+            "description": "P6初始积分",
+            "created_at": "2026-12-01 16:51:19",
+            "exchange_status": 0,
+            "tenant_id": 1
+        },
+        {
+            "id": 420,
+            "student_id": 318,
+            "points": -100,
+            "type": "exchange",
+            "reference_id": 68,
+            "description": "兑换商品：P6测试礼物A",
+            "created_at": "2026-12-01 16:52:50",
+            "exchange_status": 1,
+            "tenant_id": 1
+        },
+        {
+            "id": 421,
+            "student_id": 318,
+            "points": -100,
+            "type": "exchange",
+            "reference_id": 68,
+            "description": "兑换商品：P6测试礼物A",
+            "created_at": "2026-12-01 16:52:58",
+            "exchange_status": 2,
+            "tenant_id": 1
+        },
+        {
+            "id": 422,
+            "student_id": 318,
+            "points": 100,
+            "type": "manual",
+            "reference_id": 0,
+            "description": "商品兑换退回：兑换商品：P6测试礼物A",
+            "created_at": "2026-12-01 16:53:03",
+            "exchange_status": 0,
+            "tenant_id": 1
+        },
+        {
+            "id": 423,
+            "student_id": 318,
+            "points": 50,
+            "type": "manual",
+            "reference_id": 0,
+            "description": "手动增加积分",
+            "created_at": "2026-12-01 16:53:09",
+            "exchange_status": 0,
+            "tenant_id": 1
+        },
+        {
+            "id": 424,
+            "student_id": 318,
+            "points": -30,
+            "type": "manual",
+            "reference_id": 0,
+            "description": "手动扣减积分",
+            "created_at": "2026-12-01 16:53:09",
+            "exchange_status": 0,
+            "tenant_id": 1
+        },
+        {
+            "id": 425,
+            "student_id": 318,
+            "points": -100,
+            "type": "exchange",
+            "reference_id": 68,
+            "description": "兑换商品：P6测试礼物A",
+            "created_at": "2026-12-01 16:53:10",
+            "exchange_status": 0,
+            "tenant_id": 1
+        }
+    ],
+    "messages": [
+        {
+            "id": 2826,
+            "sender_id": null,
+            "receiver_id": 1,
+            "title": "兑换待核销",
+            "content": "学生「p6stu」兑换了商品「P6测试礼物A」，消耗 100 积分，请及时核销。",
+            "msg_type": 8,
+            "is_read": 0,
+            "created_at": "2026-12-01 16:52:50",
+            "updated_at": "2026-12-01 16:52:50",
+            "extra_data": null,
+            "tenant_id": 1
+        },
+        {
+            "id": 2827,
+            "sender_id": null,
+            "receiver_id": 255,
+            "title": "兑换待核销",
+            "content": "学生「p6stu」兑换了商品「P6测试礼物A」，消耗 100 积分，请及时核销。",
+            "msg_type": 8,
+            "is_read": 0,
+            "created_at": "2026-12-01 16:52:50",
+            "updated_at": "2026-12-01 16:52:50",
+            "extra_data": null,
+            "tenant_id": 1
+        },
+        {
+            "id": 2828,
+            "sender_id": null,
+            "receiver_id": 317,
+            "title": "兑换待核销",
+            "content": "学生「p6stu」兑换了商品「P6测试礼物A」，消耗 100 积分，请及时核销。",
+            "msg_type": 8,
+            "is_read": 0,
+            "created_at": "2026-12-01 16:52:50",
+            "updated_at": "2026-12-01 16:52:50",
+            "extra_data": null,
+            "tenant_id": 1
+        },
+        {
+            "id": 2829,
+            "sender_id": null,
+            "receiver_id": 318,
+            "title": "兑换已核销",
+            "content": "您的商品兑换「兑换商品：P6测试礼物A」已核销完成。",
+            "msg_type": 8,
+            "is_read": 0,
+            "created_at": "2026-12-01 16:52:58",
+            "updated_at": "2026-12-01 16:52:58",
+            "extra_data": null,
+            "tenant_id": 1
+        },
+        {
+            "id": 2830,
+            "sender_id": null,
+            "receiver_id": 1,
+            "title": "兑换待核销",
+            "content": "学生「p6stu」兑换了商品「P6测试礼物A」，消耗 100 积分，请及时核销。",
+            "msg_type": 8,
+            "is_read": 0,
+            "created_at": "2026-12-01 16:52:58",
+            "updated_at": "2026-12-01 16:52:58",
+            "extra_data": null,
+            "tenant_id": 1
+        },
+        {
+            "id": 2831,
+            "sender_id": null,
+            "receiver_id": 255,
+            "title": "兑换待核销",
+            "content": "学生「p6stu」兑换了商品「P6测试礼物A」，消耗 100 积分，请及时核销。",
+            "msg_type": 8,
+            "is_read": 0,
+            "created_at": "2026-12-01 16:52:58",
+            "updated_at": "2026-12-01 16:52:58",
+            "extra_data": null,
+            "tenant_id": 1
+        },
+        {
+            "id": 2832,
+            "sender_id": null,
+            "receiver_id": 317,
+            "title": "兑换待核销",
+            "content": "学生「p6stu」兑换了商品「P6测试礼物A」，消耗 100 积分，请及时核销。",
+            "msg_type": 8,
+            "is_read": 0,
+            "created_at": "2026-12-01 16:52:58",
+            "updated_at": "2026-12-01 16:52:58",
+            "extra_data": null,
+            "tenant_id": 1
+        }
+    ],
+    "point_products": [
+        {
+            "id": 68,
+            "name": "P6测试礼物A",
+            "image_path": "",
+            "points": 100,
+            "stock": 1,
+            "status": 1,
+            "created_at": "2026-12-01 16:51:19",
+            "tenant_id": 1
+        },
+        {
+            "id": 69,
+            "name": "P6测试礼物B",
+            "image_path": "",
+            "points": 900,
+            "stock": 1,
+            "status": 1,
+            "created_at": "2026-12-01 16:51:19",
+            "tenant_id": 1
+        }
+    ],
+    "booking_records": [
+        {
+            "id": 8,
+            "form_data": "{\"name\":\"张爸爸\",\"p6_name\":\"测试娃\",\"phone\":\"13800001111\",\"p6_channel\":\"百度，抖音\",\"age\":\"\",\"course\":\"\",\"message\":\"想学书法\"}",
+            "status": 2,
+            "remark": "已电话联系",
+            "created_at": "2026-12-01 16:53:17",
+            "is_viewed": 1,
+            "tenant_id": 1,
+            "campus_id": 0
+        }
+    ],
+    "booking_form_fields": [
+        {
+            "id": 27,
+            "field_name": "p6_channel",
+            "field_label": "了解渠道",
+            "field_type": "checkbox",
+            "options": "百度,朋友介绍,抖音",
+            "is_required": 0,
+            "sort_order": 2,
+            "status": 1,
+            "created_at": "2026-12-01 16:51:19",
+            "tenant_id": 1
+        },
+        {
+            "id": 26,
+            "field_name": "p6_name",
+            "field_label": "孩子姓名",
+            "field_type": "text",
+            "options": null,
+            "is_required": 1,
+            "sort_order": 1,
+            "status": 1,
+            "created_at": "2026-12-01 16:51:19",
+            "tenant_id": 1
+        }
+    ]
+}

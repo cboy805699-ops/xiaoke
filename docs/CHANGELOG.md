@@ -58,8 +58,15 @@
 - 响应 JSON/状态码/错误文案与旧版逐字段一致（小程序已发版不改）；上传类 3 接口（录音/字帖）留 P7b
 - 公众号 H5 微信 OAuth（mp_wx_*）评估为登录域，不属小程序 API 域，随登录界面重写处理
 
+## P7b — 小程序上传类接口（详档 `CHANGES-P7.md`）
+
+- 补齐上传域 4 条路由（总数 87）：录音上传（写 homework_reviews msg_type=4 + 作业置已点评 + 站内信 + 订阅通知）、字帖票据/上传（仅管理员，成功才销毁票据可重试）、字帖下载票据（type=2 按白名单命名 / 田字格导 PDF，返回旧入口 copybook_download 绝对 URL）
+- `functions.php` 整体只读引用落地：审计确认新旧全局函数零冲突、顶层 require 无副作用；加载顺序约束（functions.php 先于防御式定义）写入 MpPlugin 注释；`fetchBinaryUrl()` 随之可用，二维码不再走外链回退
+- 修复 recordUpload `tenantAnd('hs')` 别名与 SQL 不符导致 500（旧版为空别名）；messages.tenant_id=0 与旧版行为保持一致
+- 端到端验证 9 项全过（字帖/录音双链路、票据重放 403、越权/不存在响应一致、上传落 `uploads/{租户}/{域}/`）；测试数据已归零（备份 json 保留），夹具 `tools/p7_fixture.php` 长期保留
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp，路由 83 条
-- 待办：小程序上传类接口（P7b）→ 佣金插件 → SaaS 官网/套餐/平台后台迁移
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp，路由 87 条
+- 待办：佣金插件 → SaaS 官网/套餐/平台后台迁移
 - 登录界面：未重写（未登录仍跳旧站登录页）；微信登录去除约定见上

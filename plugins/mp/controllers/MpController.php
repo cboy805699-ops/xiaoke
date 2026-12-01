@@ -138,7 +138,7 @@ final class MpController
 
         $submissionId = (int)$req->input('submission_id', 0);
         $submission = Db::first(
-            'SELECT id, student_id FROM homework_submissions WHERE id = ?' . $this->tenantAnd('hs'),
+            'SELECT id, student_id FROM homework_submissions WHERE id = ?' . $this->tenantAnd(),
             [$submissionId]
         );
         if (!$submission) {
@@ -233,6 +233,312 @@ final class MpController
             ]);
         } catch (\Throwable $e) {
             Response::json(['success' => false, 'message' => '票据签发失败，请稍后重试']);
+        }
+    }
+
+    // ---------- 原生页回传（一次性票据鉴权） ----------
+
+    /**
+     * 旧版 mp_record_upload：录音上传回调（wx.uploadFile，凭一次性录音票据）。
+     * 成功写 homework_reviews（message_type=4 语音）；教师侧置已点评+通知学生+订阅消息，
+     * 学生侧通知课程老师（无老师则通知管理员）。票据写库成功后才销毁，失败可凭同一票据重试。
+     */
+    public function recordUpload(Request $req): never
+    {
+        $rawTicket = trim((string)($req->input('ticket', $req->query('ticket', ''))));
+        $payload = \MiniProgramService::consumeRecordTicket($rawTicket);
+        if (!$payload) {
+            Response::json(['success' => false, 'message' => '录音凭证无效或已过期，请返回页面重新录音'], 403);
+        }
+
+        $slug = (string)($payload['tenant_slug'] ?? '');
+        if ($slug === '' || !TenantResolver::activateTenant($slug)) {
+            Response::json(['success' => false, 'message' => '机构无效'], 403);
+        }
+
+        $reviewer = Db::first('SELECT * FROM users WHERE id = ? AND status = 1', [(int)($payload['user_id'] ?? 0)]);
+        if (!$reviewer) {
+            Response::json(['success' => false, 'message' => '账号无效'], 403);
+        }
+        if ((int)($reviewer['tenant_id'] ?? 0) !== (int)TenantResolver::id()) {
+            Response::json(['success' => false, 'message' => '账号与机构不匹配'], 403);
+        }
+
+        $submissionId = (int)($req->input('submission_id', $payload['submission_id'] ?? 0));
+        $submission = Db::first(
+            'SELECT hs.*, c.name AS course_name FROM homework_submissions hs
+             LEFT JOIN courses c ON hs.course_id = c.id
+             WHERE hs.id = ?' . $this->tenantAnd('hs'),
+            [$submissionId]
+        );
+        if (!$submission) {
+            Response::json(['success' => false, 'message' => '作业不存在']);
+        }
+
+        // 教师侧发语音点评；学生仅限本人作业发语音回复
+        $isTeacherSide = in_array((int)$reviewer['role'], [ROLE_ADMIN, ROLE_TEACHER], true);
+        $isStudentOwner = (int)$reviewer['role'] === ROLE_STUDENT
+            && (int)$submission['student_id'] === (int)$reviewer['id'];
+        if (!$isTeacherSide && !$isStudentOwner) {
+            Response::json(['success' => false, 'message' => '账号无权发言'], 403);
+        }
+
+        if ($req->method !== 'POST' || empty($_FILES['file'])) {
+            Response::json(['success' => false, 'message' => '没有收到录音文件，请重试']);
+        }
+        $file = $_FILES['file'];
+        if ((int)$file['error'] !== UPLOAD_ERR_OK) {
+            Response::json(['success' => false, 'message' => function_exists('translateUploadError')
+                ? translateUploadError((int)$file['error']) : '录音上传失败']);
+        }
+        if ((int)$file['size'] > 20 * 1024 * 1024) {
+            Response::json(['success' => false, 'message' => '录音文件过大（最大20MB）']);
+        }
+
+        $result = uploadFile($file, 'homework');
+        if (empty($result['success'])) {
+            Response::json(['success' => false, 'message' => $result['message'] ?? '录音保存失败']);
+        }
+
+        $filePath = (string)$result['path'];
+        $reviewerName = (string)($reviewer['real_name'] ?: $reviewer['username']);
+
+        Db::insert('homework_reviews', [
+            'submission_id' => (int)$submission['id'],
+            'reviewer_id' => (int)$reviewer['id'],
+            'message_type' => 4,
+            'content' => '',
+            'file_path' => $filePath,
+            'points' => 0,
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        // 票据在点评写入成功后销毁：上传失败可凭同一票据重试（旧版一致）
+        \MiniProgramService::deleteRecordTicket($rawTicket);
+
+        if ($isTeacherSide) {
+            // 老师语音点评：标记已点评并通知学生（messages 不带 tenant_id，与旧版一致，落默认 0）
+            Db::update('homework_submissions', ['status' => 1], 'id = ?', [(int)$submission['id']]);
+            Db::insert('messages', [
+                'receiver_id' => (int)$submission['student_id'],
+                'sender_id' => (int)$reviewer['id'],
+                'title' => '作业已点评',
+                'content' => "您的{$submission['course_name']}作业收到了{$reviewerName}的语音点评。",
+                'msg_type' => MSG_TYPE_HOMEWORK,
+                'is_read' => 0,
+                'created_at' => date('Y-m-d H:i:s'),
+                'extra_data' => json_encode(['type' => 'homework_review', 'submission_id' => (int)$submission['id']], JSON_UNESCAPED_UNICODE),
+            ]);
+            // 微信订阅消息（未绑定微信或无订阅额度时静默跳过，旧版一致）
+            \SubscribeService::notifyHomeworkReview(
+                (int)$submission['student_id'],
+                (string)$submission['course_name'],
+                $reviewerName,
+                '老师发来一条语音点评，快去听听吧'
+            );
+        } else {
+            // 学生语音回复：不改作业状态，通知课程老师（无老师则通知本租户管理员）
+            $targets = [];
+            $course = Db::first('SELECT teacher_id FROM courses WHERE id = ?' . $this->tenantAnd(), [(int)$submission['course_id']]);
+            if (!empty($course['teacher_id'])) {
+                $targets[] = (int)$course['teacher_id'];
+            } else {
+                foreach (Db::select('SELECT id FROM users WHERE role = ? AND status = 1' . $this->tenantAnd(), [ROLE_ADMIN]) as $a) {
+                    $targets[] = (int)$a['id'];
+                }
+            }
+            foreach (array_unique($targets) as $tid) {
+                if ($tid === (int)$reviewer['id']) {
+                    continue;
+                }
+                Db::insert('messages', [
+                    'receiver_id' => $tid,
+                    'sender_id' => (int)$reviewer['id'],
+                    'title' => '学生作业回复',
+                    'content' => "{$reviewerName} 在{$submission['course_name']}作业中发送了语音消息。",
+                    'msg_type' => MSG_TYPE_HOMEWORK,
+                    'is_read' => 0,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'extra_data' => json_encode(['type' => 'homework_review', 'submission_id' => (int)$submission['id']], JSON_UNESCAPED_UNICODE),
+                ]);
+            }
+        }
+
+        Response::json(['success' => true, 'path' => $filePath]);
+    }
+
+    /** 旧版 mp_copybook_ticket：签发一次性字帖上传票据（仅管理员），title 随票据带入 */
+    public function copybookTicket(Request $req): never
+    {
+        if (!Auth::isUserLoggedIn()) {
+            Response::json(['success' => false, 'message' => '登录已过期，请刷新页面后重试'], 401);
+        }
+        if (!Auth::isAdmin()) {
+            Response::json(['success' => false, 'message' => '仅管理员可上传字帖'], 403);
+        }
+        if ($req->method !== 'POST') {
+            Response::json(['success' => false, 'message' => '请求方法错误']);
+        }
+
+        $title = trim((string)$req->input('title', ''));
+        if ($title === '') {
+            Response::json(['success' => false, 'message' => '请先填写字帖名称，再选择文件']);
+        }
+        if (mb_strlen($title) > 100) {
+            Response::json(['success' => false, 'message' => '字帖名称过长（最多100字）']);
+        }
+
+        $slug = TenantResolver::slug() ?: (string)Session::get('tenant_slug', '');
+        if ($slug === '') {
+            Response::json(['success' => false, 'message' => '机构会话已失效，请刷新页面后重试']);
+        }
+
+        $user = Auth::user();
+        try {
+            // TTL 1800s：选文件 → 上传全过程；上传失败可凭同一票据重试（旧版一致）
+            $ticket = \MiniProgramService::issueCopybookTicket([
+                'user_id' => (int)$user['id'],
+                'tenant_slug' => $slug,
+                'title' => $title,
+            ], 1800);
+            Response::json(['success' => true, 'ticket' => $ticket]);
+        } catch (\Throwable $e) {
+            Response::json(['success' => false, 'message' => '票据签发失败，请稍后重试']);
+        }
+    }
+
+    /** 旧版 mp_copybook_upload：字帖 PDF 上传回调（凭一次性字帖票据，票据内用户须为管理员） */
+    public function copybookUpload(Request $req): never
+    {
+        $rawTicket = trim((string)($req->input('ticket', $req->query('ticket', ''))));
+        $payload = \MiniProgramService::consumeCopybookTicket($rawTicket);
+        if (!$payload) {
+            Response::json(['success' => false, 'message' => '上传凭证无效或已过期，请返回页面重新发起'], 403);
+        }
+
+        $slug = (string)($payload['tenant_slug'] ?? '');
+        if ($slug === '' || !TenantResolver::activateTenant($slug)) {
+            Response::json(['success' => false, 'message' => '机构无效'], 403);
+        }
+
+        $creator = Db::first('SELECT id, role, tenant_id FROM users WHERE id = ? AND status = 1', [(int)($payload['user_id'] ?? 0)]);
+        if (!$creator) {
+            Response::json(['success' => false, 'message' => '账号无效'], 403);
+        }
+        if ((int)($creator['tenant_id'] ?? 0) !== (int)TenantResolver::id()) {
+            Response::json(['success' => false, 'message' => '账号与机构不匹配'], 403);
+        }
+        if ((int)$creator['role'] !== ROLE_ADMIN) {
+            Response::json(['success' => false, 'message' => '仅管理员可上传字帖'], 403);
+        }
+
+        if ($req->method !== 'POST' || empty($_FILES['file'])) {
+            Response::json(['success' => false, 'message' => '没有收到字帖文件，请重试']);
+        }
+
+        $title = trim((string)($payload['title'] ?? ''));
+        $result = createCopybookFromUpload($title, $_FILES['file'], (int)$creator['id']);
+        if (empty($result['success'])) {
+            // 票据保留：失败后可凭同一票据重试（旧版一致）
+            Response::json(['success' => false, 'message' => $result['message'] ?? '上传失败']);
+        }
+
+        // 上传成功才销毁票据（旧版一致）
+        \MiniProgramService::deleteCopybookTicket($rawTicket);
+        Response::json(['success' => true, 'message' => $result['message'] ?? '上传成功']);
+    }
+
+    /**
+     * 旧版 mp_filesave_ticket：签发字帖下载票据并返回绝对下载 URL。
+     * type=2 上传类字帖按原格式下载（pdf/jpg/png，用标题命名）；田字格由 copybook_download 导出 PDF。
+     * wx.downloadFile 不带 H5 会话，URL 必须带 app/tenant 参数，由票据内 tenant_slug 还原租户。
+     */
+    public function filesaveTicket(Request $req): never
+    {
+        if (!Auth::isUserLoggedIn()) {
+            Response::json(['success' => false, 'message' => '登录已过期，请刷新页面后重试'], 401);
+        }
+        if ($req->method !== 'POST') {
+            Response::json(['success' => false, 'message' => '请求方法错误']);
+        }
+
+        $id = (int)$req->input('id', 0);
+        if ($id <= 0) {
+            Response::json(['success' => false, 'message' => '参数错误']);
+        }
+
+        $slug = TenantResolver::slug() ?: (string)Session::get('tenant_slug', '');
+        if ($slug === '') {
+            Response::json(['success' => false, 'message' => '机构会话已失效，请刷新页面后重试']);
+        }
+
+        $copybook = getCopybookById($id, Auth::hasRole(ROLE_STUDENT));
+        if (!$copybook) {
+            Response::json(['success' => false, 'message' => '字帖不存在或已下架']);
+        }
+
+        $isFile = (int)($copybook['type'] ?? 1) === 2 && trim((string)($copybook['file_path'] ?? '')) !== '';
+        if ($isFile) {
+            // 上传的字帖：按原文件格式下载
+            $rawPath = (string)$copybook['file_path'];
+            $urlPath = parse_url($rawPath, PHP_URL_PATH);
+            $ext = strtolower(pathinfo((is_string($urlPath) && $urlPath !== '') ? $urlPath : $rawPath, PATHINFO_EXTENSION));
+            if ($ext === 'jpeg') {
+                $ext = 'jpg';
+            }
+            if (!in_array($ext, ['pdf', 'jpg', 'png'], true)) {
+                Response::json(['success' => false, 'message' => '暂不支持下载该格式的字帖']);
+            }
+            $kind = $ext === 'pdf' ? 'pdf' : 'image';
+            // 用字帖标题命名，避免把上传时的原始文件名暴露给用户（旧版一致）
+            $title = trim((string)($copybook['title'] ?? ''));
+            if ($title === '') {
+                $title = trim((string)($copybook['file_name'] ?? '')) ?: '字帖';
+            }
+            $name = strtolower((string)pathinfo($title, PATHINFO_EXTENSION)) === $ext ? $title : $title . '.' . $ext;
+        } else {
+            // 田字格字帖：由下载接口整本导出 PDF
+            $ext = 'pdf';
+            $kind = 'pdf';
+            $name = (trim((string)($copybook['title'] ?? '')) ?: '字帖') . '.pdf';
+        }
+
+        $user = Auth::user();
+        try {
+            $ticket = \MiniProgramService::issueFileTicket([
+                'user_id' => (int)($user['id'] ?? 0),
+                'tenant_slug' => $slug,
+                'copybook_id' => $id,
+                'file_name' => $name,
+                'ext' => $ext,
+                'kind' => $kind,
+            ], 1800);
+
+            // 绝对地址：小程序 wx.downloadFile 只接受 https 完整 URL（tenantAppUrl 带租户参数）
+            $scheme = isHttpsRequest() ? 'https' : 'http';
+            $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+            $scriptDir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
+            $extra = ['id' => $id, 'ticket' => $ticket];
+            if (!$isFile) {
+                $extra['format'] = 'pdf';
+            }
+            $url = $scheme . '://' . $host . $scriptDir . '/' . tenantAppUrl('copybook_download', $slug, $extra);
+
+            Response::json([
+                'success' => true,
+                'ticket' => $ticket,
+                'name' => $name,
+                'ext' => $ext,
+                'kind' => $kind,
+                'url' => $url,
+            ]);
+        } catch (\Throwable $e) {
+            // 把真实原因带回前端，便于线上定位（方法缺失 / 目录不可写 / 类加载失败，旧版一致）
+            $reason = trim((string)$e->getMessage());
+            $message = $reason !== ''
+                ? '下载凭证签发失败：' . mb_substr($reason, 0, 120)
+                : '下载凭证签发失败，请稍后重试';
+            Response::json(['success' => false, 'message' => $message]);
         }
     }
 
