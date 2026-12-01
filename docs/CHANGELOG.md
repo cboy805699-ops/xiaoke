@@ -65,8 +65,16 @@
 - 修复 recordUpload `tenantAnd('hs')` 别名与 SQL 不符导致 500（旧版为空别名）；messages.tenant_id=0 与旧版行为保持一致
 - 端到端验证 9 项全过（字帖/录音双链路、票据重放 403、越权/不存在响应一致、上传落 `uploads/{租户}/{域}/`）；测试数据已归零（备份 json 保留），夹具 `tools/p7_fixture.php` 长期保留
 
+## P7c — referral 佣金插件（详档 `CHANGES-P7.md` P7c 章节）
+
+- 新增 `plugins/referral/`：学生端推荐码/明细/佣金流水/提现 5 条 + 教务端审核/设置/推广明细 3 条 + 推广人端 4 条 + 推广人管理 8 条，共 23 条路由（总数 110）
+- 双功能码门控：`referral.system`（走角色子集）+ `promoter.system`（推广人端，新增 `promoterGate()` 中间件复刻旧版"套餐开通即可"语义，避免 FeatureGate 死循环）
+- 服务层 `ReferralService`/`WithdrawService` 逐行迁移 referral_helper/withdraw_helper；修复旧版 `commission_settings` 漏加 tenant_id 的疏忽（有意行为差异）；结算引擎触发点留课时域挂接
+- 修复 `TenantResolver::url()` 内嵌 query 编码 bug（22 处）：`$path` 严禁带 `?`，参数一律走 `$params` 数组
+- 端到端验证 44 项全过（引擎四分支+幂等、提现全状态机、凭证 MIME 拒绝、 promoters 增改删结、推广人登出）；测试数据已归零（备份 json 保留），夹具 `tools/p7c_fixture.php` 长期保留
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp，路由 87 条
-- 待办：佣金插件 → SaaS 官网/套餐/平台后台迁移
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral，路由 110 条
+- 待办：SaaS 官网/套餐/平台后台迁移
 - 登录界面：未重写（未登录仍跳旧站登录页）；微信登录去除约定见上

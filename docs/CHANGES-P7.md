@@ -1,4 +1,4 @@
-# CHANGES-P7：小程序统一接口 `/api/mp/*`（两批）
+# CHANGES-P7：mp 小程序接口（两批）+ referral 佣金插件（P7c，共三批）
 
 > 提交：见 git log（P7a / P7b）
 > 前置：P0~P6 完成（见 `CHANGELOG.md`）；迁移总策略见 `MIGRATION.md`
@@ -103,3 +103,58 @@ php v2.php install   # 幂等
 1. **bridge/login 登录后跳旧站主页**：新框架学生端 home 未迁移，属预期过渡态。
 2. **频控为文件计数**：沿用旧实现（`data/rate_limit/*.cnt`，每分钟 30/40 次，过期粗略清理），高并发场景精度有限，与旧版行为一致。
 3. **functions.php 长期共存**：旧 140 个全局函数进入全局命名空间，新增新框架全局函数时须避免重名（现有零冲突，见行为说明第 7 条审计结论）；后续阶段如重写上传域，可移除该引用。
+
+### P7c：referral 佣金插件（新增，127.0.0.1:8910）
+
+#### 改动原因
+
+旧项目佣金域（推荐返佣 + 推广员体系）仍走 `index.php` 全局加载 140 个函数的旧入口；本期以独立插件 `referral` 迁移，与其他插件一致走 `/v2.php?_r=referral/*`。
+
+#### 旧接口清单与迁移对照（13 个 action 全部核对源码）
+
+| 旧 action（index.php） | 新路由 | 说明 |
+| --- | --- | --- |
+| referral（学生推荐主页/推荐码） | GET referral/code | 补生成推荐码 + 统计 + 二维码 |
+| referral_list | GET referral/list | 分页 15 |
+| referral_commissions | GET referral/commissions | 统计 + 最近 10 推荐 + 流水分页 |
+| referral_withdraw（GET/POST） | GET/POST referral/withdraw | 申请提现 |
+| referral_withdraw_list | GET referral/withdraw-list | 提现记录 |
+| referral_withdraw_review（GET/POST） | GET/POST referral/withdraw-review | 教务审核 tab + approve/reject/complete(凭证) |
+| referral_settings（GET/POST） | GET/POST referral/settings | 学生金额/课时二选一 + 老师固定/比例 |
+| referral_details | GET referral/details | 三 tab 联查（SQL 逐字段一致含 source_label CASE） |
+| promoter_home / promoter_referrals / promoter_commissions / promoter_logout | GET referral/promoter/{home,referrals,commissions,logout} | 推广人端 4 条 |
+| promoters（index/add/edit/detail/delete/settle） | GET/POST referral/promoters[/add|/edit/{id}|/detail/{id}|/delete/{id}|/settle/{id}] | 管理端 8 条（含 GET+POST add/edit） |
+
+#### 行为说明（关键决策）
+
+1. **双功能码门控**：`referral.system`（学生/教务，走角色子集）+ `promoter.system`（推广人端）。旧版推广人会话只有 `promoter_id`，`getUserFeatures` 返回套餐全部功能 → 推广人端门控语义 = 套餐开通 `promoter.system` 即可（不走角色）。现有 `FeatureGate::middleware` 会把非 user 会话重定向登录页造成死循环，故新增私有 `promoterGate()` 中间件复刻旧语义（未开通返回 200 提示页，不跳转）。
+2. **结算触发点未迁移**：旧版唯一触发点为 `grantCourseHours('referral'=>true, amount>0)`（线下确认缴费场景），纯充值不触发。该触发点在课时域，本期不动课时域，结算入口 `ReferralService::processReferralCommission($studentId,$amount,$tenantId)` 已就绪，待课时域迁移时挂接（在 CHANGES 对应章节跟踪）。
+3. **tenant_settings 租户条件修正**：`processStudentCommission` 取 `commission_settings` 时补了 `tenant_id` 条件——旧版漏掉属疏忽（跨租户会取到他租户规则），新实现修复，属有意行为差异（已记录）。
+4. **状态机**：referrals 1(已注册)→2(已缴费) 单向门，每个被推荐人只结算一次；提现 0 待审核 / 1 已通过待打款 / 2 已拒绝(退回余额) / 3 已打款；reject 仅允许 status=0（已 approve 的只能打款完结，与旧版一致）。
+5. **不迁移项**：海报（referral_poster_backgrounds，旧版依赖 GD 合成 + UPLOAD_PATH）、注册页推荐码联动（register 在旧入口）、推广人收入统计页 income_stats（旧版未挂菜单，死代码）。二维码沿用 api.qrserver.com 外链（与旧版一致）。
+6. **UPLOAD_PATH 防御定义**：常量仅旧 config.php 定义（D:/xiaoke/uploads/），ReferralPlugin 防御定义指向旧项目 uploads，保证切流期凭证文件树互通（与 mp 插件同模式）。
+7. **提现凭证上传**：精简版 uploadFile（finfo 真实 MIME + 白名单 jpeg/png/gif/webp/pdf，10MB 上限，落 `uploads/{tenant}/withdraw_vouchers/`）。
+8. **服务层**：`ReferralService`（迁移自 modules/referral_helper.php 逐行对照）、`WithdrawService`（迁移自 withdraw_helper.php）；db 层自动租户语义按 P0 约定显式传 tenant_id。
+
+#### 修复记录
+
+- **`TenantResolver::url()` 内嵌 query 编码 bug（核心发现）**：`url('/withdraw-review?tab=done')` 会把 `?tab=done` 编码进 `_r`（`_r=referral%2Fwithdraw-review%3Ftab%3Ddone`）导致 404。修复 22 处：视图 sed 批量改 + 控制器 4 处 redirect 改 params 数组形式 `url('/withdraw-review', ['tab'=>'done'])`。**教训：`url()` 的 `$path` 严禁内嵌 query，参数一律走 `$params`。**
+
+#### 验证记录（HTTP 冒烟 + 引擎单测，夹具 `tools/p7c_fixture.php`，测试数据已归零）
+
+| # | 用例 | 结果 |
+| --- | --- | --- |
+| 1 | 鉴权矩阵：未登录 302 / 学生 200 / 教务 200 / 推广人会话 200 / 推广人无会话 302 | ✅ |
+| 2 | 结算引擎四分支：学生固定 ¥50（commissions+balance 130+消息+referral→2）/ 推广人固定 ¥30 / 比例 10%×200=20 / 课时 10 节（course_records+total_lessons+消息） | ✅ |
+| 3 | 引擎幂等：同参数重放 commissions 不翻倍（单向门 status=1 拦截） | ✅ |
+| 4 | 提现申请：超余额拒绝 / 低于下限拒绝 / 成功扣减 80→60 / 进行中(0/1)唯一拦截 / 课时模式拒现金（isCashMode） | ✅ |
+| 5 | 审核流：approve→status=1 / txt 凭证被 finfo 拒（"文件类型不合法: text/plain"）且 status 不变 / 真 PDF 凭证 complete→status=3 / reject(status=0)→status=2 + 余额退回 50→60 / reject(status=1) 拦截"该申请已处理" | ✅ |
+| 6 | settings POST：role_type=1 课时 8 / role_type=2 比例 15 回读正确；老师比例 150% 拒绝（"不能超过100%"） | ✅ |
+| 7 | promoters：add 自动生成码 P0732FA / 手机号格式拒绝 / edit 空 code 不覆盖（仍 P0732FA）+ 空密码不动哈希（$2y$10$ len=60）/ detail 200 / settle 预置 30/5→清零 0/0 / delete 生效 | ✅ |
+| 8 | promoter logout：302 跳旧登录页，会话清除（再访问 home 仍 302） | ✅ |
+| 9 | 语法检查 / `v2.php routes`（referral 23 条全部注册） | ✅ |
+| 10 | 测试数据归零脚本 10 项检查全 0（备份 `tools/p7c-cleanup-backup-20261201.json`） | ✅ |
+
+#### 回滚
+
+`git revert <P7c 提交>` + `php v2.php install`（幂等）；无表结构变更，凭证目录 `uploads/{tenant}/withdraw_vouchers/` 为新增写入目录，回滚不影响旧数据。

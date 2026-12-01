@@ -1,0 +1,14 @@
+{
+    "name": "referral",
+    "title": "推荐佣金",
+    "version": "1.0.0",
+    "description": "推荐佣金与推广人插件：分销中心/推荐列表/奖励明细/佣金提现（线下审核流），教务端佣金设置/提现审核/推广明细/推广人管理，推广人独立中心。结算引擎供缴费确认类页面调用。",
+    "requires": [],
+    "feature": "referral.system",
+    "menu": [
+        {"path": "/withdraw-review", "title": "提现审核", "group": "教务", "icon": "审"},
+        {"path": "/settings", "title": "佣金设置", "group": "教务", "icon": "佣"},
+        {"path": "/details", "title": "推广明细", "group": "教务", "icon": "推"},
+        {"path": "/promoters", "title": "推广人管理", "group": "教务", "icon": "客"}
+    ]
+}
