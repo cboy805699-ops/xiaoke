@@ -1,0 +1,7 @@
+{
+    "name": "mp",
+    "title": "小程序统一接口",
+    "description": "小程序端 /api/mp/* 统一入口：机构信息/搜索、web-view 票据换会话、录音票据、订阅消息授权。业务规则与旧版 mp_* action 一一对应，响应结构 100% 兼容（小程序已发版不改）。",
+    "feature": null,
+    "menu": []
+}

@@ -40,6 +40,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | 文档 | 内容 |
 |---|---|
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 变更日志：P0~P6 各阶段提交与要点汇总（**快速了解项目演进看这个**） |
+| [docs/MIGRATION.md](docs/MIGRATION.md) | 迁移过程说明：代码重写数据不动的策略、共用库与会话、测试数据约定、上线切流方式 |
 | [docs/REFACTOR-PLAN.md](docs/REFACTOR-PLAN.md) | 重构总说明：为什么改、改成什么样、数据库方案、阶段计划、团队规范（**新成员先读这个**） |
 | [docs/PLUGIN-DEVELOPMENT.md](docs/PLUGIN-DEVELOPMENT.md) | 插件开发手册：从零写一个插件的完整步骤和代码模板 |
 | [docs/CHANGES-P2.md](docs/CHANGES-P2.md) | P2 变更说明：鉴权与租户迁移的改动清单、行为说明、验证记录与回滚方式 |
@@ -47,6 +48,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P4.md](docs/CHANGES-P4.md) | P4 变更说明：签到/作业/字帖插件的双端路由与业务规则、验证记录与回滚方式 |
 | [docs/CHANGES-P5.md](docs/CHANGES-P5.md) | P5 变更说明：新闻/轮播插件的路由与业务规则、删除级联、验证记录与回滚方式 |
 | [docs/CHANGES-P6.md](docs/CHANGES-P6.md) | P6 变更说明：预约/积分商城插件的路由与业务规则、兑换事务与核销退回、验证记录与回滚方式 |
+| [docs/CHANGES-P7.md](docs/CHANGES-P7.md) | P7 变更说明：小程序统一接口 /api/mp/* 的路由映射、票据体系、三层鉴权、验证记录与回滚方式 |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
@@ -62,5 +64,6 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - ✅ 签到打卡 + 作业 + 字帖插件（教务端与学生端双视角，共 32 条路由）
 - ✅ 新闻 + 轮播插件（仅教务管理；新闻含学生端浏览，删除级联清理评论点赞）
 - ✅ 预约试听 + 积分商城插件（公开提交页 + 记录跟进；兑换事务防超卖、核销/退回全链路）
+- ✅ 小程序统一接口第一批：机构信息/搜索、web-view 票据换会话、录音/订阅票据（响应与旧版逐字段兼容）
 - 🔒 已定决策：重写登录界面时**去掉微信登录**（含管理端相关功能），微信支付保留；详见 [docs/REFACTOR-PLAN.md](docs/REFACTOR-PLAN.md) 第七章
-- ⬜ 小程序统一 `/api/mp/*` 接口；佣金插件；SaaS 官网/套餐/平台后台迁移
+- ⬜ 小程序上传类接口（录音/字帖，P7b）；佣金插件；SaaS 官网/套餐/平台后台迁移

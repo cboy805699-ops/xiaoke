@@ -51,8 +51,15 @@
 - 修复：PointsController 缺 `use App\Auth\Auth;`（学生端会 fatal）
 - 新增长期回归测试夹具 `tools/p6_fixture.php`（含会话路径/会话名/输出缓冲三个踩坑点注释）
 
+## P7a — 小程序统一接口第一批（详档 `CHANGES-P7.md`）
+
+- 新增 `plugins/mp/`：机构信息/搜索（公开+频控+CORS）、web-view 票据换会话、录音/订阅票据签发与回传，共 6 条路由（总数 83）
+- 服务层只读引用旧 `modules/saas/` 三文件，票据文件共用 `data/mp_tickets`——切流期新旧入口票据互通
+- 响应 JSON/状态码/错误文案与旧版逐字段一致（小程序已发版不改）；上传类 3 接口（录音/字帖）留 P7b
+- 公众号 H5 微信 OAuth（mp_wx_*）评估为登录域，不属小程序 API 域，随登录界面重写处理
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points，路由 77 条
-- 待办：小程序统一 `/api/mp/*` → 佣金插件 → SaaS 官网/套餐/平台后台迁移
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp，路由 83 条
+- 待办：小程序上传类接口（P7b）→ 佣金插件 → SaaS 官网/套餐/平台后台迁移
 - 登录界面：未重写（未登录仍跳旧站登录页）；微信登录去除约定见上
