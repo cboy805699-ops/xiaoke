@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Plugin\portal;
 
+use App\Auth\Auth;
+use App\Core\Csrf;
 use App\Core\PluginInterface;
 use App\Core\Router;
 use App\Tenant\FeatureGate;
@@ -32,6 +34,10 @@ class PortalPlugin implements PluginInterface
         'homework_list'       => 'homework/mine',
         'homework_submit'     => 'homework/submit',
         'checkin_task_student' => 'checkin/mine',
+        'message_list'        => 'portal/message/list',
+        'message_detail'      => 'portal/message/detail/{id}',
+        'notice_student'      => 'portal/notice/student',
+        'notice_popup'        => 'portal/notice/popup',
         'news_list_public'    => 'news/portal',
         'news_detail'         => 'news/view/{id}',
         'points_shop'         => 'points/shop',
@@ -77,6 +83,18 @@ class PortalPlugin implements PluginInterface
         $router->get('/home', [controllers\PortalController::class, 'home']);
         // 登出：机构用户清 user 身份；mp web-view 内渲染 reLaunch 桥接页
         $router->get('/logout', [controllers\PortalController::class, 'logout']);
+
+        // ---- P10c 消息域（迁移自旧 pages/message_*.php + notice_*.php） ----
+        $user = [static function (\App\Core\Request $req): void { Auth::requireUser($req); }];
+        $student = [Auth::requireRole(1)];
+        $msg = controllers\MessageController::class;
+        $router->get('/message/list', [$msg, 'list'], $user);
+        $router->post('/message/list', [$msg, 'list'], [...$user, Csrf::middleware()]);
+        $router->get('/message/detail/{id}', [$msg, 'detail'], $user);
+        $router->post('/message/detail/{id}', [$msg, 'detail'], [...$user, Csrf::middleware()]);
+        $router->get('/notice/student', [$msg, 'noticeStudent'], $student);
+        $router->get('/notice/popup', [$msg, 'noticePopup'], $student);
+        $router->post('/notice/popup', [$msg, 'noticePopup'], [...$student, Csrf::middleware()]);
     }
 
     public function menu(): array

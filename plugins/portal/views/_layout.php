@@ -198,6 +198,74 @@ if (!function_exists('portal_layout_header')) {
 </nav>
 <?php endif; ?>
 
+<?php if (Auth::isUserLoggedIn() && (int)Session::get('role', 0) === 1): ?>
+<!-- 班级未读通知弹框（P10c 迁移自旧 renderFooter，独立样式避免与首页通知弹窗冲突） -->
+<div id="noticeModal" class="unread-notice-modal" style="display: none;">
+    <div class="unread-notice-content">
+        <div class="unread-notice-header">
+            <h3 id="noticeTitle"></h3>
+            <button class="unread-notice-close" onclick="closeNoticeModal()">&times;</button>
+        </div>
+        <div class="unread-notice-body" id="noticeContent"></div>
+        <div class="unread-notice-footer">
+            <button class="btn btn-primary btn-block" onclick="confirmNotice()">我已阅读</button>
+        </div>
+    </div>
+</div>
+<style>
+.unread-notice-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; padding: 20px; }
+.unread-notice-content { background: #fff; border-radius: 12px; width: 100%; max-width: 400px; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; animation: unreadNoticeSlideUp 0.3s ease; }
+@keyframes unreadNoticeSlideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.unread-notice-header { padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; }
+.unread-notice-header h3 { margin: 0; font-size: 18px; }
+.unread-notice-close { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; padding: 0; line-height: 1; }
+.unread-notice-body { padding: 20px; overflow-y: auto; flex: 1; line-height: 1.8; font-size: 14px; color: #333; white-space: pre-wrap; }
+.unread-notice-footer { padding: 15px 20px; border-top: 1px solid #eee; }
+</style>
+<script>
+var currentNoticeId = 0;
+var noticeIndex = 0;
+var notices = [];
+var noticePopupUrl = <?= json_encode(\App\Tenant\TenantResolver::url('portal/notice/popup')) ?>;
+document.addEventListener('DOMContentLoaded', function () {
+    fetch(noticePopupUrl)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.has_unread && data.notices && data.notices.length > 0) {
+                notices = data.notices;
+                noticeIndex = 0;
+                showNotice();
+            }
+        })
+        .catch(function () {});
+});
+function showNotice() {
+    if (noticeIndex >= notices.length) {
+        document.getElementById('noticeModal').style.display = 'none';
+        return;
+    }
+    var notice = notices[noticeIndex];
+    currentNoticeId = notice.id;
+    document.getElementById('noticeTitle').textContent = notice.title;
+    document.getElementById('noticeContent').textContent = notice.content;
+    document.getElementById('noticeModal').style.display = 'flex';
+}
+function closeNoticeModal() {
+    document.getElementById('noticeModal').style.display = 'none';
+}
+function confirmNotice() {
+    if (currentNoticeId > 0) {
+        var formData = new FormData();
+        formData.append('notice_id', currentNoticeId);
+        fetch(noticePopupUrl, { method: 'POST', body: formData })
+            .then(function (r) { return r.json(); })
+            .then(function () { noticeIndex++; showNotice(); })
+            .catch(function () { noticeIndex++; showNotice(); });
+    }
+}
+</script>
+<?php endif; ?>
+
 <script>window.xkLoginUrl = <?= json_encode(Auth::loginUrl()) ?>;</script>
 <script src="/assets/portal/js/app.js?v=flash-3"></script>
 <script>

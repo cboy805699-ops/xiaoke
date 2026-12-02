@@ -104,9 +104,17 @@
 - 修复 P10a 遗留：`portal_layout_footer()` 内 `$csrfToken` 未取导致其注入脚本把表单隐藏 `_csrf` 覆盖为空，POST 表单无法提交；本批在 footer 内重新取 `Csrf::token()`
 - 全量回归 31/31 PASS + 写操作实测 3 项（购课申请 / 调课直接生效 / 调课需审核），测试数据与系统设置均已还原
 
+## P10c — 学生门户第三批：消息域 4 页与未读班级通知弹窗（详档 `CHANGES-P10c.md`）
+
+- `plugins/portal/` 新增消息域 7 条路由（总数 155）：消息列表/详情（含购买确认、拒绝、调课审核入口）、班级通知与通知回执 JSON 端点；`MessageService` 复刻未读口径、批量操作、购买申请幂等锁与线下加课时（复用 referral 佣金结算）
+- `PortalPlugin::ACTION_MAP` 登记 `message_list`/`message_detail`/`notice_student`/`notice_popup` 四项；顶栏铃铛「查看全部」与消息条目改走新框架
+- `portal_layout_footer()` 移植旧 `renderFooter()` 的学生未读班级通知弹窗（仅学生渲染，fetch 端点为新路由）
+- 静态资产只读拷贝 `css/pages/message_detail.css`、`css/pages/notice_student.css`
+- 全量回归 34/34 PASS + 写操作实测 4 项（购买确认 / 拒绝 / 批量已读删除 / 通知回执），测试数据与课时余额均已还原
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 148 条
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 155 条
 - 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
 - 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；web-view 相关页面全部迁移完成后再评估下线 /mp/bridge/login（用户 2026-12-01 确认先保留）
