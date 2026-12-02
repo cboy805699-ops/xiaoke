@@ -52,6 +52,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P8.md](docs/CHANGES-P8.md) | P8 变更说明：platform 插件（SaaS 官网/机构注册事务流/超管后台）四批迁移对照、Csrf 组件、验证记录与回滚方式 |
 | [docs/CHANGES-P9.md](docs/CHANGES-P9.md) | P9 变更说明：auth 登录插件（账号密码 + 推广员回落 + 守卫切换）与"去微信登录"决策执行范围 |
 | [docs/CHANGES-P10a.md](docs/CHANGES-P10a.md) | P10a 变更说明：学生门户第一批（mp 基座 + 门户首页 + 登出桥）、迁移期链接映射策略、news 公开守卫修正 |
+| [docs/CHANGES-P10b.md](docs/CHANGES-P10b.md) | P10b 变更说明：我的课程域 5 页（课时拆分/待审核购课/调课两分支）、ACTION_MAP 扩充、footer CSRF token 修复 |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
@@ -73,5 +74,6 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - ✅ SaaS 平台侧迁移（platform 插件 25 条路由）：官网 6 页 + 机构注册七表事务流（试用 14 天/教务组/总校/权限复制）+ 超管后台（登录/仪表盘/租户/订单/套餐/功能/用户组/公告）；新增框架级 Csrf 组件；checkout/支付确认留旧站随支付域迁移
 - ✅ 登录界面重写（auth 插件 3 条路由）：机构用户账号密码登录（MD5 兼容自动升级、campus_id 会话初始化）+ 推广员回落登录 + 登出；守卫未登录跳新登录页；按既定决策**无任何微信登录**（详见 [docs/CHANGES-P9.md](docs/CHANGES-P9.md)）
 - ✅ 学生门户第一批（portal 插件 3 条路由，P10a）：mp web-view 基座（MpWebView 环境判定/cookie 标记）+ 门户首页（banner 轮播/通知跑马灯+双弹窗/四宫格门控/精选课程/校园动态）+ 登出三分支（ajax JSON / mp 桥接回原生 / 302 登录页）；迁移期链接映射：已迁移 action 走新路由、未迁移自动落旧站 URL（详见 [docs/CHANGES-P10a.md](docs/CHANGES-P10a.md)）
+- ✅ 学生门户第二批（course 插件 7 条路由，P10b）：我的课程 / 详情 / 选课列表 / 选择课程 / 修改上课时间 5 页；课时拆分与待审核购课复刻、调课容量校验与需审核/直接生效两分支、购课申请多管理员通知（详见 [docs/CHANGES-P10b.md](docs/CHANGES-P10b.md)）
 - 🔒 已定决策：重写登录界面时去掉微信登录——✅ P9 已执行；微信支付保留
 - ⬜ 支付域迁移（checkout/支付确认/续费，依赖微信/支付宝网关）

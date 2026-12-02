@@ -167,6 +167,8 @@ if (!function_exists('portal_layout_header')) {
         $currentAction = PortalPlugin::currentAction();
         $logoutAjax = \App\Tenant\TenantResolver::url('portal/logout', ['ajax' => 1]);
         $logoutPage = \App\Tenant\TenantResolver::url('portal/logout', ['_mp_exit' => 1]);
+        // 与 header 分属不同函数作用域：必须重新取 token，否则会把表单里正确的 _csrf 覆盖为空
+        $csrfToken = Csrf::token();
         ?>
 </main>
 

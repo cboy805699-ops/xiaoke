@@ -1,0 +1,234 @@
+/** 页面级样式（迁移自 pages/edit_class_time.php 内联 style 块） */
+
+/* 自定义顶部导航栏 */
+.custom-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 99;
+}
+
+.back-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: #666;
+    cursor: pointer;
+}
+
+.header-title {
+    font-size: 17px;
+    font-weight: bold;
+    color: #333;
+}
+
+.save-btn-header {
+    background: #4e73df;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.save-btn-header:hover {
+    background: #3a5bd9;
+}
+
+/* 卡片样式 */
+.card {
+    background: white;
+    margin: 15px;
+    border-radius: 10px;
+    padding: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.welcome-header {
+    text-align: center;
+    padding: 20px 15px;
+}
+
+.welcome-header h2 {
+    font-size: 18px;
+    color: #333;
+    margin: 0 0 8px 0;
+}
+
+.welcome-header h2 i {
+    color: #4e73df;
+    margin-right: 8px;
+}
+
+.welcome-header p {
+    font-size: 14px;
+    color: #666;
+    margin: 0;
+}
+
+.welcome-header p i {
+    color: #4e73df;
+    margin-right: 6px;
+}
+
+.course-info-text {
+    color: #4e73df;
+    font-weight: 500;
+}
+
+/* 日期选择器 */
+.day-selector {
+    margin-bottom: 15px;
+}
+
+.day-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.day-btn {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid #eee;
+}
+
+.day-btn:hover {
+    background: #eef4ff;
+    border-color: #4e73df;
+}
+
+.day-btn.active {
+    background: #4e73df;
+    color: #fff;
+    border-color: #4e73df;
+}
+
+.day-name {
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.day-arrow {
+    font-size: 12px;
+    color: #888;
+}
+
+.day-btn.active .day-arrow {
+    color: #fff;
+}
+
+/* 时间面板 */
+.time-panel {
+    background: #fff;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border: 1px solid #eee;
+}
+
+.time-panel-header {
+    font-size: 14px;
+    font-weight: 600;
+    color: #4e73df;
+    margin-bottom: 12px;
+}
+
+.time-panel-header i {
+    margin-right: 6px;
+}
+
+.time-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+}
+
+.time-slot-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 8px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    background: #fff;
+    transition: all 0.15s;
+}
+
+.time-slot-item:hover {
+    border-color: #4e73df;
+    background: #eef4ff;
+}
+
+.time-slot-item input {
+    display: none;
+}
+
+.time-slot-item input:checked + .slot-time {
+    color: #4e73df;
+    font-weight: 600;
+}
+
+.time-slot-item:has(input:checked) {
+    border-color: #4e73df;
+    background: #eef4ff;
+}
+
+.time-slot-item.is-full {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+.time-slot-item.is-full:hover {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+.time-slot-item.is-full {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+.time-slot-item.is-full:hover {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+}
+
+.slot-time {
+    font-size: 13px;
+}
+
+/* 空状态 */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #ddd;
+}
+
+.empty-state p {
+    font-size: 14px;
+}
+

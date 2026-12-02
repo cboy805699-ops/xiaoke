@@ -1,0 +1,140 @@
+/** 页面级样式（迁移自 pages/select_course_time.php 内联 style 块） */
+
+/* 自定义顶部导航栏 */
+.custom-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 99;
+}
+
+.back-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: #666;
+    cursor: pointer;
+}
+
+.header-title {
+    font-size: 17px;
+    font-weight: bold;
+    color: #333;
+}
+
+/* 卡片样式 */
+.card {
+    background: white;
+    margin: 15px;
+    border-radius: 10px;
+    padding: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.welcome-header {
+    text-align: center;
+    padding: 20px 0;
+}
+
+.welcome-header h2 {
+    font-size: 18px;
+    color: #333;
+    margin: 0 0 8px 0;
+}
+
+.welcome-header h2 i {
+    color: #4e73df;
+    margin-right: 8px;
+}
+
+.welcome-header p {
+    font-size: 14px;
+    color: #666;
+    margin: 0;
+}
+
+.course-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.course-card {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #eee;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.15s;
+}
+
+.course-card:hover {
+    border-color: #4e73df;
+    background: #f8f9ff;
+    box-shadow: 0 2px 8px rgba(78,115,223,0.1);
+}
+
+.course-cover {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+}
+
+.course-cover-default {
+    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 24px;
+}
+
+.course-info {
+    flex: 1;
+    margin-left: 12px;
+    min-width: 0;
+}
+
+.course-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 4px;
+}
+
+.course-teacher {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 4px;
+}
+
+.course-teacher i {
+    margin-right: 4px;
+    color: #4e73df;
+}
+
+.course-meta {
+    font-size: 12px;
+    color: #28a745;
+}
+
+.course-meta i {
+    margin-right: 4px;
+}
+
+.course-arrow {
+    color: #ccc;
+    font-size: 16px;
+}
+

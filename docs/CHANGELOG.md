@@ -96,9 +96,17 @@
 - 修正 `plugins/news` 学生端两路由为公开访问（对齐旧 news_list_public / news_detail 无登录守卫）
 - 冒烟 7 项全过（未登录壳 / 登录态顶栏底栏 / 链接映射 / logout 三分支 / mp cookie / news 公开）
 
+## P10b — 学生门户第二批：我的课程域 5 页（详档 `CHANGES-P10b.md`）
+
+- `plugins/course/` 新增学生端 7 条路由（总数 148）：我的课程 / 课程详情 / 选课列表（含购课申请 POST）/ 选择课程 / 修改上课时间（含调课 POST）；配套 `CourseStudentService` 复刻课时拆分、待审核购课、时段容量与调课通知
+- `PortalPlugin::ACTION_MAP` 登记 5 个课程 action：`my_courses`/`my_course_detail`/`course_list`/`select_course_time`/`edit_class_time` → 新路由；未迁移 action 继续落旧站 URL（会话互通）
+- 学生端 CSS 自旧站只读拷贝（my_courses / my_course_detail / course_list / select_course_time / edit_class_time + list-pages.css）
+- 修复 P10a 遗留：`portal_layout_footer()` 内 `$csrfToken` 未取导致其注入脚本把表单隐藏 `_csrf` 覆盖为空，POST 表单无法提交；本批在 footer 内重新取 `Csrf::token()`
+- 全量回归 31/31 PASS + 写操作实测 3 项（购课申请 / 调课直接生效 / 调课需审核），测试数据与系统设置均已还原
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 141 条
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 148 条
 - 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
 - 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；web-view 相关页面全部迁移完成后再评估下线 /mp/bridge/login（用户 2026-12-01 确认先保留）
