@@ -129,6 +129,11 @@
 - 静态资产只读拷贝 `homework_chat.css` / `homework_edit.css` / `copybook.css` / PDF.js / `copybook-export.js` / `Kaiti.ttf`
 - 全量回归 46/46 PASS + 交叉 P10a–P10d 全过；写操作与导出实测数据已清理还原
 
+## P10 总览 — 学生门户 H5 全量迁移五批汇总（详档 `CHANGES-P10.md`）
+
+- 汇总文档：分批总览（提交号/页面数/路由增量/回归数字）、ACTION_MAP 链接映射体系（36 项）、七项贯穿性技术决策、逐批要点摘要、验证汇总（38+31+34+69+46 全过 + 每批交叉回归）、P10f 待办清单
+- 学生门户累计 28 个入口迁入新框架，路由 138 → 173（实测 186）；零表结构变更，旧站全程只读
+
 ## 当前状态
 
 - 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 173 条

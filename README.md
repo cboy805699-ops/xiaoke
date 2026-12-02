@@ -51,6 +51,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P7.md](docs/CHANGES-P7.md) | P7 变更说明：小程序统一接口 /api/mp/*（票据体系、三层鉴权）+ referral 佣金插件（结算引擎、提现状态机、推广人管理）的验证记录与回滚方式 |
 | [docs/CHANGES-P8.md](docs/CHANGES-P8.md) | P8 变更说明：platform 插件（SaaS 官网/机构注册事务流/超管后台）四批迁移对照、Csrf 组件、验证记录与回滚方式 |
 | [docs/CHANGES-P9.md](docs/CHANGES-P9.md) | P9 变更说明：auth 登录插件（账号密码 + 推广员回落 + 守卫切换）与"去微信登录"决策执行范围 |
+| [docs/CHANGES-P10.md](docs/CHANGES-P10.md) | P10 总览：学生门户 H5 全量迁移五批汇总（分批对照、链接映射体系、核心决策、验证汇总、P10f 待办） |
 | [docs/CHANGES-P10a.md](docs/CHANGES-P10a.md) | P10a 变更说明：学生门户第一批（mp 基座 + 门户首页 + 登出桥）、迁移期链接映射策略、news 公开守卫修正 |
 | [docs/CHANGES-P10b.md](docs/CHANGES-P10b.md) | P10b 变更说明：我的课程域 5 页（课时拆分/待审核购课/调课两分支）、ACTION_MAP 扩充、footer CSRF token 修复 |
 | [docs/CHANGES-P10c.md](docs/CHANGES-P10c.md) | P10c 变更说明：消息域 4 页 + 未读班级通知弹窗（购买确认幂等锁、通知回执、footer 弹窗迁移） |
