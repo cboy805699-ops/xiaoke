@@ -62,7 +62,7 @@ final class MpController
             $sessionTenant = (int)Session::get('tenant_id', 0);
             $tenantMatched = (int)TenantResolver::id() <= 0 || $sessionTenant === (int)TenantResolver::id();
             if (Auth::isUserLoggedIn() && $tenantMatched) {
-                Response::redirect(TenantResolver::legacyUrl('home'));
+                Response::redirect(TenantResolver::url('portal/home'));
             }
             $this->bridgeErrorPage('登录凭证无效或已过期<br>请在小程序里重新进入');
         }
@@ -96,7 +96,7 @@ final class MpController
             Session::set('promoter_username', $promoter['username']);
             Session::set('promoter_name', $promoter['name'] ?? $promoter['real_name'] ?? null);
             Session::set('promoter_avatar', $promoter['avatar'] ?? null);
-            Response::redirect(TenantResolver::legacyUrl('promoter_home'));
+            Response::redirect(TenantResolver::url('referral/promoter/home'));
         }
 
         $user = Db::first(
@@ -120,7 +120,7 @@ final class MpController
         Session::set('avatar', $user['avatar']);
         Session::set('tenant_id', (int)TenantResolver::id());
         Session::set('tenant_slug', $slug);
-        Response::redirect(TenantResolver::legacyUrl('home'));
+        Response::redirect(TenantResolver::url('portal/home'));
     }
 
     // ---------- web-view 内 H5 调用（session 鉴权） ----------

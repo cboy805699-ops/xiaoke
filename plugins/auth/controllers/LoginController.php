@@ -51,8 +51,8 @@ final class LoginController
             } else {
                 $result = Auth::login($username, $password);
                 if ($result['success']) {
-                    // 旧版 redirect('home')：门户首页尚未迁移，先回旧站（会话互通，登录态直接生效）
-                    Response::redirect(TenantResolver::legacyUrl('home'));
+                    // 旧版 redirect('home')：P10f 起落新站门户首页（会话互通，登录态直接生效）
+                    Response::redirect(TenantResolver::url('portal/home'));
                 }
                 if ($result['message'] === '用户不存在或已被禁用') {
                     // 回落推广员（旧 pages/login.php L31-45）：仅 password_verify，无 MD5 兼容/升级
