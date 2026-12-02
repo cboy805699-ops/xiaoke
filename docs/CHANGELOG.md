@@ -119,9 +119,19 @@
 - 视频进度 upsert（秒级 + 每 5 秒上报 + ended 完成）挂 CSRF 中间件；公开视频 view_count 改原子自增后重读；课程展示不查不存在的 `cover_image` 列；页面分页统一钳制 `page>=1`
 - 静态资产只读拷贝 `css/mine.css` + 8 个页面 CSS；全量回归 69/69 PASS + 交叉 P10c 34/34 PASS；写操作 4 项（进度 / 资料 / dock / view_count）数据已还原
 
+## P10e — 学生门户第五批：作业对话 / 字帖预览（详档 `CHANGES-P10e.md`）
+
+- `plugins/homework/` 新增 4 条路由（对话 GET/POST + 修改 GET/POST），`plugins/copybook/` 学生 4 路由改指向新控制器并新增 view/download 2 条；路由总数 167 → 173（`php v2.php routes` 实测 180 → 186）；`ACTION_MAP` 登记 6 项
+- 作业对话迁移消息列表（提交自身作首条）、文字/图片/视频/音频发送、积分点评（同一提交限一次）、长按撤回/删除/改积分/删附件，写操作全包 `Db::transaction()`；微信订阅消息按决策移除；附件路径做白名单校验
+- 作业修改仅本人当天未点评 + 已购课程；媒体改直传 URL 输入；「我的作业」列表补对话/修改入口
+- 字帖学生 4 页接入门户布局：文件型用 PDF.js 逐页渲染 + 捏合缩放；田字格型保留 A4 打印保真与 `COPYBOOK_EXPORT_CONFIG`；下载支持上传文件（cURL 探测/本地防穿越）、田字格 PNG（GD）+ PDF（纯 PHP），票据免会话；`MpController::filesaveTicket()` 票据 URL 改签新下载路由
+- mp 录音 back 联动接通（票据 → `/pages/record/record?...&back=` → pageshow 刷新）；原生页白名单需含 `index.php` 的限制留 P10f 随 H5_BASE 切流调整
+- 静态资产只读拷贝 `homework_chat.css` / `homework_edit.css` / `copybook.css` / PDF.js / `copybook-export.js` / `Kaiti.ttf`
+- 全量回归 46/46 PASS + 交叉 P10a–P10d 全过；写操作与导出实测数据已清理还原
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 167 条
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 173 条
 - 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
 - 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；web-view 相关页面全部迁移完成后再评估下线 /mp/bridge/login（用户 2026-12-01 确认先保留）

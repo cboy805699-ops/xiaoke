@@ -55,6 +55,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P10b.md](docs/CHANGES-P10b.md) | P10b 变更说明：我的课程域 5 页（课时拆分/待审核购课/调课两分支）、ACTION_MAP 扩充、footer CSRF token 修复 |
 | [docs/CHANGES-P10c.md](docs/CHANGES-P10c.md) | P10c 变更说明：消息域 4 页 + 未读班级通知弹窗（购买确认幂等锁、通知回执、footer 弹窗迁移） |
 | [docs/CHANGES-P10d.md](docs/CHANGES-P10d.md) | P10d 变更说明：个人中心 2 页 / 视频 2 页 / 公开页 7 页（微信区块移除、头像 preset 兼容、进度 upsert、单页富文本清洗、公开视频 view_count 原子自增） |
+| [docs/CHANGES-P10e.md](docs/CHANGES-P10e.md) | P10e 变更说明：作业对话/修改 2 页 + 字帖预览/下载 4 页（消息积分事务、mp 录音 back、PDF.js 预览、PNG/PDF 导出、filedl 票据 URL 切新路由） |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
@@ -79,5 +80,6 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - ✅ 学生门户第二批（course 插件 7 条路由，P10b）：我的课程 / 详情 / 选课列表 / 选择课程 / 修改上课时间 5 页；课时拆分与待审核购课复刻、调课容量校验与需审核/直接生效两分支、购课申请多管理员通知（详见 [docs/CHANGES-P10b.md](docs/CHANGES-P10b.md)）
 - ✅ 学生门户第三批（portal 插件 7 条路由，P10c）：消息列表 / 详情 / 班级通知 / 通知回执 4 页 + footer 未读通知弹窗；购买确认幂等锁与线下加课时、调课审核入口、批量已读/删除与通知回执（详见 [docs/CHANGES-P10c.md](docs/CHANGES-P10c.md)）
 - ✅ 学生门户第四批（portal 插件 12 条路由，P10d）：个人中心 / 修改资料（微信区块移除、头像 preset:NN 兼容、管理端 dock 编辑）/ 课程视频列表与播放（进度 upsert + CSRF）/ 公开页 7 例（公开课程、课程展示、师资力量、单页内容三 key、公开视频播放 view_count 原子自增）；覆盖 69 项自动回归（详见 [docs/CHANGES-P10d.md](docs/CHANGES-P10d.md)）
+- ✅ 学生门户第五批（homework/copybook 插件 8 条注册，P10e）：作业对话 / 修改作业（文字图片音视频 + 积分点评 + 撤回/改积分/删附件事务、mp 录音 back 联动）/ 字帖打印列表 / 文件预览（PDF.js）/ 田字格预览（A4 打印保真）/ 下载（PNG/PDF 导出 + 票据免会话）；覆盖 46 项自动回归（详见 [docs/CHANGES-P10e.md](docs/CHANGES-P10e.md)）
 - 🔒 已定决策：重写登录界面时去掉微信登录——✅ P9 已执行；微信支付保留
 - ⬜ 支付域迁移（checkout/支付确认/续费，依赖微信/支付宝网关）

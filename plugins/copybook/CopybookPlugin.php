@@ -20,7 +20,10 @@ final class CopybookPlugin implements PluginInterface
     {
         $gate = FeatureGate::middleware('copybook.system');
         $manage = [Auth::requireRole(3), $gate];
-        $viewer = [[Auth::class, 'requireUser'], $gate];
+        // 学生端页面：与 P10b/P10d 学生域一致，路由只挂登录守卫；
+        // copybook.system 功能码由门户菜单/入口层（PortalPlugin::ACTION_FEATURES）表达，
+        // 避免基础版租户在 web-view 内被 403 挡住（旧版 feature_denied 语义）。
+        $viewer = [[Auth::class, 'requireUser']];
 
         $router->get('/', [controllers\CopybookController::class, 'index'], $manage);
         $router->get('/create', [controllers\CopybookController::class, 'create'], $manage);
@@ -33,8 +36,13 @@ final class CopybookPlugin implements PluginInterface
         $router->post('/categories/add', [controllers\CopybookController::class, 'addChar'], $manage);
         $router->get('/categories/delete/{id}', [controllers\CopybookController::class, 'deleteChar'], $manage);
 
-        $router->get('/print', [controllers\CopybookController::class, 'printList'], $viewer);
-        $router->get('/preview/{id}', [controllers\CopybookController::class, 'preview'], $viewer);
+        // ---- P10e 学生端字帖预览/下载（旧 copybook_print_list / view / preview / download）----
+        $stu = controllers\CopybookStudentController::class;
+        $router->get('/print', [$stu, 'printList'], $viewer);
+        $router->get('/preview/{id}', [$stu, 'previewH5'], $viewer);
+        $router->get('/view/{id}', [$stu, 'view'], $viewer);
+        // 下载：票据（小程序 filedl）或登录会话由控制器内判定，路由不挂守卫
+        $router->get('/download/{id}', [$stu, 'download']);
     }
 
     public function menu(): array

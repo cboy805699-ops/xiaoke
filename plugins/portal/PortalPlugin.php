@@ -34,6 +34,13 @@ class PortalPlugin implements PluginInterface
         'homework_list'       => 'homework/mine',
         'homework_submit'     => 'homework/submit',
         'checkin_task_student' => 'checkin/mine',
+        // ---- P10e：作业对话/修改 + 字帖预览/下载 ----
+        'homework_chat'       => 'homework/chat/{submission_id}',
+        'homework_edit'       => 'homework/edit/{id}',
+        'copybook_print_list' => 'copybook/print',
+        'copybook_preview'    => 'copybook/preview/{id}',
+        'copybook_view'       => 'copybook/view/{id}',
+        'copybook_download'   => 'copybook/download/{id}',
         // ---- P10d：个人中心 / 视频 / 公开页 ----
         'user_center'         => 'portal/user/center',
         'profile'             => 'portal/user/profile',
@@ -65,6 +72,8 @@ class PortalPlugin implements PluginInterface
         'commission_withdraw_list' => ['referral.system'],
         'homework_list'        => ['homework.student', 'homework.manage'],
         'homework_submit'      => ['homework.student'],
+        'homework_chat'        => ['homework.student', 'homework.manage'],
+        'homework_edit'        => ['homework.student'],
         'checkin_task_student' => ['checkin.student'],
         'checkin_record'       => ['checkin.student'],
         'points_shop'          => ['points.shop'],
@@ -76,6 +85,8 @@ class PortalPlugin implements PluginInterface
         'video_play'           => ['video.course'],
         'copybook_print_list'  => ['copybook.system'],
         'copybook_preview'     => ['copybook.system'],
+        'copybook_view'        => ['copybook.system'],
+        'copybook_download'    => ['copybook.system'],
     ];
 
     /** 套餐开通即可浏览（登录即可，无角色限制）——同旧 tenantBrowseActions */
@@ -206,6 +217,7 @@ class PortalPlugin implements PluginInterface
             'index' => 'home', 'home' => 'home',
             'my_courses' => 'my_courses', 'my_course_detail' => 'my_courses',
             'homework_list' => 'homework', 'homework_submit' => 'homework',
+            'homework_chat' => 'homework', 'homework_edit' => 'homework',
             'checkin_task_student' => 'checkin', 'checkin_task_detail' => 'checkin', 'checkin_record' => 'checkin',
             'user_center' => 'user_center', 'profile' => 'user_center',
             'copybook_print_list' => 'user_center', 'copybook_preview' => 'user_center',

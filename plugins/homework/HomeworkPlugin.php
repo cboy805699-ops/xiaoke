@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace Plugin\homework;
 
 use App\Auth\Auth;
+use App\Core\Csrf;
 use App\Core\PluginInterface;
+use App\Core\Request;
 use App\Core\Router;
 use App\Tenant\FeatureGate;
 
@@ -29,6 +31,15 @@ final class HomeworkPlugin implements PluginInterface
         $router->get('/mine', [controllers\HomeworkController::class, 'mine'], $student);
         $router->get('/submit', [controllers\HomeworkController::class, 'submitForm'], $student);
         $router->post('/submit', [controllers\HomeworkController::class, 'submit'], $student);
+
+        // ---- P10e 作业对话/修改（旧 homework_chat.php / homework_edit.php）----
+        // 对话页双端共用：路由只挂登录守卫，学生/教师归属在控制器内判定（功能码由 ACTION_FEATURES 表达）
+        $chat = [static function (Request $req): void { Auth::requireUser($req); }];
+        $chatCtrl = controllers\HomeworkChatController::class;
+        $router->get('/chat/{id}', [$chatCtrl, 'chat'], $chat);
+        $router->post('/chat/{id}', [$chatCtrl, 'chat'], [...$chat, Csrf::middleware()]);
+        $router->get('/edit/{id}', [$chatCtrl, 'edit'], $student);
+        $router->post('/edit/{id}', [$chatCtrl, 'edit'], [...$student, Csrf::middleware()]);
     }
 
     public function menu(): array

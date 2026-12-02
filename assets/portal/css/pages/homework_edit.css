@@ -1,0 +1,189 @@
+/** 页面级样式（迁移自 pages/homework_edit.php 内联 style 块） */
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body {
+        font-family: "Microsoft YaHei", sans-serif;
+        background: #f5f7fa;
+        color: #333;
+        padding-bottom: 20px;
+    }
+    .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 15px;
+        background: white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        position: sticky;
+        top: 0;
+        z-index: 99;
+    }
+    .back-btn {
+        background: none;
+        border: none;
+        font-size: 18px;
+        color: #666;
+        cursor: pointer;
+    }
+    .header-title {
+        font-size: 17px;
+        font-weight: bold;
+        color: #333;
+    }
+    .save-btn {
+        background: #4e73df;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .form-card {
+        background: white;
+        margin: 15px;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .form-title {
+        font-size: 15px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+    }
+    .form-item {
+        margin-bottom: 15px;
+    }
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 13px;
+        color: #666;
+    }
+    .form-input {
+        width: 100%;
+        height: 42px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        padding: 0 12px;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.3s;
+    }
+    .form-input:focus {
+        border-color: #4e73df;
+    }
+    .form-select {
+        width: 100%;
+        height: 42px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        padding: 0 12px;
+        font-size: 14px;
+        outline: none;
+        background: white;
+    }
+    .form-textarea {
+        width: 100%;
+        min-height: 100px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 14px;
+        outline: none;
+        resize: vertical;
+    }
+    .form-textarea:focus {
+        border-color: #4e73df;
+    }
+    .form-hint {
+        font-size: 12px;
+        color: #999;
+        margin-top: 5px;
+    }
+    .error-msg {
+        background: #fee;
+        color: #f56c6c;
+        padding: 10px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        font-size: 13px;
+    }
+    .upload-area {
+        border: 2px dashed #eee;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .upload-area:hover {
+        border-color: #4e73df;
+        background: #f8f9fa;
+    }
+    .upload-icon {
+        font-size: 40px;
+        color: #4e73df;
+        margin-bottom: 10px;
+    }
+    .upload-text {
+        font-size: 13px;
+        color: #999;
+    }
+    .existing-images {
+        margin-bottom: 10px;
+    }
+    .existing-images-title {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 8px;
+    }
+    .image-grid {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .image-thumb {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    .existing-videos {
+        margin-bottom: 10px;
+    }
+    .video-thumb {
+        max-width: 200px;
+        border-radius: 8px;
+    }
+    /* 图片预览模态框 */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.8);
+        z-index: 999;
+        justify-content: center;
+        align-items: center;
+    }
+    .modal-content {
+        max-width: 90vw;
+        max-height: 90vh;
+    }
+    .modal-content img {
+        max-width: 100%;
+        max-height: 90vh;
+        object-fit: contain;
+    }
+

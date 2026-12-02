@@ -514,15 +514,16 @@ final class MpController
                 'kind' => $kind,
             ], 1800);
 
-            // 绝对地址：小程序 wx.downloadFile 只接受 https 完整 URL（tenantAppUrl 带租户参数）
+            // 绝对地址：小程序 wx.downloadFile 只接受 https 完整 URL。
+            // P10e 起指向新框架下载路由（票据文件新旧互通；旧站 copybook_download 仍兼容历史票据）。
             $scheme = isHttpsRequest() ? 'https' : 'http';
             $host = (string)($_SERVER['HTTP_HOST'] ?? '');
             $scriptDir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
-            $extra = ['id' => $id, 'ticket' => $ticket];
+            $extra = ['ticket' => $ticket, 'app' => 'tenant', 'tenant' => $slug];
             if (!$isFile) {
                 $extra['format'] = 'pdf';
             }
-            $url = $scheme . '://' . $host . $scriptDir . '/' . tenantAppUrl('copybook_download', $slug, $extra);
+            $url = $scheme . '://' . $host . $scriptDir . TenantResolver::url('copybook/download/' . $id, $extra);
 
             Response::json([
                 'success' => true,
