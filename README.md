@@ -57,6 +57,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P10c.md](docs/CHANGES-P10c.md) | P10c 变更说明：消息域 4 页 + 未读班级通知弹窗（购买确认幂等锁、通知回执、footer 弹窗迁移） |
 | [docs/CHANGES-P10d.md](docs/CHANGES-P10d.md) | P10d 变更说明：个人中心 2 页 / 视频 2 页 / 公开页 7 页（微信区块移除、头像 preset 兼容、进度 upsert、单页富文本清洗、公开视频 view_count 原子自增） |
 | [docs/CHANGES-P10e.md](docs/CHANGES-P10e.md) | P10e 变更说明：作业对话/修改 2 页 + 字帖预览/下载 4 页（消息积分事务、mp 录音 back、PDF.js 预览、PNG/PDF 导出、filedl 票据 URL 切新路由） |
+| [docs/CHANGES-P10f.md](docs/CHANGES-P10f.md) | P10f 变更说明：H5 登录/bridge 落点切新站 + 小程序 web-view 与原生子页切流（白名单放宽、三上传端点切 v2.php）+ 旧站 mp 入口链下线清单 |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |

@@ -134,6 +134,13 @@
 - 汇总文档：分批总览（提交号/页面数/路由增量/回归数字）、ACTION_MAP 链接映射体系（36 项）、七项贯穿性技术决策、逐批要点摘要、验证汇总（38+31+34+69+46 全过 + 每批交叉回归）、P10f 待办清单
 - 学生门户累计 28 个入口迁入新框架，路由 138 → 173（实测 186）；零表结构变更，旧站全程只读
 
+## P10f — 学生门户收口：H5 落点切换 / 小程序切流（详档 `CHANGES-P10f.md`）
+
+- F1/F2（新框架 `6697c4b`，两文件 5 行）：表单登录成功与 bridge 三分支（免票据放行 / promoter / user 换票）落点由 `legacyUrl('home'|'promoter_home')` 切至 `url('portal/home')` / `url('referral/promoter/home')`
+- F3（小程序 `2af1316`，D:/xiaoke 仓库 5 文件）：webview.js src 按 action 分派（mp_ticket_login→bridge、home→portal/home、login→auth/login、未知回落旧站）；三处 `_sanitize*` 白名单放宽 `index.php|v2.php`、黑名单适配 `_r=mp%2Fbridge%2Flogin` / `_r=portal%2Flogout`；record/pdfpick/subscribe 三上传回传端点切 `/v2.php?_r=mp/...`；config.js 仅注释（H5_BASE 同根共存不改）
+- F4 下线清单固化：学生 web-view 全链旧站页与 `mp_ticket_login` 切流后无新流量；旧站 `mp_*_upload/report/ticket` 接口保留兼容未升级客户端（票据互通零成本）
+- 验证：P10f 14/14 + 六批回归 38+31+34+69+46 全过；三端点路由命中；真实 mp3 旧格式票据端到端上传 success=true；真机检查单随发版执行
+
 ## 当前状态
 
 - 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 173 条
