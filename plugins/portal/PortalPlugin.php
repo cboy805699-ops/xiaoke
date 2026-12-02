@@ -34,6 +34,16 @@ class PortalPlugin implements PluginInterface
         'homework_list'       => 'homework/mine',
         'homework_submit'     => 'homework/submit',
         'checkin_task_student' => 'checkin/mine',
+        // ---- P10d：个人中心 / 视频 / 公开页 ----
+        'user_center'         => 'portal/user/center',
+        'profile'             => 'portal/user/profile',
+        'video_list'          => 'portal/video/list',
+        'video_play'          => 'portal/video/play/{id}',
+        'public_course_list'  => 'portal/public/course-list',
+        'course_show'         => 'portal/public/course-show',
+        'teacher_show'        => 'portal/public/teacher-show',
+        'page_content'        => 'portal/public/page/{key}',
+        'public_video_play'   => 'portal/public/video-play/{id}',
         'message_list'        => 'portal/message/list',
         'message_detail'      => 'portal/message/detail/{id}',
         'notice_student'      => 'portal/notice/student',
@@ -95,6 +105,28 @@ class PortalPlugin implements PluginInterface
         $router->get('/notice/student', [$msg, 'noticeStudent'], $student);
         $router->get('/notice/popup', [$msg, 'noticePopup'], $student);
         $router->post('/notice/popup', [$msg, 'noticePopup'], [...$student, Csrf::middleware()]);
+
+        // ---- P10d 个人中心（迁移自旧 pages/user_center.php + profile.php）----
+        $uc = controllers\UserCenterController::class;
+        $router->get('/user/center', [$uc, 'center'], $user);
+        $router->post('/user/center', [$uc, 'center'], [...$user, Csrf::middleware()]);
+        $router->get('/user/profile', [$uc, 'profile'], $user);
+        $router->post('/user/profile', [$uc, 'profile'], [...$user, Csrf::middleware()]);
+
+        // ---- P10d 课程视频（旧 video_list.php / video_play.php）----
+        $vid = controllers\VideoController::class;
+        $router->get('/video/list', [$vid, 'list'], $user);
+        $router->get('/video/play/{id}', [$vid, 'play'], $student);
+        $router->post('/video/play/{id}', [$vid, 'play'], [...$student, Csrf::middleware()]);
+
+        // ---- P10d 公开页（旧 public_course_list / course_show / teacher_show / page_content / public_video_play）----
+        // 公开访问：与 P10a news/portal 一致，不挂登录守卫 / FeatureGate；控制器内显式 tenant_id 过滤
+        $pub = controllers\PublicPageController::class;
+        $router->get('/public/course-list', [$pub, 'publicCourses']);
+        $router->get('/public/course-show', [$pub, 'courseShow']);
+        $router->get('/public/teacher-show', [$pub, 'teacherShow']);
+        $router->get('/public/page/{key}', [$pub, 'pageContent']);
+        $router->get('/public/video-play/{id}', [$pub, 'publicVideoPlay']);
     }
 
     public function menu(): array

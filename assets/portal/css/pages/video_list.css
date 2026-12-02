@@ -1,0 +1,234 @@
+/** 页面级样式（迁移自 pages/video_list.php 内联 style 块） */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            padding-bottom: 20px;
+        }
+        /* 顶部导航 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #666;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            text-decoration: none;
+        }
+        .header-title {
+            font-size: 17px;
+            font-weight: bold;
+            color: #333;
+        }
+        /* 视频列表 */
+        .video-list {
+            padding: 15px;
+        }
+        .video-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .video-cover {
+            width: 120px;
+            height: 80px;
+            background: linear-gradient(135deg, #4e73df, #224abe);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .video-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .play-icon {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4e73df;
+            font-size: 16px;
+        }
+        .video-duration {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+        .video-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .video-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .video-course {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 8px;
+        }
+        .video-course i {
+            color: #4e73df;
+            margin-right: 4px;
+        }
+        .video-progress {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .progress-bar {
+            flex: 1;
+            height: 4px;
+            background: #eee;
+            border-radius: 2px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #4e73df;
+            border-radius: 2px;
+        }
+        .progress-text {
+            font-size: 12px;
+            color: #999;
+        }
+        .progress-text i {
+            margin-right: 4px;
+        }
+        .progress-text.completed {
+            color: #1cc88a;
+        }
+        .video-btn {
+            padding: 8px 15px;
+            background: #4e73df;
+            color: white;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .video-btn:hover {
+            background: #3d5fc4;
+        }
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .empty-state i {
+            font-size: 50px;
+            color: #ddd;
+            margin-bottom: 15px;
+        }
+        .empty-state p {
+            color: #999;
+            font-size: 14px;
+        }
+        /* 分页 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+        }
+        .pagination a {
+            padding: 8px 15px;
+            background: #f8f9fa;
+            color: #666;
+            border-radius: 6px;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .pagination a:hover {
+            background: #4e73df;
+            color: white;
+        }
+        .page-info {
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* 页面标题区（本页为独立布局，不加载全局 style.css，需自带标题样式） */
+        .page-title-box {
+            background: white;
+            padding: 14px 16px;
+            margin: 15px;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            min-height: 0;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: auto;
+        }
+        .page-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-height: 36px;
+            width: 100%;
+        }
+        .page-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 17px;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.3;
+        }
+        .page-title i {
+            color: #1e6bff;
+            margin-right: 0;
+            font-size: 18px;
+        }
+

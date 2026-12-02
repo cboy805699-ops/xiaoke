@@ -1,0 +1,25 @@
+/** 页面级样式（迁移自 pages/page_content.php 内联 style 块） */
+
+.page-content-card {
+    background: white;
+    margin: 15px;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.page-content-body {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #333;
+    word-break: break-word;
+}
+.page-content-body.rich-content img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    margin: 10px 0;
+}
+.page-content-body.rich-content p {
+    margin-bottom: 10px;
+}
+

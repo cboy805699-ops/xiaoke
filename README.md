@@ -54,11 +54,12 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P10a.md](docs/CHANGES-P10a.md) | P10a 变更说明：学生门户第一批（mp 基座 + 门户首页 + 登出桥）、迁移期链接映射策略、news 公开守卫修正 |
 | [docs/CHANGES-P10b.md](docs/CHANGES-P10b.md) | P10b 变更说明：我的课程域 5 页（课时拆分/待审核购课/调课两分支）、ACTION_MAP 扩充、footer CSRF token 修复 |
 | [docs/CHANGES-P10c.md](docs/CHANGES-P10c.md) | P10c 变更说明：消息域 4 页 + 未读班级通知弹窗（购买确认幂等锁、通知回执、footer 弹窗迁移） |
+| [docs/CHANGES-P10d.md](docs/CHANGES-P10d.md) | P10d 变更说明：个人中心 2 页 / 视频 2 页 / 公开页 7 页（微信区块移除、头像 preset 兼容、进度 upsert、单页富文本清洗、公开视频 view_count 原子自增） |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
 
-## 当前状态（2026-12-01）
+## 当前状态（2026-12-02）
 
 - ✅ 插件化框架内核：路由 / 插件管理 / 菜单注册 / 数据库访问 / 视图
 - ✅ demo 示例插件跑通（含建表、列表、增删改）
@@ -77,5 +78,6 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - ✅ 学生门户第一批（portal 插件 3 条路由，P10a）：mp web-view 基座（MpWebView 环境判定/cookie 标记）+ 门户首页（banner 轮播/通知跑马灯+双弹窗/四宫格门控/精选课程/校园动态）+ 登出三分支（ajax JSON / mp 桥接回原生 / 302 登录页）；迁移期链接映射：已迁移 action 走新路由、未迁移自动落旧站 URL（详见 [docs/CHANGES-P10a.md](docs/CHANGES-P10a.md)）
 - ✅ 学生门户第二批（course 插件 7 条路由，P10b）：我的课程 / 详情 / 选课列表 / 选择课程 / 修改上课时间 5 页；课时拆分与待审核购课复刻、调课容量校验与需审核/直接生效两分支、购课申请多管理员通知（详见 [docs/CHANGES-P10b.md](docs/CHANGES-P10b.md)）
 - ✅ 学生门户第三批（portal 插件 7 条路由，P10c）：消息列表 / 详情 / 班级通知 / 通知回执 4 页 + footer 未读通知弹窗；购买确认幂等锁与线下加课时、调课审核入口、批量已读/删除与通知回执（详见 [docs/CHANGES-P10c.md](docs/CHANGES-P10c.md)）
+- ✅ 学生门户第四批（portal 插件 12 条路由，P10d）：个人中心 / 修改资料（微信区块移除、头像 preset:NN 兼容、管理端 dock 编辑）/ 课程视频列表与播放（进度 upsert + CSRF）/ 公开页 7 例（公开课程、课程展示、师资力量、单页内容三 key、公开视频播放 view_count 原子自增）；覆盖 69 项自动回归（详见 [docs/CHANGES-P10d.md](docs/CHANGES-P10d.md)）
 - 🔒 已定决策：重写登录界面时去掉微信登录——✅ P9 已执行；微信支付保留
 - ⬜ 支付域迁移（checkout/支付确认/续费，依赖微信/支付宝网关）

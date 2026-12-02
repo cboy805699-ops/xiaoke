@@ -112,9 +112,16 @@
 - 静态资产只读拷贝 `css/pages/message_detail.css`、`css/pages/notice_student.css`
 - 全量回归 34/34 PASS + 写操作实测 4 项（购买确认 / 拒绝 / 批量已读删除 / 通知回执），测试数据与课时余额均已还原
 
+## P10d — 学生门户第四批：个人中心 / 视频 / 公开页（详档 `CHANGES-P10d.md`）
+
+- `plugins/portal/` 新增 12 条路由（总数 167）：个人中心 / 修改资料（GET+POST）、课程视频列表与播放（GET+POST）、公开页 7 例（公开课程 / 课程展示 / 师资力量 / 单页内容三 key / 公开视频播放）；`ACTION_MAP` 登记 9 项
+- 按既定决策移除个人中心 / 修改资料的微信登录绑定与订阅提醒入口；新增 `P10dService` 统一头像预设（`preset:NN` 与新框架头像渲染打通，50 个 SVG 拷入 web 根）、管理端常用入口 dock、单页富文本白名单清洗
+- 视频进度 upsert（秒级 + 每 5 秒上报 + ended 完成）挂 CSRF 中间件；公开视频 view_count 改原子自增后重读；课程展示不查不存在的 `cover_image` 列；页面分页统一钳制 `page>=1`
+- 静态资产只读拷贝 `css/mine.css` + 8 个页面 CSS；全量回归 69/69 PASS + 交叉 P10c 34/34 PASS；写操作 4 项（进度 / 资料 / dock / view_count）数据已还原
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 155 条
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 167 条
 - 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
 - 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；web-view 相关页面全部迁移完成后再评估下线 /mp/bridge/login（用户 2026-12-01 确认先保留）

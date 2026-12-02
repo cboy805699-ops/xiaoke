@@ -1,0 +1,111 @@
+/** 页面级样式（迁移自 pages/public_video_play.php 内联 style 块） */
+
+        /* 基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #333;
+            background-color: #f5f7fa;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 20px;
+        }
+        
+        /* 顶部导航栏 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+        
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #666;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .header-title {
+            font-size: 17px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        /* 视频播放器 */
+        .video-player-box {
+            background: #000;
+        }
+        
+        .video-player-box video {
+            width: 100%;
+            display: block;
+        }
+        
+        /* 视频信息 */
+        .video-info-section {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .video-play-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+        }
+        
+        .video-play-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 15px;
+        }
+        
+        .video-play-meta i {
+            margin-right: 4px;
+            color: #4e73df;
+        }
+        
+        .video-play-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 480px) {
+            .video-play-title {
+                font-size: 16px;
+            }
+            
+            .video-play-meta {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            
+            .video-play-desc {
+                font-size: 13px;
+            }
+        }
+    

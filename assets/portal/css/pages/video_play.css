@@ -1,0 +1,126 @@
+/** 页面级样式（迁移自 pages/video_play.php 内联 style 块） */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            padding-bottom: 20px;
+        }
+        /* 顶部导航 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            color: #666;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            text-decoration: none;
+        }
+        .header-title {
+            font-size: 17px;
+            font-weight: bold;
+            color: #333;
+        }
+        /* 视频播放器 */
+        .video-player-card {
+            background: white;
+            margin: 15px;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .video-player-container {
+            width: 100%;
+            border-radius: 8px;
+            background: #000;
+        }
+        .video-player-container video {
+            width: 100%;
+            border-radius: 8px;
+        }
+        /* 视频信息 */
+        .video-info-card {
+            background: white;
+            margin: 15px;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .video-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        .video-title i {
+            color: #4e73df;
+            margin-right: 8px;
+        }
+        .video-meta {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 8px;
+        }
+        .video-meta i {
+            color: #4e73df;
+            margin-right: 6px;
+        }
+        .video-desc {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.8;
+        }
+        .video-desc strong {
+            color: #333;
+        }
+        .video-desc strong i {
+            color: #4e73df;
+            margin-right: 5px;
+        }
+        /* 返回按钮 */
+        .back-card {
+            background: white;
+            margin: 15px;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .back-link {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: #f8f9fa;
+            color: #666;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            background: #e9ecef;
+        }
+        .back-link i {
+            margin-right: 5px;
+        }
+    
