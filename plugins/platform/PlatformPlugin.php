@@ -28,6 +28,9 @@ class PlatformPlugin implements PluginInterface
         ['path' => 'features', 'label' => '功能定义'],
         ['path' => 'tenant-groups', 'label' => '用户组权限'],
         ['path' => 'notices', 'label' => '平台公告'],
+        ['path' => 'settings', 'label' => '系统设置'],
+        ['path' => 'ops', 'label' => '运维监控'],
+        ['path' => 'poster-presets', 'label' => '海报预设'],
     ];
 
     public function name(): string
@@ -75,6 +78,24 @@ class PlatformPlugin implements PluginInterface
         $router->get('/site/register', [controllers\WebsiteController::class, 'register']);
         $router->post('/site/register', [controllers\WebsiteController::class, 'register'], [$csrf]);
         $router->post('/site/sms-send', [controllers\WebsiteController::class, 'smsSend'], [$csrf]);
+
+        // 批次 5（P11a）：支付域 —— checkout 挂官网上下文（无需登录）；
+        // 回调端点无守卫无 CSRF（微信 POST XML / 支付宝 POST form），各自输出应答体
+        $router->get('/site/checkout', [controllers\PaymentController::class, 'checkout']);
+        $router->post('/site/checkout', [controllers\PaymentController::class, 'checkout'], [$csrf]);
+        $router->post('/site/pay-notify/wechat', [controllers\PaymentController::class, 'notifyWechat']);
+        $router->post('/site/pay-notify/alipay', [controllers\PaymentController::class, 'notifyAlipay']);
+
+        // 批次 6（P11a）：系统设置 / 运维监控 / 海报预设（超管守卫 + POST 挂 csrf）
+        $router->get('/settings', [controllers\SettingsController::class, 'settings'], $admin);
+        $router->post('/settings', [controllers\SettingsController::class, 'settings'], [$admin[0], $csrf]);
+        $router->get('/upload-settings', [controllers\SettingsController::class, 'uploadSettings'], $admin);
+        $router->post('/upload-settings', [controllers\SettingsController::class, 'uploadSettings'], [$admin[0], $csrf]);
+        $router->get('/ops', [controllers\OpsController::class, 'index'], $admin);
+        $router->get('/cloud-migrate', [controllers\OpsController::class, 'cloudMigrate'], $admin);
+        $router->post('/cloud-migrate', [controllers\OpsController::class, 'cloudMigrate'], [$admin[0], $csrf]);
+        $router->get('/poster-presets', [controllers\PosterPresetsController::class, 'index'], $admin);
+        $router->post('/poster-presets', [controllers\PosterPresetsController::class, 'index'], [$admin[0], $csrf]);
     }
 
     public function menu(): array

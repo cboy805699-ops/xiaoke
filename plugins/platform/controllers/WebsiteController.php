@@ -8,11 +8,13 @@ use App\Core\Csrf;
 use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
+use App\Sms\SmsService;
 
 /**
  * SaaS 官网（迁移自旧 platform/pages/website/*）：
  * home/pricing/features/help/faq 静态展示 + register 机构注册事务流 + sms_send 验证码接口。
- * 支付/续费（checkout）暂留旧站（依赖微信/支付宝网关，随支付域迁移）。
+ * P11a：短信发送/校验统一到 App\Sms\SmsService（register/renew 双 purpose）；
+ * 支付/续费（checkout）见 PaymentController（本批迁移）。
  */
 final class WebsiteController
 {
@@ -83,7 +85,7 @@ final class WebsiteController
 
             if ($phone === '' || $password === '' || $orgName === '' || ($smsEnabled && $smsCode === '')) {
                 $error = '请填写完整信息';
-            } elseif ($smsEnabled && !self::verifySmsCode($phone, $smsCode)) {
+            } elseif ($smsEnabled && !self::verifySmsCode($phone, $smsCode, SmsService::PURPOSE_REGISTER)) {
                 $error = '短信验证码错误或已过期';
             } elseif (!preg_match('/^1\d{10}$/', $phone)) {
                 $error = '请输入正确的手机号';
@@ -127,7 +129,7 @@ final class WebsiteController
         ]));
     }
 
-    /** 短信验证码发送（JSON）。未配置短信服务时返回失败（与旧 SmsService::isEnabled 语义一致） */
+    /** 短信验证码发送（JSON）。purpose 可选（register/renew），统一走 SmsService（P11a 收口） */
     public function smsSend(Request $req): never
     {
         header('Content-Type: application/json; charset=utf-8');
@@ -136,12 +138,12 @@ final class WebsiteController
             echo json_encode(['success' => false, 'message' => '短信服务未配置'], JSON_UNESCAPED_UNICODE);
             exit;
         }
-        if (!preg_match('/^1\d{10}$/', $phone)) {
-            echo json_encode(['success' => false, 'message' => '请输入正确的手机号'], JSON_UNESCAPED_UNICODE);
-            exit;
+        $purpose = trim((string)$req->input('purpose', SmsService::PURPOSE_REGISTER));
+        if (!in_array($purpose, [SmsService::PURPOSE_REGISTER, SmsService::PURPOSE_RENEW], true)) {
+            $purpose = SmsService::PURPOSE_REGISTER;
         }
-        // 真实短信网关随支付域迁移；配置就绪前此分支不会到达（smsEnabled=false）
-        echo json_encode(['success' => false, 'message' => '短信发送暂不可用'], JSON_UNESCAPED_UNICODE);
+        $result = SmsService::sendCode($phone, $purpose);
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -162,25 +164,10 @@ final class WebsiteController
         }
     }
 
-    private static function verifySmsCode(string $phone, string $code): bool
+    /** 校验验证码（统一走 SmsService，purpose 区分 register/renew；旧 sms_logs 双轨已收口） */
+    private static function verifySmsCode(string $phone, string $code, string $purpose = SmsService::PURPOSE_REGISTER): bool
     {
-        try {
-            $row = Db::first(
-                "SELECT * FROM sms_logs WHERE phone = ? AND purpose = 'register' AND status = 1 AND used_at IS NULL
-                 AND created_at > DATE_SUB(NOW(), INTERVAL 10 MINUTE) ORDER BY id DESC LIMIT 1",
-                [$phone]
-            );
-            if (!$row) {
-                return false;
-            }
-            if ((string)$row['verify_code'] !== $code) {
-                return false;
-            }
-            Db::update('sms_logs', ['used_at' => date('Y-m-d H:i:s')], 'id = ?', [(int)$row['id']]);
-            return true;
-        } catch (\Throwable $e) {
-            return false;
-        }
+        return SmsService::verifyCode($phone, $code, $purpose);
     }
 
     /** 机构注册唯一标识（旧 generateUniqueTenantSlug：u+手机号后6位，冲突加 -N） */

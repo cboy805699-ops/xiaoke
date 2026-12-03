@@ -141,9 +141,22 @@
 - F4 下线清单固化：学生 web-view 全链旧站页与 `mp_ticket_login` 切流后无新流量；旧站 `mp_*_upload/report/ticket` 接口保留兼容未升级客户端（票据互通零成本）
 - 验证：P10f 14/14 + 六批回归 38+31+34+69+46 全过；三端点路由命中；真实 mp3 旧格式票据端到端上传 success=true；真机检查单随发版执行
 
+## P11 规划 — 遗留域批次划分（`5540fc4`，详档 `PLAN-P11.md`）
+
+- 以「旧 142 action × 新框架路由」精确对照收敛剩余范围：教务扩展约 55–65 action + 支付域 3 页
+- 六批划分（P11a 支付域 → P11b 学员扩展 → P11c 课时 → P11d 签到核销 → P11e 内容运营 → P11f 收尾）+ D1–D4 决策点（回调双端并存 / 统一 admin 布局 / 守卫沿用 / 支付先行，均已确认）
+
+## P11a — 支付域收口：订阅支付 / checkout / 双回调 / 平台剩余 5 页 / 到期提醒（详档 `CHANGES-P11a.md`）
+
+- 服务层：`src/Payment/`（PaymentService 落账事务+订阅续期、WechatPay NATIVE+MD5、Alipay page.pay+RSA2 且重写修复旧版损坏的 `sign()`）、`src/Platform/PlatformSettings`、`src/Sms/SmsService`（register/renew 双 purpose，收口 P8 过渡期双轨）、`src/Support/DatabaseBackup`（落 `xiaoke1/data/backups`）
+- 路由 +11：`site/checkout`、`site/pay-notify/{wechat,alipay}`（无守卫无 CSRF，XML/纯文本应答）、`settings`、`upload-settings`、`ops`、`cloud-migrate`、`poster-presets`；NAV 追加系统设置/运维监控/海报预设
+- 官网 checkout 迁入（POST 挂 CSRF、短信 renew 验证、simulate_pay 仅开发环境）；`tools/expiry_notify.php` CLI 化；云上传/加密/海报函数沿用 `MpPlugin::bootLegacyServices()` 只读引入
+- D1 双端并存：商户后台 notify_url 不动，切换留验收后单独操作
+- 验证：`payment_test` 14/14（含微信/支付宝 HTTP 回调验签、幂等、篡改拒绝）+ `p11a_admin_test` 8/8（登录/16 key 回环/五维看板/守卫）+ expiry_notify CLI 冒烟
+
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 173 条
-- 测试：`php tests/referral_test.php`（MiniT 零依赖框架，18 用例）
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 186 条（实测 199）
+- 测试：`php tests/referral_test.php`（18 用例）、`php tests/payment_test.php`（14 用例，需先 export OPENSSL_CONF）、`php tests/p11a_admin_test.php`（8 用例）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
-- 待办：支付域（checkout/支付确认/续费，依赖微信/支付宝网关）；web-view 相关页面全部迁移完成后再评估下线 /mp/bridge/login（用户 2026-12-01 确认先保留）
+- 待办：P11b 学员管理扩展 → P11c 课程课时 → P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾（详见 `docs/PLAN-P11.md`）；支付回调地址切换待 P11a 验收后单独执行（D1）；小程序发版时执行真机检查单 7 项
