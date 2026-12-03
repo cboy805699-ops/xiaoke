@@ -2,6 +2,7 @@
 /** @var array $categories */
 use App\Tenant\TenantResolver;
 ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>字库管理 · 销课云 v2</title>
 <style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:900px;margin:32px auto;padding:0 16px}h1{font-size:22px}h2{font-size:17px;margin:0 0 10px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:18px;margin-bottom:16px}.char{display:inline-block;border:1px solid #e5e7eb;border-radius:5px;padding:4px 8px;margin:3px;font-size:18px}a{color:#2563eb;text-decoration:none;font-size:12px;margin-left:4px}input,select,button{font:inherit;padding:6px 9px;border:1px solid #d1d5db;border-radius:5px}button{background:#2563eb;border-color:#2563eb;color:#fff;cursor:pointer}</style></head><body>
 <div class="wrap"><h1>字库管理</h1>

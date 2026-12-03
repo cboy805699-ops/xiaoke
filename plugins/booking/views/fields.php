@@ -1,4 +1,5 @@
 <?php /** @var array $rows */ use App\Tenant\TenantResolver; ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
 <h1>预约表单字段</h1>
 <p><a href="<?= e(TenantResolver::url('/booking/fields/create')) ?>">+ 新建字段</a> | <a href="<?= e(TenantResolver::url('/booking/records')) ?>">预约记录</a> | <a href="<?= e(TenantResolver::url('/booking/submit')) ?>" target="_blank">提交页预览</a></p>
 <?php if ($rows === []): ?>

@@ -1,4 +1,5 @@
 <?php /** @var array $rows @var string $q @var int $page @var int $pages */ use App\Tenant\TenantResolver; ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
 <h1>积分管理</h1>
 <p><a href="<?= e(TenantResolver::url('/points/products')) ?>">商品管理</a></p>
 <form method="get" action="<?= e(TenantResolver::url('/points')) ?>">

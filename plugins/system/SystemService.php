@@ -1,0 +1,799 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\system;
+
+use App\Core\Db;
+use App\Tenant\TenantResolver;
+
+/**
+ * 系统设置与杂项服务（P11f，迁移自旧 pages/{system_settings,tenant_qr,menu_list,
+ * teacher_list,teacher_edit,income_stats,subscribe_manage*,campus_*}.php）。
+ * 查询与写入口径逐条对齐旧版；旧 functions.php / SubscribeService / CampusService /
+ * PlanLimits 经 MpPlugin::bootLegacyServices() 只读复用（同 P10c 先例）。
+ */
+final class SystemService
+{
+    private const ROLE_TEACHER = 2;
+    private const ROLE_ADMIN = 3;
+
+    public static function bootLegacy(): void
+    {
+        \Plugin\mp\MpPlugin::bootLegacyServices();
+    }
+
+    public static function tenantAnd(string $alias = ''): string
+    {
+        $tid = TenantResolver::id();
+        return $tid > 0 ? ' AND ' . ($alias !== '' ? $alias . '.' : '') . 'tenant_id = ' . $tid : '';
+    }
+
+    public static function tid(): int
+    {
+        return TenantResolver::id();
+    }
+
+    // ================= 系统设置 / 二维码 =================
+
+    /** 旧 system_settings.php 三块取值：site_name / footer_copyright / logo / 登录链接 / 二维码 */
+    public static function siteInfo(): array
+    {
+        self::bootLegacy();
+        $siteName = (string)(Db::first(
+            "SELECT setting_value FROM system_settings WHERE setting_key = 'site_name'" . self::tenantAnd()
+        )['setting_value'] ?? (defined('SITE_NAME_DB') ? SITE_NAME_DB : '销课云'));
+        $copyright = (string)(Db::first(
+            "SELECT setting_value FROM system_settings WHERE setting_key = 'footer_copyright'" . self::tenantAnd()
+        )['setting_value'] ?? $siteName);
+        $logo = function_exists('loadSiteLogo') ? (string)loadSiteLogo() : '';
+        $slug = TenantResolver::slug();
+        $tenant = TenantResolver::current() ?? [];
+        $mp = class_exists('MiniProgramService')
+            ? \MiniProgramService::getTenantPayload($slug, false)
+            : ['ok' => false];
+        $mpConfigured = !empty($mp['mpConfigured']);
+        $bust = substr(md5($logo), 0, 8);
+        return [
+            'site_name' => $siteName,
+            'footer_copyright' => $copyright,
+            'site_logo' => $logo,
+            'tenant_name' => (string)($tenant['name'] ?? $siteName),
+            'login_url' => function_exists('getCopybookLoginUrl') ? (string)getCopybookLoginUrl() : '',
+            'school_entry_url' => rtrim((string)(defined('SITE_URL') ? SITE_URL : ''), '/') . '/school.php?tenant=' . rawurlencode($slug),
+            'qr_login_url' => TenantResolver::url('system/qr', ['type' => 'login', 'size' => 200, 'v' => $bust]),
+            'qr_mp_url' => TenantResolver::url('system/qr', ['type' => 'mp', 'v' => $bust . ($mpConfigured ? '1' : '0')]),
+            'mp_path' => (string)($mp['mpPath'] ?? ('/pages/entry/entry?tenant=' . rawurlencode($slug))),
+            'mp_configured' => $mpConfigured,
+        ];
+    }
+
+    /** 旧 system_settings POST：返回错误文案（''=成功） */
+    public static function saveSettings(string $siteName, string $copyright, bool $removeLogo, array $file): string
+    {
+        self::bootLegacy();
+        if ($siteName === '') {
+            return '网站名称不能为空';
+        }
+        \Plugin\course\CourseRecordService::setSetting('site_name', $siteName);
+        \Plugin\course\CourseRecordService::setSetting('footer_copyright', $copyright);
+
+        $current = function_exists('loadSiteLogo') ? (string)loadSiteLogo() : '';
+        if ($removeLogo && $current !== '') {
+            self::removeUploadedFile($current);
+            \Plugin\course\CourseRecordService::setSetting('site_logo', '');
+            $current = '';
+        }
+
+        if (!empty($file['name'])) {
+            $result = \uploadFile($file, 'logo');
+            if (!empty($result['success']) && !empty($result['path'])) {
+                if ($current !== '' && $current !== $result['path']) {
+                    self::removeUploadedFile($current);
+                }
+                \Plugin\course\CourseRecordService::setSetting('site_logo', (string)$result['path']);
+                if (!empty($result['cloud_failed'])) {
+                    return (string)($result['message'] ?? '云存储上传失败，已暂存本地');
+                }
+            } else {
+                return (string)($result['message'] ?? 'LOGO 上传失败');
+            }
+        }
+        return '';
+    }
+
+    /** 仅删除 uploads/ 内文件（旧口径 str_starts_with 'uploads/'） */
+    public static function removeUploadedFile(string $path): void
+    {
+        if (!str_starts_with($path, 'uploads/')) {
+            return;
+        }
+        $base = rtrim((string)(defined('UPLOAD_PATH') ? UPLOAD_PATH : ''), '/\\');
+        if ($base === '') {
+            return;
+        }
+        $abs = $base . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, substr($path, strlen('uploads/')));
+        if (is_file($abs)) {
+            @unlink($abs);
+        }
+    }
+
+    /** 旧 tenant_qr.php：PNG 字节（''=需回退公共二维码） */
+    public static function qrPng(string $type, int $size): string
+    {
+        self::bootLegacy();
+        $slug = TenantResolver::slug();
+        if ($type === 'mp') {
+            return function_exists('buildTenantMpQrPng') ? (string)buildTenantMpQrPng($slug) : '';
+        }
+        return function_exists('buildTenantLoginQrPng') ? (string)buildTenantLoginQrPng($size) : '';
+    }
+
+    public static function qrFallbackUrl(int $size): string
+    {
+        self::bootLegacy();
+        return function_exists('getCopybookQrImageUrl') ? (string)getCopybookQrImageUrl($size) : '';
+    }
+
+    // ================= 菜单管理 =================
+
+    public static function menus(int $roleType): array
+    {
+        return Db::select(
+            'SELECT * FROM menus WHERE role_type = ?' . self::tenantAnd() . ' ORDER BY sort_order ASC, id ASC',
+            [$roleType]
+        );
+    }
+
+    public static function menuOptions(int $roleType): array
+    {
+        self::bootLegacy();
+        return function_exists('getMenuLinkOptions') ? (array)getMenuLinkOptions($roleType) : [];
+    }
+
+    public const DEFAULT_MENUS = [
+        'student' => [
+            ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'sort_order' => 1],
+            ['name' => '我的课程', 'icon' => 'fa-solid fa-book', 'url' => 'index.php?action=my_courses', 'sort_order' => 2],
+            ['name' => '作业提交', 'icon' => 'fa-solid fa-pen', 'url' => 'index.php?action=homework_list', 'sort_order' => 3],
+            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'sort_order' => 4],
+        ],
+        'admin' => [
+            ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'sort_order' => 1],
+            ['name' => '学生', 'icon' => 'fa-solid fa-users', 'url' => 'index.php?action=student_list', 'sort_order' => 2],
+            ['name' => '课程', 'icon' => 'fa-solid fa-book', 'url' => 'index.php?action=course_list', 'sort_order' => 3],
+            ['name' => '消息', 'icon' => 'fa-solid fa-comments', 'url' => 'index.php?action=message_list', 'sort_order' => 4],
+            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'sort_order' => 5],
+        ],
+    ];
+
+    /** 旧 menu_list 六子操作：返回错误文案（''=成功，需由控制器 flash+redirect） */
+    public static function menuAction(string $action, array $post): string
+    {
+        self::bootLegacy();
+        $id = (int)($post['id'] ?? 0);
+        switch ($action) {
+            case 'toggle':
+                if ($id > 0) {
+                    Db::update('menus', ['is_visible' => (int)($post['is_visible'] ?? 0)], 'id = ?', [$id]);
+                    return '';
+                }
+                break;
+            case 'add':
+                $name = trim((string)($post['name'] ?? ''));
+                $url = trim((string)($post['url'] ?? ''));
+                if ($name === '' || $url === '') {
+                    return '请填写菜单名称和链接';
+                }
+                if (!function_exists('isValidMenuUrl') || !\isValidMenuUrl($url)) {
+                    return '链接格式不合法，仅允许 index.php?action=... 或 http/https 链接';
+                }
+                Db::insert('menus', [
+                    'name' => $name,
+                    'icon' => trim((string)($post['icon'] ?? '')),
+                    'url' => $url,
+                    'sort_order' => (int)($post['sort_order'] ?? 0),
+                    'role_type' => (int)($post['role_type'] ?? 1),
+                    'is_visible' => 1,
+                    'tenant_id' => self::tid(),
+                ]);
+                return '';
+            case 'update':
+                if ($id <= 0 || trim((string)($post['name'] ?? '')) === '') {
+                    return '';
+                }
+                $url = trim((string)($post['url'] ?? ''));
+                if (!function_exists('isValidMenuUrl') || !\isValidMenuUrl($url)) {
+                    return '链接格式不合法，仅允许 index.php?action=... 或 http/https 链接';
+                }
+                Db::update('menus', [
+                    'name' => trim((string)$post['name']),
+                    'icon' => trim((string)($post['icon'] ?? '')),
+                    'url' => $url,
+                    'role_type' => (int)($post['role_type'] ?? 1),
+                ], 'id = ?', [$id]);
+                return '';
+            case 'delete':
+                if ($id > 0) {
+                    Db::execute('DELETE FROM menus WHERE id = ?', [$id]);
+                    return '';
+                }
+                break;
+            case 'sort':
+                foreach ((array)($post['sort_orders'] ?? []) as $menuId => $order) {
+                    Db::update('menus', ['sort_order' => (int)$order], 'id = ?', [(int)$menuId]);
+                }
+                return '';
+            case 'restore_default':
+                $tab = (string)($post['tab'] ?? 'student');
+                foreach (self::DEFAULT_MENUS[$tab] ?? [] as $item) {
+                    Db::insert('menus', $item + [
+                        'role_type' => $tab === 'admin' ? 2 : 1,
+                        'is_visible' => 1,
+                        'tenant_id' => self::tid(),
+                    ]);
+                }
+                return '';
+        }
+        return '操作无效';
+    }
+
+    public static function menuSuccessMessage(string $action): string
+    {
+        return match ($action) {
+            'toggle' => '菜单状态已更新',
+            'add' => '菜单添加成功',
+            'update' => '菜单已更新',
+            'delete' => '菜单已删除',
+            'sort' => '排序已更新',
+            'restore_default' => '已恢复默认菜单',
+            default => '',
+        };
+    }
+
+    // ================= 教师管理 =================
+
+    public static function teachers(string $search, int $page): array
+    {
+        $page = max(1, $page);
+        $perPage = 15;
+        $offset = ($page - 1) * $perPage;
+        $where = 'WHERE role = ?' . self::tenantAnd();
+        $params = [self::ROLE_TEACHER];
+        if ($search !== '') {
+            $where .= ' AND (real_name LIKE ? OR phone LIKE ? OR username LIKE ?)';
+            $params[] = "%{$search}%";
+            $params[] = "%{$search}%";
+            $params[] = "%{$search}%";
+        }
+        $total = (int)Db::scalar("SELECT COUNT(*) FROM users {$where}", $params);
+        $rows = Db::select(
+            "SELECT id, username, real_name, phone, email, status, created_at FROM users {$where} ORDER BY created_at DESC LIMIT {$offset}, {$perPage}",
+            $params
+        );
+        return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => max(1, (int)ceil($total / $perPage))];
+    }
+
+    public static function teacher(int $id): ?array
+    {
+        return Db::first(
+            'SELECT * FROM users WHERE id = ? AND role = ?' . self::tenantAnd(),
+            [$id, self::ROLE_TEACHER]
+        );
+    }
+
+    public static function teacherDelete(int $id): void
+    {
+        $teacher = Db::first(
+            'SELECT id FROM users WHERE id = ? AND role = ?' . self::tenantAnd(),
+            [$id, self::ROLE_TEACHER]
+        );
+        if ($teacher) {
+            Db::execute('DELETE FROM users WHERE id = ?', [$id]);
+        }
+    }
+
+    /** 旧 teacher_edit POST：返回错误文案（''=成功） */
+    public static function teacherSave(array $post, int $id, ?array $teacher): string
+    {
+        self::bootLegacy();
+        $username = trim((string)($post['username'] ?? ''));
+        $password = (string)($post['password'] ?? '');
+        $confirm = (string)($post['password_confirm'] ?? '');
+        $realName = trim((string)($post['real_name'] ?? ''));
+        $phone = trim((string)($post['phone'] ?? ''));
+        $email = trim((string)($post['email'] ?? ''));
+        $status = (int)($post['status'] ?? 1);
+
+        if ($username === '' && $id <= 0) {
+            return '请输入用户名';
+        }
+        if ($realName === '') {
+            return '请输入真实姓名';
+        }
+        if ($password !== '' && $password !== $confirm) {
+            return '两次输入的密码不一致';
+        }
+        if ($phone !== '' && !preg_match('/^1[3-9]\d{9}$/', $phone)) {
+            return '请输入正确的手机号';
+        }
+        $exists = false;
+        if ($id <= 0 && $username !== '') {
+            $exists = Db::first('SELECT id FROM users WHERE username = ?' . self::tenantAnd(), [$username]) !== null;
+        }
+        if ($exists) {
+            return '用户名已存在';
+        }
+
+        if ($id > 0) {
+            $willActivate = $status === 1 && (int)($teacher['status'] ?? 0) !== 1;
+            if ($willActivate && !\PlanLimits::canCreateTeacher()) {
+                return \PlanLimits::teacherLimitMessage();
+            }
+            $data = [
+                'real_name' => $realName,
+                'phone' => $phone !== '' ? $phone : null,
+                'email' => $email !== '' ? $email : null,
+                'status' => $status,
+            ];
+            if ($password !== '') {
+                $data['password'] = password_hash($password, PASSWORD_DEFAULT);
+            }
+            Db::update('users', $data, 'id = ?', [$id]);
+            return '';
+        }
+
+        if ($password === '') {
+            return '请输入密码';
+        }
+        if ($status === 1 && !\PlanLimits::canCreateTeacher()) {
+            return \PlanLimits::teacherLimitMessage();
+        }
+        Db::insert('users', [
+            'username' => $username,
+            'password' => password_hash($password, PASSWORD_DEFAULT),
+            'real_name' => $realName,
+            'phone' => $phone !== '' ? $phone : null,
+            'email' => $email !== '' ? $email : null,
+            'role' => self::ROLE_TEACHER,
+            'status' => $status,
+            'tenant_id' => self::tid(),
+        ]);
+        return '';
+    }
+
+    // ================= 收支统计 =================
+
+    /** 旧 income_stats.php：日期钳制 + 充值/退费/推荐佣金 + 净收入 */
+    public static function incomeStats(string $start, string $end, int $courseId): array
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
+            $start = date('Y-m-01');
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $end)) {
+            $end = date('Y-m-d');
+        }
+        if ($end < $start) {
+            [$start, $end] = [$end, $start];
+        }
+        $courseAnd = $courseId > 0 ? ' AND cr.course_id = ' . $courseId : '';
+        $base = 'cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?' . self::tenantAnd('cr') . $courseAnd;
+        $recharges = Db::select(
+            "SELECT cr.*, s.real_name AS student_name, c.name AS course_name, u.real_name AS operator_name
+             FROM course_records cr
+             LEFT JOIN users s ON cr.student_id = s.id
+             LEFT JOIN courses c ON cr.course_id = c.id
+             LEFT JOIN users u ON cr.teacher_id = u.id
+             WHERE {$base} ORDER BY cr.created_at DESC",
+            [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $start, $end]
+        );
+        $refunds = Db::select(
+            "SELECT cr.*, s.real_name AS student_name, c.name AS course_name
+             FROM course_records cr
+             LEFT JOIN users s ON cr.student_id = s.id
+             LEFT JOIN courses c ON cr.course_id = c.id
+             WHERE {$base} ORDER BY cr.created_at DESC",
+            [\Plugin\course\CourseRecordService::RECORD_TYPE_REFUND, $start, $end]
+        );
+        $commissions = Db::select(
+            'SELECT c.*, u.real_name AS referrer_name, ? AS type_name FROM commissions c'
+            . ' LEFT JOIN users u ON c.referrer_id = u.id'
+            . ' WHERE DATE(c.created_at) BETWEEN ? AND ?' . self::tenantAnd('c')
+            . ' ORDER BY c.created_at DESC',
+            ['推荐佣金', $start, $end]
+        );
+        $sum = static fn(array $rows): float => array_sum(array_map(
+            static fn($r) => (float)($r['amount'] ?? 0), $rows
+        ));
+        $totalAmount = $sum($recharges);
+        $totalRefund = $sum($refunds);
+        $totalCommission = $sum($commissions);
+        $courses = Db::select('SELECT id, name FROM courses WHERE status = 1' . self::tenantAnd() . ' ORDER BY name');
+        return [
+            'start' => $start, 'end' => $end, 'course_id' => $courseId,
+            'recharges' => $recharges, 'refunds' => $refunds, 'commissions' => $commissions,
+            'total_amount' => $totalAmount, 'total_hours' => array_sum(array_map(
+                static fn($r) => (float)($r['hours'] ?? 0), $recharges)),
+            'total_refund' => $totalRefund, 'total_commission' => $totalCommission,
+            'net_income' => $totalAmount - $totalCommission - $totalRefund,
+            'courses' => $courses,
+        ];
+    }
+
+    // ================= 订阅消息管理 =================
+
+    public static function subscribeData(int $days): array
+    {
+        self::bootLegacy();
+        $days = max(1, min(90, $days));
+        $tid = self::tid();
+        $defs = \SubscribeService::templateDefs();
+        $keys = \SubscribeService::templateKeys();
+        $config = \SubscribeService::loadConfig($tid);
+        $lessonRows = \SubscribeService::recentLessonRecords(30);
+        $payRows = \SubscribeService::expiringStudents($days);
+        $logs = \SubscribeService::recentLogs(30);
+        $quotas = \SubscribeService::quotaMap($tid, array_merge(
+            array_column($lessonRows, 'student_id'), array_column($payRows, 'student_id')
+        ));
+        return [
+            'defs' => $defs, 'keys' => $keys, 'config' => $config,
+            'lesson_rows' => $lessonRows, 'pay_rows' => $payRows, 'logs' => $logs,
+            'quotas' => $quotas, 'days' => $days,
+            'tenant_name' => (string)(TenantResolver::current()['name'] ?? ''),
+        ];
+    }
+
+    public static function subscribeSaveConfig(array $post): void
+    {
+        self::bootLegacy();
+        $defs = \SubscribeService::templateDefs();
+        $keys = \SubscribeService::templateKeys();
+        $postCfg = (array)($post['cfg'] ?? []);
+        $cfg = [];
+        foreach ($keys as $key) {
+            $postFields = (array)($postCfg[$key]['fields'] ?? []);
+            $fields = [];
+            foreach ($defs[$key]['slots'] as $slot => $info) {
+                $v = trim((string)($postFields[$slot] ?? ''));
+                $fields[$slot] = $v !== '' ? $v : $info['default'];
+            }
+            $cfg[$key] = [
+                'enabled' => !empty($postCfg[$key]['enabled']) ? 1 : 0,
+                'tpl_id' => trim((string)($postCfg[$key]['tpl_id'] ?? '')),
+                'fields' => $fields,
+            ];
+        }
+        \SubscribeService::saveConfig($cfg);
+    }
+
+    /** 旧 subscribe_manage_batch_ajax：kind=lesson|pay，返回 results */
+    public static function subscribeBatch(string $kind, array $ids): array
+    {
+        self::bootLegacy();
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        $ids = array_slice($ids, 0, 50);
+        if (!in_array($kind, ['lesson', 'pay'], true) || !$ids) {
+            return ['success' => false, 'message' => '参数无效'];
+        }
+        $tid = self::tid();
+        if ($tid <= 0) {
+            return ['success' => false, 'message' => '机构会话已失效'];
+        }
+        $rows = $kind === 'lesson' ? \SubscribeService::loadLessonRows($ids) : \SubscribeService::loadCourseRows($ids);
+        if (!$rows) {
+            return ['success' => true, 'results' => []];
+        }
+        $hoursText = static function ($hours): string {
+            $hours = (float)$hours;
+            if ($hours <= 0) {
+                return '0';
+            }
+            return rtrim(rtrim(number_format($hours, 1, '.', ''), '0'), '.');
+        };
+        $results = [];
+        foreach ($rows as $row) {
+            if ($kind === 'lesson') {
+                $note = trim((string)($row['remark'] ?? ''));
+                if ($note === '') {
+                    $note = '本次课程已完成消课';
+                }
+                $slotValues = [
+                    'student' => (string)($row['student_name'] ?? ''),
+                    'course' => (string)($row['course_name'] ?? '') !== '' ? (string)$row['course_name'] : '课程',
+                    'time' => !empty($row['created_at']) ? date('Y年m月d日 H:i', strtotime((string)$row['created_at'])) : date('Y年m月d日 H:i'),
+                    'lessons' => $hoursText($row['hours'] ?? 0),
+                    'remain' => $hoursText($row['remain_lessons'] ?? 0),
+                    'note' => $note,
+                ];
+                $logTitle = '消课提醒';
+                $templateKey = \SubscribeService::KEY_LESSON;
+                $rowId = (int)($row['record_id'] ?? 0);
+                $studentName = (string)($row['student_name'] ?? '');
+            } else {
+                $remain = (float)($row['total_lessons'] ?? 0) - (float)($row['used_lessons'] ?? 0);
+                if ($remain < 0) {
+                    $remain = 0;
+                }
+                $expired = !empty($row['valid_until']) && (string)$row['valid_until'] < date('Y-m-d');
+                $slotValues = [
+                    'student' => (string)($row['real_name'] ?? ''),
+                    'expire' => !empty($row['valid_until']) ? date('Y年m月d日', strtotime((string)$row['valid_until'])) : '',
+                    'lessons' => $hoursText($remain),
+                    'note' => $expired ? '课时包已到期，请及时续费' : '课时包即将到期，请及时续费',
+                ];
+                $logTitle = '缴费到期提醒';
+                $templateKey = \SubscribeService::KEY_PAY;
+                $rowId = (int)($row['id'] ?? 0);
+                $studentName = (string)($row['real_name'] ?? '');
+            }
+            $res = \SubscribeService::sendToStudent($tid, [
+                'id' => (int)($row['student_id'] ?? 0), 'real_name' => $studentName,
+                'mp_openid' => (string)($row['mp_openid'] ?? ''),
+            ], $templateKey, $slotValues, $logTitle);
+            $results[] = [
+                'id' => $rowId, 'student' => $studentName,
+                'ok' => !empty($res['ok']), 'message' => (string)($res['message'] ?? ''),
+            ];
+        }
+        return ['success' => true, 'results' => $results];
+    }
+
+    // ================= 校区管理 =================
+
+    public static function campusData(): array
+    {
+        self::bootLegacy();
+        $tid = self::tid();
+        return [
+            'campuses' => \CampusService::getCampuses($tid, false),
+            'head_id' => \CampusService::ensureDefaultCampus($tid),
+            'limits' => \CampusService::getBranchLimits($tid),
+            'can_add' => \CampusService::canCreateBranch($tid),
+            'admins' => Db::select(
+                'SELECT id, campus_id, real_name, phone FROM users WHERE role = ? AND status = 1'
+                . self::tenantAnd() . ' ORDER BY id',
+                [self::ROLE_ADMIN]
+            ),
+        ];
+    }
+
+    public static function campus(int $id): ?array
+    {
+        self::bootLegacy();
+        return \CampusService::getCampusById($id, self::tid());
+    }
+
+    public static function campusAdmins(int $id): array
+    {
+        self::bootLegacy();
+        try {
+            return Db::select(
+                'SELECT id, username, real_name, phone, status FROM users WHERE role = ? AND campus_id = ?'
+                . self::tenantAnd() . ' ORDER BY status DESC, id ASC',
+                [self::ROLE_ADMIN, $id]
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** 旧 campus_edit 主保存：返回错误文案（''=成功） */
+    public static function campusSave(array $post, int $id): string
+    {
+        self::bootLegacy();
+        $name = trim((string)($post['name'] ?? ''));
+        $code = trim((string)($post['code'] ?? ''));
+        $max = max(0, (int)($post['class_time_max_students'] ?? 50));
+        if ($name === '') {
+            return '请填写校区名称';
+        }
+        if ($code === '') {
+            $code = \CampusService::generateCampusCode($name, self::tid());
+        } else {
+            $code = trim(preg_replace('/[^a-z0-9-]/i', '-', strtolower($code)), '-');
+        }
+        $dup = Db::first(
+            'SELECT id FROM tenant_campuses WHERE tenant_id = ? AND code = ? AND id != ? LIMIT 1',
+            [self::tid(), $code, $id]
+        );
+        if ($dup) {
+            return '校区标识已存在，请换一个';
+        }
+        if ($id <= 0 && !\CampusService::canCreateBranch()) {
+            $info = \CampusService::getBranchLimits();
+            return empty($info['allow_branches'])
+                ? '当前套餐不允许开设分校，请联系平台升级套餐'
+                : '分校数量已达上限（' . (int)$info['max_branches'] . ' 个），无法继续创建';
+        }
+        $payload = [
+            'name' => $name, 'code' => $code,
+            'address' => trim((string)($post['address'] ?? '')),
+            'phone' => trim((string)($post['phone'] ?? '')),
+            'status' => !empty($post['status']) ? 1 : 0,
+            'sort_order' => (int)($post['sort_order'] ?? 0),
+            'class_time_max_students' => $max,
+        ];
+        if ($id > 0) {
+            $campus = self::campus($id);
+            if ((int)($campus['is_head'] ?? 0) === 1) {
+                unset($payload['code']);
+            }
+            Db::update('tenant_campuses', $payload, 'id = ?', [$id]);
+            if (function_exists('syncClassTimesMaxStudentsFromCampus')) {
+                \syncClassTimesMaxStudentsFromCampus($max);
+            }
+        } else {
+            $payload['tenant_id'] = self::tid();
+            $payload['is_head'] = 0;
+            Db::insert('tenant_campuses', $payload);
+        }
+        return '';
+    }
+
+    public static function campusCreateAdmin(array $post, int $campusId): string
+    {
+        self::bootLegacy();
+        $username = trim((string)($post['admin_username'] ?? ''));
+        $real = trim((string)($post['admin_real_name'] ?? ''));
+        $phone = trim((string)($post['admin_phone'] ?? ''));
+        $pass = (string)($post['admin_password'] ?? '');
+        if ($username === '') {
+            return '请填写管理员登录账号';
+        }
+        if ($real === '') {
+            return '请填写管理员姓名';
+        }
+        if (mb_strlen($pass) < 6) {
+            return '初始密码至少 6 位';
+        }
+        if ($phone !== '' && !preg_match('/^1[3-9]\d{9}$/', $phone)) {
+            return '请输入正确的手机号';
+        }
+        if (Db::first('SELECT id FROM users WHERE username = ? AND tenant_id = ? LIMIT 1', [$username, self::tid()])) {
+            return '该登录账号已被使用，请换一个';
+        }
+        Db::insert('users', [
+            'username' => $username, 'password' => password_hash($pass, PASSWORD_DEFAULT),
+            'real_name' => $real, 'phone' => $phone !== '' ? $phone : null,
+            'role' => self::ROLE_ADMIN, 'status' => 1, 'campus_id' => $campusId,
+        ]);
+        return '';
+    }
+
+    public static function campusToggleAdmin(int $adminUserId, int $campusId, int $currentUserId): string
+    {
+        self::bootLegacy();
+        $target = Db::first(
+            'SELECT id, status FROM users WHERE id = ? AND role = ? AND campus_id = ? AND tenant_id = ? LIMIT 1',
+            [$adminUserId, self::ROLE_ADMIN, $campusId, self::tid()]
+        );
+        if (!$target || (int)$target['id'] === $currentUserId) {
+            return '校区管理员不存在或不能停用当前登录账号';
+        }
+        $to = (int)$target['status'] === 1 ? 0 : 1;
+        Db::update('users', ['status' => $to], 'id = ?', [(int)$target['id']]);
+        return $to === 0 ? '已停用该校区管理员' : '已启用该校区管理员';
+    }
+
+    public static function campusSwitch(int $campusId): bool
+    {
+        self::bootLegacy();
+        return \CampusService::switchCampus($campusId);
+    }
+
+    public static function campusLabel(): string
+    {
+        self::bootLegacy();
+        return \CampusService::getCurrentCampusLabel();
+    }
+
+    // ================= 统一上传端点（F2 后半） =================
+
+    /** KindEditor：POST imgFile → {error:0,url} / {error:1,message} */
+    public static function kindeditorUpload(array $file): array
+    {
+        self::bootLegacy();
+        if (empty($file) || !is_array($file)) {
+            return ['error' => 1, 'message' => '请选择图片'];
+        }
+        $result = \uploadFile($file, 'editor');
+        if (empty($result['success'])) {
+            return ['error' => 1, 'message' => (string)($result['message'] ?? '上传失败')];
+        }
+        return ['error' => 0, 'url' => (string)$result['path']];
+    }
+
+    /** 通用文件上传：POST files 单/多 → {success,files,errors?} */
+    public static function uploadFiles(array $files): array
+    {
+        self::bootLegacy();
+        if (empty($files['files'])) {
+            return ['success' => false, 'message' => '没有收到上传文件，请重试'];
+        }
+        $f = $files['files'];
+        if (!is_array($f['name'])) {
+            if ((int)($f['error'] ?? -1) !== UPLOAD_ERR_OK) {
+                return ['success' => false, 'message' => function_exists('translateUploadError')
+                    ? \translateUploadError((int)$f['error']) : '上传失败'];
+            }
+            $result = \uploadFile($f, 'homework');
+            if (empty($result['success'])) {
+                return ['success' => false, 'message' => (string)($result['message'] ?? '上传失败')];
+            }
+            return ['success' => true, 'files' => [['name' => $f['name'], 'path' => $result['path']]]];
+        }
+        $uploaded = [];
+        $errors = [];
+        $count = count($f['name']);
+        for ($i = 0; $i < $count; $i++) {
+            if ((int)($f['error'][$i] ?? -1) !== UPLOAD_ERR_OK) {
+                $errors[] = function_exists('translateUploadError')
+                    ? \translateUploadError((int)$f['error'][$i]) : '上传失败';
+                continue;
+            }
+            $result = \uploadFile([
+                'name' => $f['name'][$i], 'type' => $f['type'][$i],
+                'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i],
+            ], 'homework');
+            if (!empty($result['success'])) {
+                $uploaded[] = ['name' => $f['name'][$i], 'path' => $result['path']];
+            } else {
+                $errors[] = (string)($result['message'] ?? '上传失败');
+            }
+        }
+        if ($uploaded) {
+            return ['success' => true, 'files' => $uploaded, 'errors' => $errors];
+        }
+        return ['success' => false, 'message' => implode('；', $errors) ?: '上传失败'];
+    }
+
+    /** 七牛直传票据：未配置/配置不全 → {success:true,direct:false} */
+    public static function uploadTicket(string $subdir, string $ext, string $filename = ''): array
+    {
+        self::bootLegacy();
+        $allowedSubdirs = ['checkin', 'homework', 'videos', 'news', 'editor'];
+        $allowedExts = [
+            'jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif',
+            'mp4', 'webm', 'ogg', 'mov', 'avi', 'wmv', '3gp', 'm4v',
+            'mp3', 'wav', 'm4a', 'aac',
+        ];
+        if (!in_array($subdir, $allowedSubdirs, true)) {
+            return ['success' => false, 'message' => '不支持的上传目录'];
+        }
+        $ext = strtolower(trim($ext));
+        if ($ext === '' && $filename !== '') {
+            $dot = strrpos($filename, '.');
+            if ($dot !== false) {
+                $ext = strtolower(substr($filename, $dot + 1));
+            }
+        }
+        if (!in_array($ext, $allowedExts, true)) {
+            return ['success' => false, 'message' => '不支持的文件格式'];
+        }
+        $settings = \getUploadSettings();
+        if ((string)($settings['storage_type'] ?? '') !== (string)(defined('STORAGE_TYPE_QINIU') ? STORAGE_TYPE_QINIU : 'qiniu')) {
+            return ['success' => true, 'direct' => false];
+        }
+        $ak = trim((string)($settings['qiniu_access_key'] ?? ''));
+        $sk = function_exists('decryptString') ? (string)\decryptString($settings['qiniu_secret_key'] ?? '') : '';
+        $bucket = trim((string)($settings['qiniu_bucket'] ?? ''));
+        $domain = rtrim(trim((string)($settings['qiniu_domain'] ?? '')), '/');
+        $region = trim((string)($settings['qiniu_region'] ?? 'z0')) ?: 'z0';
+        if ($ak === '' || $sk === '' || $bucket === '' || $domain === '') {
+            return ['success' => true, 'direct' => false];
+        }
+        if (!preg_match('#^https?://#i', $domain)) {
+            $domain = 'https://' . $domain;
+        }
+        $key = \buildDirectUploadKey($subdir, $ext);
+        $media = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'wmv', '3gp', 'm4v', 'mp3', 'wav', 'm4a', 'aac'];
+        $token = \buildQiniuUploadToken($ak, $sk, $bucket, $key, 600, [
+            'insertOnly' => 1,
+            'fsizeLimit' => in_array($ext, $media, true) ? (int)MAX_VIDEO_SIZE : (int)MAX_FILE_SIZE,
+        ]);
+        return [
+            'success' => true, 'direct' => true, 'token' => $token, 'key' => $key,
+            'host' => \qiniuUploadHost($region), 'url' => $domain . '/' . $key,
+        ];
+    }
+}

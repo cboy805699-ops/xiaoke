@@ -62,6 +62,8 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P11a.md](docs/CHANGES-P11a.md) | P11a 变更说明：支付域收口（订阅支付服务 / checkout / 微信+支付宝异步回调 / 平台剩余 5 页 / 到期提醒 cron）、验签幂等回归、双端并存切流边界 |
 | [docs/DIFF-P11b.md](docs/DIFF-P11b.md) / [docs/CHANGES-P11b.md](docs/CHANGES-P11b.md) | P11b 开工前精确 diff 与变更说明：学员管理扩展 B 域 14 action 迁移对照、StudentHourService 服务层收敛、remark 协议、D1–D8 决策 |
 | [docs/DIFF-P11c.md](docs/DIFF-P11c.md) / [docs/CHANGES-P11c.md](docs/CHANGES-P11c.md) | P11c 开工前精确 diff 与变更说明：课程课时 C 域 7 action 迁移对照、CourseRecordService（销课/充值/课时备份五段口径）、学生视角双路由 C1、签名导出旁路、C2–C8 决策 |
+| [docs/DIFF-P11e.md](docs/DIFF-P11e.md) / [docs/DIFF-P11f.md](docs/DIFF-P11f.md) | P11e 内容运营（F 域 8 action，home_design 未注册）、P11f 系统设置收尾（G 域 14 action + 统一上传端点）开工前精确 diff |
+| [docs/CHANGES-P11f.md](docs/CHANGES-P11f.md) / [docs/CHANGES-P11.md](docs/CHANGES-P11.md) | P11f 变更说明（SystemService/统一 admin 布局/ACTION_MAP 清理/上传端点/F2 两批都补）与 P11 总览（批次进度、决策汇总、旧站 tenant 业务链下线清单 G7） |
 | [docs/CHANGES-R-TENANT.md](docs/CHANGES-R-TENANT.md) | 框架修复：`_r` 风格 URL 的租户会话恢复（TenantResolver）、platform 前缀排除决策、影响面评估与回归记录 |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
@@ -91,4 +93,5 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - 🔒 已定决策：重写登录界面时去掉微信登录——✅ P9 已执行；微信支付保留
 - ✅ 支付域收口（platform 插件 13 条路由，P11a）：订阅支付服务层（PaymentService 落账事务+订阅续期 / WechatPay NATIVE / Alipay RSA2 修复旧版损坏 sign）+ 官网 checkout + 微信/支付宝异步回调（验签/幂等回归覆盖）+ 平台剩余 5 页（系统设置含数据库备份 / 上传存储 / 运维监控 / 存量迁移 / 海报预设）+ `tools/expiry_notify.php`；短信收口至 `App\Sms\SmsService`（详见 [docs/CHANGES-P11a.md](docs/CHANGES-P11a.md)）；商户后台回调地址切换待验收后单独执行（D1 双端并存）
 - ✅ 课程课时域收口（course 插件 15 条新路由，P11c）：消课记录三视角+日历+撤销+CSV、消课录入双 AJAX、学生充值、续费包 CRUD、上课时间管理+调课审批、课时备份（A4 预览 + HMAC 签名导出）；新增 `CourseRecordService`（销课/撤销/低课提醒/remark/五段聚合/拼音搜索），学生视角双路由 `/course/my-records`（详见 [docs/CHANGES-P11c.md](docs/CHANGES-P11c.md)）
-- ⬜ P11 剩余批次（详见 [docs/PLAN-P11.md](docs/PLAN-P11.md)）：P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾
+- ✅ 系统设置与收尾（G 域 14 action，P11f）：系统设置/二维码、菜单、教师、收支统计、订阅消息+批量补发、校区管理 + 统一上传端点（kindeditor/file/ticket）；新增 `SystemService`、统一 admin 布局骨架（23 页接入 + 18 页兼容别名）、ACTION_MAP 补登 35 项；回归 20 用例、全量 105 全过（详见 [docs/CHANGES-P11f.md](docs/CHANGES-P11f.md) 与总览 [docs/CHANGES-P11.md](docs/CHANGES-P11.md)）
+- ⬜ P11 剩余批次（详见 [docs/PLAN-P11.md](docs/PLAN-P11.md)）：P11d 签到核销+作业教务 → P11e 内容运营（diff 已出）

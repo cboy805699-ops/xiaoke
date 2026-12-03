@@ -3,6 +3,13 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## P11f — 系统设置与收尾（详档 `CHANGES-P11f.md` / 总览 `CHANGES-P11.md`）
+
+- G 域 14 action 迁移：系统设置（logo/登录链接/二维码）、菜单六操作、教师 CRUD、收支统计、订阅消息 + 批量补发、校区三页 + 统一上传端点（kindeditor/file/ticket，F2「两批都补」后半）；`upload_settings`（tenant）告知页不迁
+- 新增 `SystemService` 收敛设置/菜单/教师/收支/订阅/校区/上传；旧 `uploadFile`/七牛 token/`SubscribeService`/`CampusService`/`PlanLimits` 经 `bootLegacyServices()` 只读复用；新 `Db::insert` 显式补 `tenant_id`
+- 决策 G3 按旧功能码挂 FeatureGate（无映射端点仅角色/登录守卫）；G5 新建 portal 统一 admin 骨架，`student_admin_*` 改兼容别名，23 个 P3–P6 简版页注入统一导航；G6 ACTION_MAP 补登 35 项；G7 下线清单固化于 `CHANGES-P11.md`
+- 回归 `tests/p11f_system_test.php` 20 用例（服务层 9 + HTTP 11）；全量 105 用例全过；路由 263 条（+24）
+
 ## P11c — 课程与课时域（详档 `CHANGES-P11c.md`）
 
 - C 域 7 action 迁移：消课记录（三视角/日历/日明细/撤销/CSV）、消课录入（学生列表+查重双 AJAX）、学生充值、续费包 CRUD、上课时间管理+调课审批、课时备份（页面/A4 预览/HMAC 签名导出）；`edit_class_time` 由 P10b 覆盖不迁

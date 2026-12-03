@@ -1,0 +1,9 @@
+{
+    "name": "system",
+    "title": "系统设置",
+    "version": "1.0.0",
+    "description": "系统设置/二维码/菜单/教师/收支统计/订阅消息/校区管理 + 统一上传端点（P11f，G 域 14 action）。",
+    "requires": [],
+    "feature": "system.settings",
+    "menu": []
+}

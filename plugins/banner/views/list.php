@@ -1,4 +1,5 @@
 <?php /** @var array $rows */ use App\Tenant\TenantResolver; ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
 <h1>轮播管理</h1>
 <p><a href="<?= e(TenantResolver::url('/banner/create')) ?>">+ 新建轮播</a></p>
 <?php if ($rows === []): ?>

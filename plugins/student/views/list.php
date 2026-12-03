@@ -2,6 +2,7 @@
 /** @var array $rows @var array $teachers @var int $total @var int $page @var int $pages @var string $search */
 use App\Tenant\TenantResolver;
 ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
 <!doctype html>
 <html lang="zh-CN">
 <head>

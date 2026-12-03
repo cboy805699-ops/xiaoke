@@ -1,0 +1,246 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\system\controllers;
+
+use App\Auth\Session;
+use App\Core\Csrf;
+use App\Core\Db;
+use App\Core\Request;
+use App\Core\Response;
+use App\Tenant\TenantResolver;
+use Plugin\system\SystemService as S;
+use Plugin\student\StudentHourService;
+
+/** 系统设置与杂项（P11f，迁移自旧 pages/ G 域 14 action）。 */
+final class SystemController
+{
+    private function url(string $path, array $params = []): string
+    {
+        return TenantResolver::url('system/' . $path, $params);
+    }
+
+    private function flash(): ?array
+    {
+        return StudentHourService::flashGet();
+    }
+
+    private function view(string $name, array $data = []): never
+    {
+        extract($data, EXTR_SKIP);
+        require __DIR__ . '/../views/' . $name . '.php';
+        exit;
+    }
+
+    // ================= 系统设置 =================
+
+    public function settings(Request $req): never
+    {
+        if ($req->isPost()) {
+            $error = S::saveSettings(
+                trim((string)$req->input('site_name', '')),
+                trim((string)$req->input('footer_copyright', '')),
+                !empty($req->input('remove_logo')),
+                $_FILES['site_logo'] ?? []
+            );
+            if ($error !== '') {
+                StudentHourService::flashSet('error', $error);
+            } else {
+                StudentHourService::flashSet('success', '设置已更新');
+            }
+            Response::redirect($this->url('settings'));
+        }
+        $this->view('settings', ['info' => S::siteInfo(), 'flash' => $this->flash()]);
+    }
+
+    /** 二维码图片端点：失败 302 到公共二维码服务（旧口径） */
+    public function qr(Request $req): never
+    {
+        $type = strtolower(trim((string)$req->query('type', 'login')));
+        $size = max(80, min(512, (int)$req->query('size', $type === 'mp' ? 280 : 200)));
+        $png = S::qrPng($type === 'mp' ? 'mp' : 'login', $size);
+        if ($png === '') {
+            Response::redirect(S::qrFallbackUrl($size));
+        }
+        http_response_code(200);
+        header('Content-Type: image/png');
+        header('Cache-Control: private, max-age=3600');
+        header('Content-Length: ' . strlen($png));
+        echo $png;
+        exit;
+    }
+
+    // ================= 菜单管理 =================
+
+    public function menus(Request $req): never
+    {
+        $tab = (string)$req->input('tab', 'student');
+        $tab = $tab === 'admin' ? 'admin' : 'student';
+        $error = '';
+        if ($req->isPost()) {
+            $action = (string)$req->input('action', '');
+            $error = S::menuAction($action, $req->post);
+            if ($error !== '') {
+                StudentHourService::flashSet('error', $error);
+            } else {
+                $msg = S::menuSuccessMessage($action);
+                if ($msg !== '') {
+                    StudentHourService::flashSet('success', $msg);
+                }
+            }
+            Response::redirect($this->url('menus', ['tab' => (string)($req->input('post_tab', $tab))]));
+        }
+        $roleType = $tab === 'admin' ? 2 : 1;
+        $this->view('menus', [
+            'tab' => $tab,
+            'menus' => S::menus($roleType),
+            'options' => S::menuOptions($roleType),
+            'preview' => array_values(array_filter(S::menus($roleType), static fn($m) => !empty($m['is_visible']))),
+            'presets' => [
+                'fa-solid fa-home' => '首页', 'fa-solid fa-book' => '课程', 'fa-solid fa-comments' => '消息',
+                'fa-solid fa-user' => '我的', 'fa-solid fa-list' => '列表', 'fa-solid fa-chart-bar' => '统计',
+                'fa-solid fa-video' => '视频', 'fa-solid fa-calendar' => '日历', 'fa-solid fa-bell' => '通知',
+                'fa-solid fa-gear' => '设置', 'fa-solid fa-phone' => '电话', 'fa-solid fa-coins' => '钱',
+                'fa-solid fa-users' => '群组', 'fa-solid fa-bullseye' => '目标', 'fa-solid fa-pen' => '写作',
+                'fa-solid fa-music' => '音乐',
+            ],
+            'defaults' => S::DEFAULT_MENUS[$tab],
+            'error' => $error,
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    // ================= 教师管理 =================
+
+    public function teachers(Request $req): never
+    {
+        if ($req->isPost() && (int)$req->input('delete_id', 0) > 0) {
+            S::teacherDelete((int)$req->input('delete_id'));
+            StudentHourService::flashSet('success', '删除成功');
+            Response::redirect($this->url('teachers'));
+        }
+        $search = trim((string)$req->query('search', ''));
+        $this->view('teachers', [
+            'data' => S::teachers($search, (int)$req->query('page', 1)),
+            'search' => $search,
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    public function teacherEdit(Request $req, string $id = ''): never
+    {
+        $teacherId = (int)$id;
+        $teacher = $teacherId > 0 ? S::teacher($teacherId) : null;
+        $error = '';
+        if ($req->isPost()) {
+            $error = S::teacherSave($req->post, $teacherId, $teacher);
+            if ($error !== '') {
+                StudentHourService::flashSet('error', $error);
+            } else {
+                StudentHourService::flashSet('success', $teacher ? '老师信息已更新' : '老师添加成功');
+            }
+            Response::redirect($this->url('teachers'));
+        }
+        $this->view('teacher_edit', [
+            'teacher' => $teacher,
+            'error' => $error,
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    // ================= 收支统计 =================
+
+    public function income(Request $req): never
+    {
+        $start = trim((string)$req->query('start_date', date('Y-m-01')));
+        $end = trim((string)$req->query('end_date', date('Y-m-d')));
+        $this->view('income', [
+            'stats' => S::incomeStats($start, $end, (int)$req->query('course_id', 0)),
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    // ================= 订阅消息 =================
+
+    public function subscribe(Request $req): never
+    {
+        if ($req->isPost() && (string)$req->input('action', '') === 'save_config') {
+            S::subscribeSaveConfig($req->post);
+            StudentHourService::flashSet('success', '订阅模板配置已保存');
+            Response::redirect($this->url('subscribe'));
+        }
+        $this->view('subscribe', [
+            'data' => S::subscribeData((int)$req->query('days', 7)),
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    /** 批量补发 JSON 端点（Request 已解析 JSON body 到 post） */
+    public function subscribeBatch(Request $req): never
+    {
+        $result = S::subscribeBatch(
+            (string)$req->input('kind', ''),
+            (array)$req->input('sc_ids', [])
+        );
+        Response::json($result, ($result['success'] ?? false) ? 200 : 400);
+    }
+
+    // ================= 校区管理 =================
+
+    public function campus(Request $req): never
+    {
+        $this->view('campus', ['data' => S::campusData(), 'flash' => $this->flash()]);
+    }
+
+    public function campusEdit(Request $req, string $id = ''): never
+    {
+        $campusId = (int)$id;
+        $error = '';
+        if ($req->isPost() && isset($req->post['create_admin']) && $campusId > 0) {
+            $error = S::campusCreateAdmin($req->post, $campusId);
+            if ($error === '') {
+                StudentHourService::flashSet('success', '校区管理员已创建：' . $req->post['admin_username'] . '，初始密码 ' . $req->post['admin_password']);
+            }
+            Response::redirect($this->url('campus/edit', ['id' => $campusId]));
+        }
+        if ($req->isPost() && isset($req->post['toggle_admin']) && $campusId > 0) {
+            $msg = S::campusToggleAdmin((int)($req->post['admin_user_id'] ?? 0), $campusId, (int)Session::get('user_id', 0));
+            StudentHourService::flashSet(str_starts_with($msg, '已') ? 'success' : 'error', $msg);
+            Response::redirect($this->url('campus/edit', ['id' => $campusId]));
+        }
+        if ($req->isPost()) {
+            $error = S::campusSave($req->post, $campusId);
+            if ($error === '') {
+                StudentHourService::flashSet('success', $campusId > 0 ? '校区已更新' : '分校已创建');
+            }
+            Response::redirect($this->url('campus'));
+        }
+        $this->view('campus_edit', [
+            'campus' => $campusId > 0 ? (S::campus($campusId) ?? []) : [
+                'name' => '', 'code' => '', 'address' => '', 'phone' => '',
+                'status' => 1, 'is_head' => 0, 'sort_order' => 10, 'class_time_max_students' => 50,
+            ],
+            'id' => $campusId,
+            'admins' => $campusId > 0 ? S::campusAdmins($campusId) : [],
+            'can_add' => $campusId <= 0 ? S::campusData()['can_add'] : true,
+            'error' => $error,
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    public function campusSwitch(Request $req): never
+    {
+        $campusId = (int)$req->query('id', 0);
+        $return = trim((string)$req->query('return', 'index'));
+        if (!preg_match('/^[a-z0-9_]+$/', $return)) {
+            $return = 'index';
+        }
+        if (S::campusSwitch($campusId)) {
+            StudentHourService::flashSet('success', $campusId <= 0
+                ? '已切换为全部校区' : '已切换校区：' . S::campusLabel());
+        } else {
+            StudentHourService::flashSet('error', '无法切换到该校区');
+        }
+        Response::redirect(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=' . $return));
+    }
+}
