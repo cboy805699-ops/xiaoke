@@ -8,11 +8,11 @@
 | # | 旧 action | 旧文件（行数） | 功能码 / 守卫 | 新框架现状 | 本批建议 |
 |---|---|---|---|---|---|
 | 1 | `banner_list` | banner_list.php（115） | `cms.banner` / role 3 | `GET /banner` 等 8 条路由，列表/删除/显隐/排序完整 | **不迁**（已完整覆盖） |
-| 2 | `banner_edit` | banner_edit.php（318） | `cms.banner` / role 3 | `GET/POST /banner/create|edit/{id}`，字段等价；**缺文件上传**（表单仅 URL 输入） | 缺口登记，留 P11f 统一上传通道（F2） |
+| 2 | `banner_edit` | banner_edit.php（318） | `cms.banner` / role 3 | `GET/POST /banner/create|edit/{id}`，字段等价；**缺文件上传**（表单仅 URL 输入） | **本批补上传**（F2 决策已改为两批都补） |
 | 3 | `poster_bg_list` | poster_bg_list.php（134） | `cms.banner` / role 3 | **无**（`platform/poster-presets` 是超管 `platform_poster_presets`，非同表） | **实迁**：列表 + delete（删文件）+ toggle |
 | 4 | `poster_bg_edit` | poster_bg_edit.php（117） | `cms.banner` / role 3 | 无 | **实迁**：新增/编辑 + `uploadFile(...,'poster_bg')` |
 | 5 | `campus_poster` | campus_poster.php（391） | `cms.banner` / role 3 | 无（新框架无 `poster_design` 键、`html2canvas` 资源） | **实迁**：设计数据 POST 保存 + 预览/导出（富交互，F3） |
-| 6 | `news_edit` | news_edit.php（283） | `cms.news` / role 3 | `GET/POST /news/create|edit/{id}` 覆盖字段与 published_at；**缺上传/KindEditor** | 缺口登记，留 P11f（F2） |
+| 6 | `news_edit` | news_edit.php（283） | `cms.news` / role 3 | `GET/POST /news/create|edit/{id}` 覆盖字段与 published_at；**缺上传/KindEditor** | **本批补上传/KindEditor**（F2 决策已改为两批都补） |
 | 7 | `news_comment_ajax` | news_comment_ajax.php（191） | 无功能码映射 / 登录分支 | 无写路由；`/news/view/{id}` 仅只读渲染最近 50 条评论 | **实迁**：`list` / `post` / `article_react` 三契约 + 开关校验 |
 | 8 | `public_video_list` | public_video_list.php（144） | `cms.video` / role 3 | 仅学生侧 `portal/public/course-list` 只读；无管理端 | **实迁**：分页列表 + delete（删文件）+ toggle |
 | 9 | `public_video_edit` | public_video_edit.php（533） | `cms.video` / role 3 | 无 | **实迁**：表单保存 + `?ajax_upload=1` multipart 端点 |
@@ -21,7 +21,7 @@
 | 12 | `copybook_edit` | copybook_edit.php（307） | `copybook.system` / role 3 | `GET/POST /copybook/create|edit/{id}` 字段等价，另有字库/下载 | **不迁**（已完整覆盖） |
 | 13 | `home_design` | home_design.php（474，**未注册**） | 无 / 无守卫 | 视觉由 `PortalController::home` + `home-student.css` 承接 | **不迁**（勘误，见上） |
 
-**实迁 8 个 action**（#3/4/5/7/8/9/10/11，旧文件合计 ~1903 行）+ 2 项缺口登记（#2/6）+ 3 项不迁（#1/12/13）。富交互依赖：`js/poster_editor.js`（~257 行）、`templates/poster_canvas.php`、`js/upload-helper.js`（#9 用）。
+**实迁 8 个 action**（#3/4/5/7/8/9/10/11，旧文件合计 ~1903 行）+ 2 项缺口本批补齐（#2/6，F2 两批都补）+ 3 项不迁（#1/12/13）。富交互依赖：`js/poster_editor.js`（~257 行）、`templates/poster_canvas.php`、`js/upload-helper.js`（#9 用）。
 
 ## 二、旧页行为精要（迁移口径）
 
@@ -55,7 +55,7 @@
 ### 6. page_content_manage（单页内容，表 `page_contents`）
 - role 3 + `cms.page`；GET `key` 白名单 `about/pricing/contact`，经 `PageContentHelper::getPage()` 读取；
 - POST `page_key/title/content`：`isRichContentEmpty()` 校验后 `db()->update('page_contents',...,'page_key=:key')`（**旧更新条件无租户**，内联 SQL 无命名服务函数），成功 redirect；
-- 列表按 `FIELD(page_key,'about','pricing','contact')` 排序；KindEditor 由 `templates/kindeditor_assets.php` 引入（缺口 F2）。
+- 列表按 `FIELD(page_key,'about','pricing','contact')` 排序；KindEditor 由 `templates/kindeditor_assets.php` 引入（F2：P11e 本批补，P11f 统一上传服务再补）。
 
 ## 三、服务层复用与缺口
 
@@ -80,7 +80,7 @@
 | # | 决策 | 建议 |
 |---|---|---|
 | F1 | 实迁范围：8 个无/弱覆盖 action；`banner_list`/`copybook_edit` 已完整覆盖不迁，`home_design` 无旧路由不迁 | ✅ 按本文范围总览执行，开工前不再扩面 |
-| F2 | 上传通道缺口：`news_edit`（封面图+KindEditor）、`banner_edit`（图片）旧有而新框架只有 URL 输入；`public_video_edit` 自带 `ajax_upload` | 本批补 `public_video_edit` 的 `ajax_upload`（属该 action 契约）；`news_edit`/`banner_edit` 上传留 P11f 统一上传服务（避免两批重复改造） |
+| F2 | 上传通道缺口：`news_edit`（封面图+KindEditor）、`banner_edit`（图片）旧有而新框架只有 URL 输入；`public_video_edit` 自带 `ajax_upload` | **已拍板：两批都补** —— P11e 本批同时补 `news_edit` 封面图 + KindEditor、`banner_edit` 图片上传、`public_video_edit` 的 `ajax_upload`；P11f 再补 G 域统一上传服务（`upload_settings`/`kindeditor_upload`/`upload_file`/`upload_ticket`），两批均不留缺口 |
 | F3 | `campus_poster` 富交互：html2canvas + `poster_editor.js` + `poster_canvas` 模板 | 服务端设计与保存全迁；前端 JS/CSS 从旧站只读复用（仅改 URL 与 CSRF 注入），不重写拖拽算法 |
 | F4 | 功能码：旧 `cms.banner`/`cms.news`/`cms.video`/`cms.page`/`notice.system` 在新框架无 action 级映射 | 本批新管理路由挂 `FeatureGate::middleware(旧功能码)`，与旧站权限等价；不新增 features 表数据 |
 | F5 | 旧站若干写操作未带租户条件（poster_bg/notice/page_content/public_video 等） | 按 C7 先例**保持等价**（不「顺手加固」），但测试用 pt_ 数据 + 当前租户；在 CHANGES 遗留影响中逐条标注 |
@@ -94,9 +94,10 @@
 3. 评论三契约：`list` 结构、`post` 登录/字数/发布态/开关四拦截、`article_react` like/flower 去重与计数回更；
 4. 公开视频管理：分页/删除（含文件清理）/显隐 + `ajax_upload` 路径校验；
 5. 班级通知：save/delete/toggle_top/toggle_status + 已读统计口径；
-6. 单页内容：key 白名单、`isRichContentEmpty` 拦截、保存回读。
+6. 单页内容：key 白名单、`isRichContentEmpty` 拦截、保存回读；
+7. 上传通道（F2 两批都补）：news 封面 / banner 图片 / public_video `ajax_upload` / KindEditor 图片，路径校验（`isValidUploadPath`/`isValidExternalUrl`）与 CSRF 头。
 
-HTTP 段（8910，未启动自动跳过）：8 页 GET 200 + 关键内容、四类 POST 写闭环、comment AJAX 三契约 JSON 字段逐字、`ajax_upload` multipart 响应、未登录 302 / 越权 403、ACTION_MAP 入口不再回落旧站。
+HTTP 段（8910，未启动自动跳过）：8 页 GET 200 + 关键内容、四类 POST 写闭环、comment AJAX 三契约 JSON 字段逐字、`ajax_upload` multipart 响应、news/banner/KindEditor 上传闭环、未登录 302 / 越权 403、ACTION_MAP 入口不再回落旧站。
 
 回归：payment 14 + referral 18 + p11a 8 + p11b 15 + r_tenant 8 + p11c 22 + 本批（目标全绿）。
 
