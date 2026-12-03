@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 namespace Plugin\student\controllers;
 
+use App\Auth\Auth;
 use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\course\CourseStudentService;
+use Plugin\student\StudentHourService;
 
 /**
  * 学员管理：列表 / 新增 / 编辑 / 软删除。
@@ -116,6 +119,150 @@ final class StudentController
             [(int)$id, TenantResolver::id()]
         );
         Response::redirect($this->url());
+    }
+
+    /** 学员详情（旧 student_detail.php：课时四项统计 / 课程 / 流水 / 取消赠课 / 撤销充值） */
+    public function detail(Request $req, string $id): never
+    {
+        $tid = TenantResolver::id();
+        $studentId = (int)$id;
+        $student = Db::first(
+            'SELECT * FROM users WHERE id = ? AND role = 1 AND tenant_id = ?',
+            [$studentId, $tid]
+        );
+        if ($student === null) {
+            Response::notFound('学员不存在');
+        }
+
+        $isAdmin = Auth::isAdmin();
+        if ($isAdmin && empty($student['new_viewed'])) {
+            Db::execute('UPDATE users SET new_viewed = 1 WHERE id = ? AND role = 1', [$studentId]);
+        }
+
+        if ($req->method === 'POST') {
+            $formAction = (string)$req->input('form_action', '');
+            if ($isAdmin && $formAction === 'cancel_gift') {
+                $result = StudentHourService::cancelGift($studentId, (int)$req->input('gift_id', 0));
+                StudentHourService::flashSet($result['ok'] ? 'success' : 'error', $result['message']);
+            } elseif ($isAdmin && $formAction === 'revoke_recharge') {
+                $result = StudentHourService::revokeRecharge($studentId, (int)$req->input('record_id', 0));
+                StudentHourService::flashSet($result['ok'] ? 'success' : 'error', $result['message']);
+            }
+            Response::redirect($this->url('/detail/' . $studentId));
+        }
+
+        $stats = CourseStudentService::hourBreakdown($studentId);
+        $courses = Db::select(
+            'SELECT sc.*, c.name AS course_name, u.real_name AS teacher_name
+             FROM student_courses sc
+             LEFT JOIN courses c ON sc.course_id = c.id
+             LEFT JOIN users u ON sc.teacher_id = u.id
+             WHERE sc.student_id = ? AND sc.tenant_id = ?',
+            [$studentId, $tid]
+        );
+        $times = Db::select(
+            'SELECT id, day_of_week, start_time, end_time FROM class_times WHERE status = 1 AND tenant_id = ?',
+            [$tid]
+        );
+        $records = StudentHourService::records($studentId);
+
+        $giftIds = [];
+        foreach ($records as $r) {
+            if (StudentHourService::isGiftRecord($r)) {
+                $giftIds[] = (int)$r['id'];
+            }
+        }
+        $cancelledGifts = StudentHourService::cancelledGiftMap($studentId, $giftIds);
+
+        Response::html(view('student::detail', [
+            'student'        => $student,
+            'stats'          => $stats,
+            'courses'        => $courses,
+            'times'          => $times,
+            'records'        => $records,
+            'cancelledGifts' => $cancelledGifts,
+            'isAdmin'        => $isAdmin,
+            'csrfField'      => \App\Core\Csrf::field(),
+            'flash'          => StudentHourService::flashGet(),
+            'backUrl'        => $this->url(),
+        ]));
+    }
+
+    /** 回收站列表（旧 student_trash.php） */
+    public function trash(Request $req): never
+    {
+        $tid = TenantResolver::id();
+        $search = trim((string)$req->query('search', ''));
+        $page = max(1, (int)$req->query('page', 1));
+        $perPage = 15;
+        $offset = ($page - 1) * $perPage;
+
+        $where = 'role = 1 AND status = -1 AND tenant_id = ?';
+        $params = [$tid];
+        if ($search !== '') {
+            $where .= ' AND (real_name LIKE ? OR phone LIKE ? OR username LIKE ?)';
+            $like = '%' . $search . '%';
+            array_push($params, $like, $like, $like);
+        }
+        $total = (int)Db::scalar("SELECT COUNT(*) FROM users WHERE {$where}", $params);
+        $rows = Db::select(
+            "SELECT id, username, real_name, phone, total_lessons, deleted_at, created_at FROM users WHERE {$where}
+             ORDER BY updated_at DESC LIMIT {$offset}, {$perPage}",
+            $params
+        );
+        foreach ($rows as &$row) {
+            $row['stats'] = StudentHourService::hourStats((int)$row['id']);
+        }
+        unset($row);
+
+        Response::html(view('student::trash', [
+            'rows'   => $rows,
+            'total'  => $total,
+            'page'   => $page,
+            'pages'  => max(1, (int)ceil($total / $perPage)),
+            'search' => $search,
+            'flash'  => StudentHourService::flashGet(),
+        ]));
+    }
+
+    /** 清空回收站（旧 delete_all，POST + CSRF） */
+    public function trashEmpty(): never
+    {
+        $count = StudentHourService::emptyTrash();
+        StudentHourService::flashSet('success', '已清空回收站并清理关联数据（共 ' . $count . ' 人）');
+        Response::redirect(TenantResolver::url('student/trash'));
+    }
+
+    /** 恢复学员（旧 student_restore.php；旧版 GET 写，改 POST） */
+    public function restore(Request $req, string $id): never
+    {
+        $tid = TenantResolver::id();
+        $studentId = (int)$id;
+        $student = Db::first(
+            'SELECT id FROM users WHERE id = ? AND role = 1 AND status = -1 AND tenant_id = ?',
+            [$studentId, $tid]
+        );
+        if ($student === null) {
+            StudentHourService::flashSet('error', '学生不存在或不在回收站');
+        } elseif (!StudentHourService::canRestoreStudent()) {
+            StudentHourService::flashSet('error', StudentHourService::studentLimitMessage());
+        } else {
+            Db::execute('UPDATE users SET status = 1 WHERE id = ?', [$studentId]);
+            StudentHourService::flashSet('success', '学生已恢复');
+        }
+        Response::redirect(TenantResolver::url('student/trash'));
+    }
+
+    /** 彻底删除学员（旧 student_destroy.php；旧版 GET 写，改 POST；删表范围与旧版一致） */
+    public function destroy(Request $req, string $id): never
+    {
+        $studentId = (int)$id;
+        if (!StudentHourService::destroyStudent($studentId)) {
+            StudentHourService::flashSet('error', '学生不存在或已被删除');
+        } else {
+            StudentHourService::flashSet('success', '学生已彻底删除');
+        }
+        Response::redirect(TenantResolver::url('student/trash'));
     }
 
     private function find(string $id): ?array

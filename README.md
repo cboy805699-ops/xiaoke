@@ -60,6 +60,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/CHANGES-P10f.md](docs/CHANGES-P10f.md) | P10f 变更说明：H5 登录/bridge 落点切新站 + 小程序 web-view 与原生子页切流（白名单放宽、三上传端点切 v2.php）+ 旧站 mp 入口链下线清单 |
 | [docs/PLAN-P11.md](docs/PLAN-P11.md) | P11 批次规划：遗留域六批划分（支付域先行 + 教务后台五批）、决策点 D1–D4、风险与回退 |
 | [docs/CHANGES-P11a.md](docs/CHANGES-P11a.md) | P11a 变更说明：支付域收口（订阅支付服务 / checkout / 微信+支付宝异步回调 / 平台剩余 5 页 / 到期提醒 cron）、验签幂等回归、双端并存切流边界 |
+| [docs/DIFF-P11b.md](docs/DIFF-P11b.md) / [docs/CHANGES-P11b.md](docs/CHANGES-P11b.md) | P11b 开工前精确 diff 与变更说明：学员管理扩展 B 域 14 action 迁移对照、StudentHourService 服务层收敛、remark 协议、D1–D8 决策 |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
 | [sql/schema-excluded.md](sql/schema-excluded.md) | 剔除的 30 张冗余表及原因 |
@@ -77,7 +78,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - ✅ 预约试听 + 积分商城插件（公开提交页 + 记录跟进；兑换事务防超卖、核销/退回全链路）
 - ✅ 小程序统一接口两批：机构信息/搜索、web-view 票据换会话、录音/订阅票据、录音上传/字帖上传与下载票据（响应与旧版逐字段兼容）
 - ✅ referral 佣金插件（23 条路由：推荐/佣金/提现、教务审核与规则设置、推广人端与管理端；结算引擎四分支+幂等，提现状态机与凭证 MIME 校验与旧版一致）
-- ✅ 服务层自动化测试（零依赖 MiniT 框架）：`tests/referral_test.php` 覆盖结算引擎四分支/幂等/租户隔离、提现全状态机、纯函数；`tests/payment_test.php` 覆盖支付落账/订阅续期/回调验签与幂等（需先 `export OPENSSL_CONF`，见脚本头注释）；`tests/p11a_admin_test.php` 覆盖平台后台页面与守卫（数据自建自清，rt_/pt_ 前缀隔离）
+- ✅ 服务层自动化测试（零依赖 MiniT 框架）：`tests/referral_test.php` 覆盖结算引擎四分支/幂等/租户隔离、提现全状态机、纯函数；`tests/payment_test.php` 覆盖支付落账/订阅续期/回调验签与幂等（需先 `export OPENSSL_CONF`，见脚本头注释）；`tests/p11a_admin_test.php` 覆盖平台后台页面与守卫（数据自建自清，rt_/pt_ 前缀隔离）；`tests/p11b_student_test.php` 覆盖学员课时域闭环（赠课取消/撤销充值/退费算法/轮转分配/回收站）+ 14 页 HTTP 冒烟（需 8910 服务器）
 - ✅ SaaS 平台侧迁移（platform 插件 25 条路由）：官网 6 页 + 机构注册七表事务流（试用 14 天/教务组/总校/权限复制）+ 超管后台（登录/仪表盘/租户/订单/套餐/功能/用户组/公告）；新增框架级 Csrf 组件；checkout/支付确认留旧站随支付域迁移
 - ✅ 登录界面重写（auth 插件 3 条路由）：机构用户账号密码登录（MD5 兼容自动升级、campus_id 会话初始化）+ 推广员回落登录 + 登出；守卫未登录跳新登录页；按既定决策**无任何微信登录**（详见 [docs/CHANGES-P9.md](docs/CHANGES-P9.md)）
 - ✅ 学生门户第一批（portal 插件 3 条路由，P10a）：mp web-view 基座（MpWebView 环境判定/cookie 标记）+ 门户首页（banner 轮播/通知跑马灯+双弹窗/四宫格门控/精选课程/校园动态）+ 登出三分支（ajax JSON / mp 桥接回原生 / 302 登录页）；迁移期链接映射：已迁移 action 走新路由、未迁移自动落旧站 URL（详见 [docs/CHANGES-P10a.md](docs/CHANGES-P10a.md)）

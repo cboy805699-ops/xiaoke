@@ -52,6 +52,7 @@ th{background:#fafafa;color:#555}
           <td><?= e(implode('、', array_slice($teachers[$row['id']] ?? [], 0, 2)) ?: '—') ?></td>
           <td><?= (int)$row['status'] === 1 ? '正常' : '禁用' ?></td>
           <td>
+            <a href="<?= e(TenantResolver::url('student/detail/' . $row['id'])) ?>">详情</a>
             <a href="<?= e(TenantResolver::url('student/edit/' . $row['id'])) ?>">编辑</a>
             <a href="<?= e(TenantResolver::url('student/delete/' . $row['id'])) ?>" onclick="return confirm('确定删除该学员？')">删除</a>
           </td>

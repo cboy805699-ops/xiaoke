@@ -3,6 +3,14 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## P11b — 学员管理扩展（详档 `CHANGES-P11b.md`）
+
+- B 域 14 action 迁移：详情/微信绑定审核/微信访客/回收站三件套/选课开课/双排课页/学程时效/到期提醒/赠课/退费/分配老师（`select_course_time` 学生端 P10b 已覆盖，移出）
+- 新增 `StudentHourService` 收敛课时域写操作：赠课/取消赠课/撤销充值/退费（remark 协议逐字保留，供 P11c/P11d 复用）；退费算法与旧版逐式一致（教材费 remark 正则、赠课清零不退钱）
+- 功能码落位：gift_hours/refund 挂 `student.finance`，其余 `student.manage`；restore/destroy 旧 GET 写改 POST + CSRF；分配老师加事务（round-robin 顺序不变）
+- 微信绑定/访客走只读引用旧 `MiniProgramService`；转正入口显式补挂（P10c 服务未含该参数）
+- 回归 `tests/p11b_student_test.php` 15 用例（服务层 9 + HTTP 6）；四套测试 55 用例全过；路由 224 条
+
 ## P1.5 — 迁移独立项目 + 干净库 + 团队文档（`b2d7016` / `20b3bae`）
 
 - 框架内核、插件样板、重构文档迁至 `D:/xiaoke1`，独立 git 仓库
@@ -156,7 +164,7 @@
 
 ## 当前状态
 
-- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 186 条（实测 199）
-- 测试：`php tests/referral_test.php`（18 用例）、`php tests/payment_test.php`（14 用例，需先 export OPENSSL_CONF）、`php tests/p11a_admin_test.php`（8 用例）
+- 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 186 条（实测 224）
+- 测试：`php tests/referral_test.php`（18 用例）、`php tests/payment_test.php`（14 用例，需先 export OPENSSL_CONF）、`php tests/p11a_admin_test.php`（8 用例）、`php tests/p11b_student_test.php`（15 用例，需 8910 服务器）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
-- 待办：P11b 学员管理扩展 → P11c 课程课时 → P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾（详见 `docs/PLAN-P11.md`）；支付回调地址切换待 P11a 验收后单独执行（D1）；小程序发版时执行真机检查单 7 项
+- 待办：P11c 课程课时 → P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾（详见 `docs/PLAN-P11.md`）；支付回调地址切换待 P11a 验收后单独执行（D1）；小程序发版时执行真机检查单 7 项；`_r` URL 租户上下文恢复是否框架级修复待评估（见 CHANGES-P11b §五）
