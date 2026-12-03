@@ -8,8 +8,10 @@ use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\checkin\CheckinService;
+use Plugin\course\CourseRecordService as CourseFlash;
 
-/** 打卡任务与记录：教务管理 + 学生打卡。 */
+/** 打卡任务与记录：教务管理 + 学生打卡 + P11d 对账侧。 */
 final class CheckinController
 {
     private function url(string $path = '', array $params = []): string
@@ -294,5 +296,121 @@ final class CheckinController
             Db::update('checkin_tasks', $data, 'id = ? AND tenant_id = ?', [(int)$task['id'], $tenantId]);
         }
         Response::redirect($this->url());
+    }
+
+    // ==================== P11d 补缺 ====================
+
+    /** D1：教师查看指定学生的打卡记录 + 缺卡矩阵 + 点评副作用链 */
+    public function studentRecords(Request $req, string $id): never
+    {
+        $taskId = (int)$req->query('task_id', 0);
+        $studentId = (int)($id ?: $req->query('student_id', 0));
+        $task = CheckinService::findTask($taskId);
+        $student = Db::first('SELECT id, real_name FROM users WHERE id = ? AND tenant_id = ?', [$studentId, TenantResolver::id()]);
+        if ($task === null || $student === null) {
+            Response::notFound('任务或学生不存在');
+        }
+        // 教师越权校验（管理员 role 3 放行）
+        if (!Auth::hasRole(3) && !CheckinService::teacherCanView($studentId, (int)Auth::user()['id'])) {
+            Response::html('无权访问', 403);
+        }
+        $errors = [];
+        if ($req->method === 'POST') {
+            $recordId = (int)$req->input('record_id', 0);
+            if (CheckinService::review(
+                $recordId,
+                (int)$req->input('rating', 1),
+                (int)$req->input('score', 0),
+                (string)$req->input('comment', ''),
+                (int)Auth::user()['id']
+            )) {
+                CourseFlash::set('success', '点评已保存');
+            } else {
+                $errors[] = '打卡记录不存在';
+            }
+        }
+        $data = CheckinService::studentRecords($taskId, $studentId);
+        $dates = CheckinService::allDates($task, $data['rows']);
+        $have = [];
+        foreach ($data['rows'] as $r) {
+            $have[(string)$r['checkin_date']] = $r;
+        }
+        Response::html(view('checkin::student_records', [
+            'task' => $task, 'student' => $student, 'rows' => $data['rows'],
+            'total_score' => $data['total_score'], 'dates' => $dates, 'have' => $have,
+            'errors' => $errors,
+        ]));
+    }
+
+    /** 任务学生视图（进行中/历史分组 + 我的打卡数） */
+    public function taskStudent(Request $req): never
+    {
+        $data = CheckinService::studentTasks((int)Auth::user()['id']);
+        Response::html(view('checkin::task_student', $data));
+    }
+
+    /** D1：对账页（十字段聚合 + 名单合并 + 基准日 + 催打卡） */
+    public function detail(Request $req, string $id): never
+    {
+        $task = CheckinService::findTask((int)$id);
+        if ($task === null) {
+            Response::notFound('任务不存在');
+        }
+        $teacherId = Auth::hasRole(3) ? 0 : (int)Auth::user()['id'];
+        $statDate = CheckinService::statDate($task);
+        $rows = CheckinService::reconciliation((int)$id, $teacherId, $statDate ?? date('Y-m-d'));
+        $roster = CheckinService::mergeRoster($task, $rows);
+        Response::html(view('checkin::detail', [
+            'task' => $task, 'rows' => $roster, 'statDate' => $statDate,
+            'filter' => (string)$req->query('filter', 'all'),
+        ]));
+    }
+
+    public function notifyUnchecked(Request $req, string $id): never
+    {
+        $sent = CheckinService::notifyUnchecked((int)$id, (int)Auth::user()['id']);
+        CourseFlash::set('success', "已发送 {$sent} 条打卡提醒");
+        Response::redirect($this->url('detail/' . $id));
+    }
+
+    /** D4：学生编辑打卡（多图 + 内容） */
+    public function recordEditForm(Request $req, string $id): never
+    {
+        $record = Db::first(
+            'SELECT r.*, t.title AS task_title FROM checkin_records r
+             LEFT JOIN checkin_tasks t ON t.id = r.task_id
+             WHERE r.id = ? AND r.student_id = ? AND r.tenant_id = ?',
+            [(int)$id, Auth::user()['id'], TenantResolver::id()]
+        );
+        if ($record === null) {
+            Response::notFound('打卡记录不存在');
+        }
+        Response::html(view('checkin::record_edit', ['record' => $record, 'errors' => []]));
+    }
+
+    public function recordEdit(Request $req, string $id): never
+    {
+        $images = [
+            (string)$req->input('image_path', ''),
+            (string)$req->input('image_path2', ''),
+            (string)$req->input('image_path3', ''),
+        ];
+        $result = CheckinService::editRecord(
+            (int)$id, (int)Auth::user()['id'],
+            (string)$req->input('content', ''), $images
+        );
+        if ($result !== []) {
+            $record = CheckinService::findRecord((int)$id) ?? [];
+            Response::html(view('checkin::record_edit', ['record' => $record, 'errors' => $result['errors']]));
+        }
+        CourseFlash::set('success', '打卡已更新');
+        Response::redirect($this->url('mine'));
+    }
+
+    public function recordDelete(Request $req, string $id): never
+    {
+        CheckinService::deleteRecord((int)$id, (int)Auth::user()['id']);
+        CourseFlash::set('success', '打卡已删除');
+        Response::redirect($this->url('mine'));
     }
 }

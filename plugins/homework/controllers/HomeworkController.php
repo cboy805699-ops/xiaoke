@@ -8,6 +8,7 @@ use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\homework\HomeworkService;
 
 /** 作业提交与点评：教务端列表/点评/删除，学生端每日提交。 */
 final class HomeworkController
@@ -23,14 +24,16 @@ final class HomeworkController
         $where = 'hs.tenant_id = ?';
         $params = [$tenantId];
         $courseId = (int)$req->query('course_id', 0);
-        $status = $req->query('status', '');
+        $status = (string)$req->query('status', '');
         if ($courseId > 0) {
             $where .= ' AND hs.course_id = ?';
             $params[] = $courseId;
         }
-        if ($status === '0' || $status === '1') {
+        // P11d：兼容旧 homework_manage 的 pending/reviewed 状态别名
+        $normalized = HomeworkService::normalizeStatus($status);
+        if ($normalized !== null) {
             $where .= ' AND hs.status = ?';
-            $params[] = (int)$status;
+            $params[] = $normalized;
         }
         if (Auth::hasRole(2)) {
             $where .= ' AND c.teacher_id = ?';
@@ -47,11 +50,13 @@ final class HomeworkController
              WHERE {$where} ORDER BY hs.submitted_at DESC LIMIT 200",
             $params
         );
+        $stats = HomeworkService::stats($courseId, Auth::hasRole(2) ? (int)Auth::user()['id'] : 0);
         Response::html(view('homework::manage', [
             'rows' => $rows,
             'courses' => Db::select('SELECT id, name FROM courses WHERE tenant_id = ? ORDER BY name', [$tenantId]),
             'courseId' => $courseId,
-            'status' => (string)$status,
+            'status' => $status,
+            'stats' => $stats,
         ]));
     }
 

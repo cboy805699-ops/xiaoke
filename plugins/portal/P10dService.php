@@ -125,6 +125,7 @@ final class P10dService
             ['key' => 'message_list', 'name' => '消息中心', 'icon' => 'fa-solid fa-envelope', 'action' => 'message_list'],
             ['key' => 'course_record', 'name' => '消课记录', 'icon' => 'fa-solid fa-chart-bar', 'action' => 'course_record'],
             ['key' => 'checkin_task_list', 'name' => '打卡任务', 'icon' => 'fa-solid fa-calendar-check', 'action' => 'checkin_task_list'],
+            ['key' => 'mc_list', 'name' => '打卡辅助', 'icon' => 'fa-solid fa-clipboard-check', 'action' => 'mc_list'],
             ['key' => 'homework_manage', 'name' => '作业管理', 'icon' => 'fa-solid fa-tasks', 'action' => 'homework_manage'],
             ['key' => 'copybook_list', 'name' => '字帖生成', 'icon' => 'fa-solid fa-pen-fancy', 'action' => 'copybook_list', 'admin_only' => true],
             ['key' => 'points_list', 'name' => '积分管理', 'icon' => 'fa-solid fa-star', 'action' => 'points_list', 'admin_only' => true],

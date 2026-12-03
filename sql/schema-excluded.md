@@ -38,3 +38,12 @@
 判定标准：`install_saas.php` 的必需租户表清单 + 平台/SaaS/小程序表；
 其余在 PHP 业务代码中零引用的表一律不进新库。如后续确认某表需要恢复，
 从旧 dump 提取其 CREATE TABLE 语句单独补建即可。
+
+## P11d 恢复记录（人工核销）
+
+`mc_tasks` / `mc_members` / `mc_records` 三表旧库存在但初版未列入保留表（旧站由
+`modules/manual_checkin.php::mcEnsureTables()` 运行时建表，代码引用存在但静态清单遗漏）。
+P11d 迁移人工核销域时确认需要，已在 `schema-clean.sql` 以 `CREATE TABLE IF NOT EXISTS`
+补入（含 `uk_task_student`/`uk_member_date` 唯一键与 `notify_student` 列），
+并由 `plugins/mc/McService::ensureTables()` 提供运行时兜底（兼容未跑迁移的存量租户）。
+`checkin_tasks` 同步补 `allow_makeup` / `ended_at` 两列。

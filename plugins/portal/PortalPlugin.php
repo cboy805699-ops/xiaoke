@@ -98,6 +98,17 @@ class PortalPlugin implements PluginInterface
         'campus_list'         => 'system/campus',
         'campus_edit'         => 'system/campus/edit',
         'campus_switch'       => 'system/campus/switch',
+        // ---- P11d 签到核销与作业教务（D+E 域） ----
+        'checkin_student_records' => 'checkin/student-records/{student_id}',
+        'checkin_task_list'   => 'checkin',
+        'checkin_task_add'    => 'checkin/create',
+        'checkin_task_detail' => 'checkin/detail/{id}',
+        'checkin_record'      => 'checkin/task-student',
+        'homework_manage'     => 'homework',
+        'homework_grade'      => 'homework', // D5：旧页自述废弃纯跳转，只登记入口
+        'mc_list'             => 'mc',
+        'mc_edit'             => 'mc/edit',
+        'mc_view'             => 'mc/view/{id}',
     ];
 
     /** 学生相关 action → 功能码（任一即可）；与旧 saas/routes.php 学生子集一致 */

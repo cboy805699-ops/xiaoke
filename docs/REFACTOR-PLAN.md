@@ -192,7 +192,7 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 | P8 | SaaS 官网/套餐/订单/平台后台迁移（platform 插件 25 条路由 + Csrf 组件）；checkout/支付留旧站随支付域迁移 | ✅ 完成 |
 | P9 | 登录界面重写（auth 插件，执行去微信登录决策：仅账号密码 + 推广员回落 + 守卫切换） | ✅ 完成 |
 | P10 | 学生门户 H5 全量迁移（六批）：P10a mp 基座+门户首页+登出桥 ✅ → P10b 我的课程域 ✅ → P10c 消息域 ✅ → P10d 个人中心/视频/公开页 ✅ → P10e 作业对话/字帖预览 ✅ → P10f H5 落点切换+小程序切流+旧站 mp 入口下线清单 ✅ | ✅ 完成（总览见 `CHANGES-P10.md`，分批详档 `CHANGES-P10a.md` ~ `CHANGES-P10f.md`；小程序发版后学生流量全量走新框架，真机检查单见 `CHANGES-P10f.md` 第六章） |
-| P11 | 遗留域六批收口（划分见 `PLAN-P11.md`）：P11a 支付域（服务层/checkout/双回调/平台剩余 5 页/到期提醒 cron）✅ → P11b 学员管理扩展（B 域 14 action + StudentHourService）✅ → P11c 课程课时（C 域 7 action + CourseRecordService + 双路由）✅ → P11d 签到核销+作业教务 ⬜ → P11e 内容运营（F 域 8 action，diff ✅）⬜ → P11f 系统设置+收尾（G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理）✅ | 🔄 进行中（总览 `CHANGES-P11.md`；详档 `CHANGES-P11a/b/c/f.md`；P11d/P11e 未开工；支付回调地址切换待验收后单独执行，见 D1） |
+| P11 | 遗留域六批收口（划分见 `PLAN-P11.md`）：P11a 支付域（服务层/checkout/双回调/平台剩余 5 页/到期提醒 cron）✅ → P11b 学员管理扩展（B 域 14 action + StudentHourService）✅ → P11c 课程课时（C 域 7 action + CourseRecordService + 双路由）✅ → P11d 签到核销+作业教务（D+E 域 9 action + CheckinService/McService/HomeworkService + mc 插件 + schema 增量）✅ → P11e 内容运营（F 域 8 action，diff ✅）⬜ → P11f 系统设置+收尾（G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理）✅ | 🔄 进行中（总览 `CHANGES-P11.md`；详档 `CHANGES-P11a/b/c/d/f.md`；P11e 未开工；支付回调地址切换待验收后单独执行，见 D1） |
 
 切流方式：新旧入口并行，一个模块迁移完成并验收后再把该模块流量切到新入口，不做一次性大爆炸切换。
 

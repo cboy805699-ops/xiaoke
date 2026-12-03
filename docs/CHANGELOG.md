@@ -3,6 +3,15 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## P11d — 签到核销与作业教务（详档 `CHANGES-P11d.md`）
+
+- 实迁 9 action：checkin 学生记录/任务学生视图/打卡三分支/对账页 + mc 四页（人工核销）+ homework 管理补缺；`homework_grade` 自述废弃纯跳转，只登记入口不迁（D5）
+- 新建 `CheckinService`（点评副作用链/对账十字段/催打卡）、`McService`（三表 CRUD/积分同步/ajax 四契约）、`HomeworkService`（状态别名/统计卡/级联删除）；新增 `mc` 插件 8 路由
+- 首次 schema 增量：`checkin_tasks` 补 `allow_makeup`/`ended_at`，新增 `mc_tasks/mc_members/mc_records` 三表 + 启动兜底（D2）
+- 决策：D1 纳入对账页、D4 补多图补卡、D6 前端逐字移植；D3 保持 checkin status=0（mc 独立用 2）、D7 mc 仅角色守卫无功能码
+- ACTION_MAP 补登 10 项，dock 加「打卡辅助」；checkin POST 全补 CSRF
+- 回归 `tests/p11d_checkin_test.php` 14 用例；全量 119 用例全过；路由 279 条（+16）
+
 ## P11f — 系统设置与收尾（详档 `CHANGES-P11f.md` / 总览 `CHANGES-P11.md`）
 
 - G 域 14 action 迁移：系统设置（logo/登录链接/二维码）、菜单六操作、教师 CRUD、收支统计、订阅消息 + 批量补发、校区三页 + 统一上传端点（kindeditor/file/ticket，F2「两批都补」后半）；`upload_settings`（tenant）告知页不迁

@@ -1,0 +1,11 @@
+{
+    "name": "mc",
+    "title": "打卡辅助",
+    "version": "1.0.0",
+    "description": "人工核销（manual checkin）：教师手动维护学生打卡记分表格与积分同步。D7：无功能码，仅角色守卫。",
+    "requires": [],
+    "feature": "",
+    "menu": [
+        {"path": "", "title": "打卡辅助", "group": "教务", "icon": "核"}
+    ]
+}

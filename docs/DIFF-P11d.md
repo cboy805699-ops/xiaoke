@@ -89,17 +89,17 @@
 5. **CSRF 补齐**：checkin 全部 POST 路由（当前 `CheckinPlugin.php:26,28,33,37` 均无 CSRF）与 homework `index/review/delete/submit` 的 POST 挂 `Csrf::middleware()`；mc ajax 前端 `X-CSRF-Token` 契约保留（旧站全局 csrfProtect 等价）。
 6. **状态口径**：`checkin_tasks.status` 结束值旧 `end_task` 写 `2`、新 `endTask` 写 `0`；本批按 C7 先例保持**新框架既有口径 `0`，不擅自改**（在 CHANGES 逐条标注差异）；`homework_manage` 的 `pending/reviewed` 由新控制器做别名兼容映射。
 
-## 四、决策点（待用户拍板）
+## 四、决策点（用户已拍板：D1/D2/D4/D6 按建议，D3/D5/D7 保守处理）
 
-| # | 决策 | 建议 |
+| # | 决策 | 建议（✅ = 已按此落地） |
 |---|---|---|
-| D1 | `checkin_task_detail` 对账页不在 PLAN 列举的 9 个 action 内，但其聚合与 `notify_unchecked` 是 P11d「补齐对账侧」的核心，是否纳入本批 | 建议**纳入**（#4），否则 P11d 目标落空；旧文件 545 行，口径已逐字盘点 |
-| D2 | mc 三表新增 DDL（历史批均无 schema 变更） | 建议**本批加**：照搬旧 `mcEnsureTables()`，并保留启动 `SHOW TABLES` 兜底（兼容未跑迁移的存量租户）；不用运行时 CREATE（避免 P11c `ensureMaxStudentsColumn` 那样的重复 DDL） |
-| D3 | `checkin_tasks.status` 结束值不一致（新 0 / 旧 mc 2 / 旧 checkin_task_detail 0） | 建议**保持新框架现状 0**（C7 等价语义优先，不引入数据迁移）；在 CHANGES 标注 mc 独立用 2 |
-| D4 | 多图与补卡：新 `CheckinController::checkin` 仅单图、无 `is_makeup`；旧站 add/edit/delete 三分支 | 建议**本批补齐** edit/delete 与多图/补卡，复用 P11c 已引入的 `uploadFile/validateDirectUploadUrl`；不重写上传服务 |
-| D5 | `homework_grade` 勘误处理 | 建议**不迁页面**，只在 ACTION_MAP 登记 `homework_grade → homework`，与 P11e `home_design`、P11f `upload_settings` 同类处理 |
-| D6 | mc 前端资源（`mc_view.php` 内联 JS ~170 行；无独立 `mc.js`） | 建议**服务端全迁 + 前端按旧内联 JS 逐字移植到新视图**，不重写记分表格算法（F3 先例） |
-| D7 | mc 无功能码（旧站 FeatureGate 不校验） | 建议**只挂 `Auth::requireRole(2,3)`**，与旧站权限等价（G3 先例）；不新增 `mc.*` 功能码 |
+| D1 | `checkin_task_detail` 对账页不在 PLAN 列举的 9 个 action 内，但其聚合与 `notify_unchecked` 是 P11d「补齐对账侧」的核心，是否纳入本批 | ✅ **纳入**（#4），否则 P11d 目标落空；旧文件 545 行，口径已逐字盘点 |
+| D2 | mc 三表新增 DDL（历史批均无 schema 变更） | ✅ **本批加**：照搬旧 `mcEnsureTables()`，并保留启动 `SHOW TABLES` 兜底（兼容未跑迁移的存量租户）；不用运行时 CREATE（避免 P11c `ensureMaxStudentsColumn` 那样的重复 DDL） |
+| D3 | `checkin_tasks.status` 结束值不一致（新 0 / 旧 mc 2 / 旧 checkin_task_detail 0） | ✅ **保持新框架现状 0**（C7 等价语义优先，不引入数据迁移）；在 CHANGES 标注 mc 独立用 2 |
+| D4 | 多图与补卡：新 `CheckinController::checkin` 仅单图、无 `is_makeup`；旧站 add/edit/delete 三分支 | ✅ **本批补齐** edit/delete 与多图/补卡，复用 P11c 已引入的 `uploadFile/validateDirectUploadUrl`；不重写上传服务 |
+| D5 | `homework_grade` 勘误处理 | ✅ **不迁页面**，只在 ACTION_MAP 登记 `homework_grade → homework`，与 P11e `home_design`、P11f `upload_settings` 同类处理 |
+| D6 | mc 前端资源（`mc_view.php` 内联 JS ~170 行；无独立 `mc.js`） | ✅ **服务端全迁 + 前端按旧内联 JS 逐字移植到新视图**，不重写记分表格算法（F3 先例） |
+| D7 | mc 无功能码（旧站 FeatureGate 不校验） | ✅ **只挂 `Auth::requireRole(2,3)`**，与旧站权限等价（G3 先例）；不新增 `mc.*` 功能码 |
 
 ## 五、测试计划（`tests/p11d_checkin_test.php`，拟）
 

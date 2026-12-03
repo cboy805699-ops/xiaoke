@@ -78,7 +78,9 @@ CREATE TABLE `checkin_tasks` (
   `participant_students` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '参与学生ID列表',
   `tenant_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '租户ID',
   `campus_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '校区ID',
-  `rest_dates` text COLLATE utf8mb4_unicode_ci COMMENT '休息日日期JSON数组'
+  `rest_dates` text COLLATE utf8mb4_unicode_ci COMMENT '休息日日期JSON数组',
+  `allow_makeup` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否允许补卡（1允许 0不允许）',
+  `ended_at` datetime DEFAULT NULL COMMENT '任务结束时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='打卡任务表';
 
 CREATE TABLE `class_notices` (
@@ -909,6 +911,57 @@ ALTER TABLE `checkin_tasks`
 
 ALTER TABLE `checkin_tasks`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
+
+-- P11d：人工核销（manual checkin）三表；旧站由 modules/manual_checkin.php 运行时建表，迁移到静态 schema
+CREATE TABLE `mc_tasks` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id` int UNSIGNED NOT NULL DEFAULT '0',
+  `campus_id` int UNSIGNED NOT NULL DEFAULT '0',
+  `name` varchar(100) NOT NULL DEFAULT '',
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `rest_dates` text DEFAULT NULL,
+  `day_score` decimal(5,1) NOT NULL DEFAULT '1.0',
+  `remark` varchar(500) NOT NULL DEFAULT '',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1进行中 2已结束',
+  `created_by` int UNSIGNED NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `ended_at` datetime DEFAULT NULL,
+  `notify_student` tinyint NOT NULL DEFAULT '1' COMMENT '记分后是否发消息提醒学生 1开 0关',
+  PRIMARY KEY (`id`),
+  KEY `idx_tenant` (`tenant_id`),
+  KEY `idx_status` (`tenant_id`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='人工核销任务表';
+
+CREATE TABLE `mc_members` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id` int UNSIGNED NOT NULL DEFAULT '0',
+  `task_id` int UNSIGNED NOT NULL,
+  `student_id` int UNSIGNED NOT NULL DEFAULT '0',
+  `name` varchar(50) NOT NULL DEFAULT '',
+  `sort` tinyint NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_student` (`task_id`,`student_id`),
+  KEY `idx_tenant` (`tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='人工核销成员表';
+
+CREATE TABLE `mc_records` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id` int UNSIGNED NOT NULL DEFAULT '0',
+  `task_id` int UNSIGNED NOT NULL,
+  `member_id` int UNSIGNED NOT NULL,
+  `record_date` date NOT NULL,
+  `score` decimal(5,1) NOT NULL DEFAULT '1.0',
+  `is_makeup` tinyint NOT NULL DEFAULT '0' COMMENT '1=补卡（事后补记过去日期）',
+  `remark` varchar(255) NOT NULL DEFAULT '',
+  `created_by` int UNSIGNED NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_member_date` (`member_id`,`record_date`),
+  KEY `idx_task` (`task_id`),
+  KEY `idx_tenant` (`tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='人工核销记录表';
 
 ALTER TABLE `class_notices`
   ADD PRIMARY KEY (`id`),
