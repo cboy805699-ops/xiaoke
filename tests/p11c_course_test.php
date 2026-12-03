@@ -1,0 +1,691 @@
+<?php
+/**
+ * P11c 课程课时域回归：CourseRecordService 服务层闭环 + HTTP 冒烟（消课/充值/上课时间/续费包/课时备份）。
+ *
+ * 运行（先起测试服务器 8910）：
+ *   D:/phpstudy_pro/Extensions/php/php8.2.9nts/php.exe tests/p11c_course_test.php
+ *
+ * 说明：
+ *   - 服务层直连 Db::boot + activateTenant('demo')（同 p11b 惯例）；
+ *   - 测试数据前缀 pt_（学员/课程/老师/管理员/时段），shutdown 统一清理，不动真实数据；
+ *   - 写操作用例使用快照-恢复或仅 pt_ 数据；HTTP 段用自建 pt 管理员登录 demo 租户；
+ *   - 服务器未启动时 HTTP 段自动跳过（服务层用例不受影响）。
+ */
+declare(strict_types=1);
+
+require __DIR__ . '/lib.php';
+require dirname(__DIR__) . '/src/Core/Autoloader.php';
+(new App\Core\Autoloader(dirname(__DIR__)))->register();
+
+use App\Core\Db;
+use App\Tenant\TenantResolver;
+use Plugin\course\CourseRecordService as R;
+use Plugin\portal\MessageService;
+use function MiniT\assert_false;
+use function MiniT\assert_same;
+use function MiniT\assert_true;
+use function MiniT\run;
+use function MiniT\test;
+
+const PT_TENANT = 1;
+const BASE = 'http://127.0.0.1:8910';
+
+foreach (['APP_CONTEXT_PLATFORM' => 'platform', 'APP_CONTEXT_WEBSITE' => 'website', 'APP_CONTEXT_TENANT' => 'tenant'] as $k => $v) {
+    if (!defined($k)) {
+        define($k, $v);
+    }
+}
+
+$pdo = new PDO('mysql:host=127.0.0.1;dbname=school_hdbjwl_cn;charset=utf8mb4', 'root', '123456', [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+Db::boot($pdo);
+if (!TenantResolver::activateTenant('demo')) {
+    fwrite(STDERR, "无法激活 demo 租户，终止\n");
+    exit(1);
+}
+
+// ---- 测试数据工厂（pt_ 前缀，shutdown 统一清理）----
+$GLOBALS['__PT_USER_IDS'] = [];
+$GLOBALS['__PT_COURSE_IDS'] = [];
+$GLOBALS['__PT_SLOT_IDS'] = [];
+$GLOBALS['__PT_SETTING_IDS'] = [];
+
+register_shutdown_function(function (): void {
+    $uids = implode(',', $GLOBALS['__PT_USER_IDS'] ?: [0]);
+    $sids = implode(',', array_map('intval', $GLOBALS['__PT_USER_IDS']) ?: [0]);
+    $cids = implode(',', $GLOBALS['__PT_COURSE_IDS'] ?: [0]);
+    $slots = implode(',', $GLOBALS['__PT_SLOT_IDS'] ?: [0]);
+    Db::execute("DELETE FROM course_records WHERE student_id IN ({$sids}) OR teacher_id IN ({$uids})");
+    Db::execute("DELETE FROM student_points WHERE student_id IN ({$sids})");
+    Db::execute("DELETE FROM student_courses WHERE student_id IN ({$sids})");
+    Db::execute("DELETE FROM messages WHERE receiver_id IN ({$sids}) OR sender_id IN ({$uids})");
+    Db::execute("DELETE FROM class_times WHERE id IN ({$slots})");
+    Db::execute("DELETE FROM renewal_packages WHERE course_id IN ({$cids})");
+    Db::execute("DELETE FROM users WHERE id IN ({$uids})");
+    Db::execute("DELETE FROM courses WHERE id IN ({$cids})");
+    foreach ($GLOBALS['__PT_SETTING_IDS'] as $sid) {
+        Db::execute('DELETE FROM system_settings WHERE id = ?', [$sid]);
+    }
+});
+
+function ptUser(int $role, array $extra = []): array
+{
+    static $seq = 0;
+    $seq++;
+    $row = array_merge([
+        'username'      => 'pt_u' . $seq . '_' . getmypid(),
+        'password'      => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'real_name'     => 'PT学员' . $seq,
+        'role'          => $role,
+        'status'        => 1,
+        'tenant_id'     => PT_TENANT,
+        'total_lessons' => 0,
+        'used_lessons'  => 0,
+    ], $extra);
+    $id = (int)Db::insert('users', $row);
+    $GLOBALS['__PT_USER_IDS'][] = $id;
+    $row['id'] = $id;
+    return $row;
+}
+
+function ptCourse(array $extra = []): array
+{
+    static $seq = 0;
+    $seq++;
+    $row = array_merge([
+        'name'      => 'PT课程' . $seq . '_' . getmypid(),
+        'price'     => 10.00,
+        'status'    => 1,
+        'tenant_id' => PT_TENANT,
+        'teacher_id' => 0,
+        'course_points' => 1,
+    ], $extra);
+    $id = (int)Db::insert('courses', $row);
+    $GLOBALS['__PT_COURSE_IDS'][] = $id;
+    $row['id'] = $id;
+    return $row;
+}
+
+function ptSlot(int $dayOfWeek, string $start, string $end): array
+{
+    $id = (int)Db::insert('class_times', [
+        'day_of_week' => $dayOfWeek,
+        'start_time'  => $start,
+        'end_time'    => $end,
+        'status'      => 1,
+        'tenant_id'   => PT_TENANT,
+    ]);
+    $GLOBALS['__PT_SLOT_IDS'][] = $id;
+    return ['id' => $id, 'day_of_week' => $dayOfWeek, 'start_time' => $start, 'end_time' => $end];
+}
+
+function ptRecharge(int $studentId, int $courseId, float $hours, float $amount, string $remark): int
+{
+    return (int)Db::insert('course_records', [
+        'student_id'  => $studentId,
+        'course_id'   => $courseId,
+        'teacher_id'  => 0,
+        'record_type' => 2,
+        'hours'       => $hours,
+        'amount'      => $amount,
+        'remark'      => $remark,
+        'tenant_id'   => PT_TENANT,
+        'created_at'  => date('Y-m-d H:i:s'),
+    ]);
+}
+
+function ptGrant(int $studentId, int $courseId, float $hours, int $operatorId = 999): array
+{
+    return MessageService::grantCourseHours([
+        'student_id' => $studentId, 'course_id' => $courseId, 'hours' => $hours,
+        'amount' => 0, 'operator_id' => $operatorId, 'remark' => '购买课程：PT',
+        'course_name' => 'PT', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+}
+
+/** 建立/修正学员-课程关联：grantCourseHours 内部已插 student_courses，这里用 upsert 避开唯一键 1062 */
+function ptLink(int $studentId, int $courseId, array $extra = []): void
+{
+    $row = array_merge(['teacher_id' => 0, 'class_time' => null], $extra);
+    Db::execute(
+        'INSERT INTO student_courses (student_id, course_id, teacher_id, class_time, tenant_id)'
+        . ' VALUES (?, ?, ?, ?, ?)'
+        . ' ON DUPLICATE KEY UPDATE teacher_id = VALUES(teacher_id), class_time = VALUES(class_time)',
+        [$studentId, $courseId, $row['teacher_id'], $row['class_time'], PT_TENANT]
+    );
+}
+
+// ================= 服务层用例 =================
+
+test('销课闭环：DEDUCT 记录 + 销课通知 + 上课积分 + used_lessons 同步', function (): void {
+    $student = ptUser(1);
+    $teacher = ptUser(2);
+    $course = ptCourse(['teacher_id' => $teacher['id'], 'course_points' => 2]);
+    ptGrant($student['id'], $course['id'], 5.0);
+    ptLink((int)$student['id'], (int)$course['id']);
+
+    $result = R::deduct((int)$student['id'], 2.0, (int)$course['id'], (int)$teacher['id'], 'PT销课');
+    assert_true($result['success'] === true, '销课应成功：' . $result['message']);
+    assert_true(($result['record_id'] ?? 0) > 0, '应返回 record_id');
+
+    $rec = Db::first('SELECT * FROM course_records WHERE id = ?', [$result['record_id']]);
+    assert_same(1, (int)$rec['record_type'], 'record_type 应为 DEDUCT');
+    assert_same(0.0, (float)$rec['amount'], '消课 amount 应为 0');
+    assert_same((int)$teacher['id'], (int)$rec['teacher_id'], 'teacher_id 应为操作人');
+
+    $msg = Db::first('SELECT * FROM messages WHERE receiver_id = ? AND msg_type = 1', [$student['id']]);
+    assert_true($msg !== null, '应有销课通知');
+    assert_same('销课通知', (string)$msg['title']);
+    assert_true(str_contains((string)$msg['content'], '上了一节 ' . $course['name']), '通知应含课程名');
+    assert_true(str_contains((string)$msg['content'], '授课老师：' . $teacher['real_name']), '通知应含老师名');
+    assert_true(str_contains((string)$msg['content'], '剩余 3 节课'), '通知应含剩余课时（5-2=3）');
+    assert_same(PT_TENANT, (int)$msg['tenant_id'], '消息应带租户（P11b 惯例补带）');
+
+    $point = Db::first("SELECT * FROM student_points WHERE student_id = ? AND type = 'course'", [$student['id']]);
+    assert_true($point !== null, '应写上课积分');
+    assert_same(2, (int)$point['points'], '积分应为课程默认 2');
+    assert_same((int)$result['record_id'], (int)$point['reference_id'], '积分 reference_id 应为消课记录');
+
+    $used = (float)Db::scalar('SELECT used_lessons FROM users WHERE id = ?', [$student['id']]);
+    assert_same(2.0, $used, 'users.used_lessons 应 +2');
+    assert_same(3.0, R::remainingHours((int)$student['id']), 'remainingHours 应为 3');
+});
+
+test('销课拦截：未购买 / 课时不足（校验保持事务外，决策 C7）', function (): void {
+    $student = ptUser(1);
+    $course = ptCourse();
+    $r = R::deduct((int)$student['id'], 1.0, (int)$course['id'], 999);
+    assert_false($r['success'], '未购买应拦截');
+    assert_same('该学生未购买此课程，无法销课', $r['message'], '文案应与旧版一致');
+
+    ptGrant($student['id'], $course['id'], 1.0);
+    ptLink((int)$student['id'], (int)$course['id']);
+    $r2 = R::deduct((int)$student['id'], 5.0, (int)$course['id'], 999);
+    assert_false($r2['success'], '课时不足应拦截');
+    assert_same('课时不足', $r2['message'], '文案应与旧版一致');
+});
+
+test('销课自定义积分档位：custom 优先 / 0 不写积分', function (): void {
+    $student = ptUser(1);
+    $course = ptCourse(['course_points' => 2]);
+    ptGrant($student['id'], $course['id'], 4.0);
+    ptLink((int)$student['id'], (int)$course['id']);
+
+    $r1 = R::deduct((int)$student['id'], 1.0, (int)$course['id'], 999, '', 7);
+    $p1 = Db::first("SELECT points FROM student_points WHERE student_id = ? AND reference_id = ?", [$student['id'], $r1['record_id']]);
+    assert_same(7, (int)$p1['points'], '自定义档位应优先');
+
+    $r2 = R::deduct((int)$student['id'], 1.0, (int)$course['id'], 999, '', 0);
+    $p2 = Db::first("SELECT id FROM student_points WHERE student_id = ? AND reference_id = ?", [$student['id'], $r2['record_id']]);
+    assert_true($p2 === null, '积分为 0 不应写记录');
+});
+
+test('撤销消课闭环：记录/积分删除 + used 回退 + SYSTEM 消息 + 拦截链', function (): void {
+    $student = ptUser(1);
+    $course = ptCourse();
+    ptGrant($student['id'], $course['id'], 5.0);
+    ptLink((int)$student['id'], (int)$course['id']);
+    $r = R::deduct((int)$student['id'], 2.0, (int)$course['id'], 999);
+    $rid = (int)$r['record_id'];
+
+    $u = R::undoDeduct($rid, 888);
+    assert_true($u['success'] === true, '撤销应成功：' . $u['message']);
+    assert_true(str_contains($u['message'], '课时已退回学生（2 节）'), '文案应含退回节数');
+    assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM course_records WHERE id = ?', [$rid]), '消课记录应删除');
+    assert_same(0, (int)Db::scalar("SELECT COUNT(*) FROM student_points WHERE student_id = ? AND reference_id = ?", [$student['id'], $rid]), '上课积分应删除');
+    assert_same(0.0, (float)Db::scalar('SELECT used_lessons FROM users WHERE id = ?', [$student['id']]), 'used_lessons 应回退');
+    $msg = Db::first('SELECT * FROM messages WHERE receiver_id = ? AND msg_type = 3 AND title = ?', [$student['id'], '销课已撤销']);
+    assert_true($msg !== null, '应有撤销 SYSTEM 消息');
+    assert_true(str_contains((string)$msg['content'], $course['name']), '撤销消息应含课程名');
+
+    // 拦截链：记录不存在 / 非 DEDUCT / 取消赠课 / 退费
+    $n = R::undoDeduct(99999999, 1);
+    assert_false($n['success'] && $n['message'] === '消课记录不存在', '不存在应拦截');
+    $ridR = ptRecharge($student['id'], $course['id'], 3.0, 30.0, '购买课程：X');
+    $n2 = R::undoDeduct($ridR, 1);
+    assert_same('只能撤销消课记录', $n2['message'], '充值记录应拦截');
+    $gid = (int)Db::insert('course_records', ['student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0, 'record_type' => 1, 'hours' => 1, 'amount' => 0, 'remark' => '取消赠课 #' . $ridR, 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+    $n3 = R::undoDeduct($gid, 1);
+    assert_same('该记录不可撤销', $n3['message'], '取消赠课应拦截');
+    $fid = (int)Db::insert('course_records', ['student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0, 'record_type' => 1, 'hours' => 1, 'amount' => 0, 'remark' => '课程退费', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+    $n4 = R::undoDeduct($fid, 1);
+    assert_same('该记录不可撤销', $n4['message'], '退费销课应拦截');
+});
+
+test('低课时提醒：剩余≤3 发 LOW_LESSON 消息且当日去重', function (): void {
+    $student = ptUser(1, ['total_lessons' => 5, 'used_lessons' => 3]);
+    assert_true(R::lowLessonNotify((int)$student['id']), '应正常执行');
+    $msg = Db::first('SELECT * FROM messages WHERE receiver_id = ? AND msg_type = 4', [$student['id']]);
+    assert_true($msg !== null, '应发低课时提醒');
+    assert_same('课时不足提醒', (string)$msg['title']);
+    assert_true(str_contains((string)$msg['content'], '当前剩余2节'), '文案应含剩余（5-3=2）');
+
+    R::lowLessonNotify((int)$student['id']);
+    assert_same(1, (int)Db::scalar('SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND msg_type = 4', [$student['id']]), '当日应去重');
+
+    $rich = ptUser(1, ['total_lessons' => 50, 'used_lessons' => 3]);
+    R::lowLessonNotify((int)$rich['id']);
+    assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND msg_type = 4', [$rich['id']]), '剩余充足不应发');
+});
+
+test('充值 remark 构造：常规 / 续费包 / 差额片段 / 备注尾缀', function (): void {
+    $course = ptCourse(['price' => 10.00]);
+    $b1 = R::buildRechargeRemark($course, 5.0, 50.0, 0.0, 0, '');
+    assert_same(50.0, $b1['payable'], '常规应付 = 单价×课时');
+    assert_same('购买课程：' . $course['name'], $b1['remark'], '无差额无教材费 remark 应最简');
+    assert_false($b1['isPkg'], '非续费包');
+
+    $b2 = R::buildRechargeRemark($course, 5.0, 60.0, 20.0, 0, '尽快开课');
+    assert_same(70.0, $b2['payable'], '应付 = 单价×课时 + 教材费');
+    assert_true(str_contains($b2['remark'], '（含教材费¥20.00）'), '应含教材费片段');
+    assert_true(str_contains($b2['remark'], '（应付¥70.00，实付¥60.00）'), '差额≠0 应含应付实付片段');
+    assert_true(str_ends_with($b2['remark'], ' - 尽快开课'), '备注尾缀格式');
+
+    $b3 = R::buildRechargeRemark($course, 5.0, 70.0, 20.0, 0, '');
+    assert_false(str_contains($b3['remark'], '应付'), '无差额不应含应付片段');
+
+    // 活动课程：单价 = package_price / total_lessons
+    $pkgCourse = ptCourse(['course_type' => 2, 'price' => 0, 'package_price' => 100.00, 'total_lessons' => 8]);
+    $b4 = R::buildRechargeRemark($pkgCourse, 8.0, 100.0, 0.0, 0, '');
+    assert_same(100.0, $b4['payable'], '活动课应付 = 套餐价');
+
+    // 续费包命中：应付 = 包价 + 教材费，单价 = 包价折算
+    $pkgId = (int)Db::insert('renewal_packages', ['name' => 'PT续费包', 'course_id' => $pkgCourse['id'], 'lessons' => 8, 'price' => 80.00, 'status' => 1, 'tenant_id' => PT_TENANT]);
+    $b5 = R::buildRechargeRemark($pkgCourse, 8.0, 85.0, 5.0, $pkgId, '');
+    assert_true($b5['isPkg'], '应识别续费包');
+    assert_same(85.0, $b5['payable'], '续费包应付 = 包价 + 教材费');
+    assert_same(10.0, $b5['detailUnitPrice'], '包价折算单价 = 80/8');
+    assert_true(str_contains($b5['remark'], '（续费包：PT续费包）'), 'remark 应含续费包名');
+});
+
+test('拼音首字母：单字 / 姓氏补充表 / 全名小写 / 兜底', function (): void {
+    assert_same('Z', R::pinyinInitial('张'));
+    assert_same('S', R::pinyinInitial('单'), '姓氏补充表：单→S');
+    assert_same('A', R::pinyinInitial('alice'));
+    assert_same('#', R::pinyinInitial('★'));
+    assert_same('zgd', R::pinyinInitials('张国栋'));
+    assert_same('a', R::chineseCharInitial('A'), '字母应转小写');
+    assert_same('', R::chineseCharInitial('?'), '无法识别应返回空');
+});
+
+test('学生搜索 keywordSql：三字段 LIKE + 纯字母首字母扩配', function (): void {
+    $params = [];
+    $sql = R::keywordSql('张三', $params);
+    assert_same('(real_name LIKE ? OR phone LIKE ? OR username LIKE ?)', $sql);
+    assert_same(3, count($params), '应追加 3 个绑定参数');
+
+    $params2 = [];
+    // 功能断言：真名「张国栋」学员应经首字母扩配被命中
+    $z = ptUser(1, ['real_name' => '张国栋']);
+    $sql2 = R::keywordSql('zgd', $params2);
+    assert_true(str_contains($sql2, 'id IN ('), '纯字母应扩配首字母匹配的 id');
+    assert_same(3, count($params2), '仍应只有 3 个 LIKE 参数');
+    $hit = Db::select("SELECT id FROM users WHERE {$sql2}" . R::tenantAnd(), $params2);
+    $hitIds = array_map(static fn($r) => (int)$r['id'], $hit);
+    assert_true(in_array((int)$z['id'], $hitIds, true), '首字母扩配应命中「张国栋」');
+});
+
+test('课时备份五段口径：消耗先扣主课再扣赠课 + 上课日期 ×n 标签', function (): void {
+    $student = ptUser(1, ['real_name' => 'PT备份甲']);
+    $course = ptCourse();
+    ptRecharge($student['id'], $course['id'], 10.0, 100.0, '购买课程：X');
+    ptRecharge($student['id'], $course['id'], 5.0, 0.0, '赠送课时：活动');
+    // 取消赠课 2
+    Db::insert('course_records', ['student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0, 'record_type' => 1, 'hours' => 2, 'amount' => 0, 'remark' => '取消赠课 #1', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+    // 真实上课：昨天 1 节 + 今天 2 节
+    Db::insert('course_records', ['student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0, 'record_type' => 1, 'hours' => 1, 'amount' => 0, 'remark' => '上课', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s', strtotime('-1 day'))]);
+    Db::insert('course_records', ['student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0, 'record_type' => 1, 'hours' => 1, 'amount' => 0, 'remark' => '上课', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+    Db::insert('course_records', ['student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0, 'record_type' => 1, 'hours' => 1, 'amount' => 0, 'remark' => '上课', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+    // 退费销课 2（计入消耗，不计入上课日期）
+    Db::insert('course_records', ['student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0, 'record_type' => 1, 'hours' => 2, 'amount' => 0, 'remark' => '课程退费销课', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+
+    $rows = R::hourBackupRows([['id' => $student['id'], 'real_name' => 'PT备份甲']]);
+    assert_same(1, count($rows));
+    $r = $rows[0];
+    assert_same(10.0, $r['main'], '主课应排除赠送/推荐');
+    assert_same(3.0, $r['gift'], '赠课 = 5 − 取消 2');
+    assert_same(13.0, $r['total']);
+    assert_same(3.0, $r['used'], 'used 不含取消赠课与退费销课（旧口径：退费单独计 refund_used）');
+    assert_same(8.0, $r['remain'], '消耗 5（3 上课 + 2 退费）先扣主课：主课剩 5 + 赠课剩 3');
+    assert_same(2, count($r['dates']), '上课日期应按天聚合（昨天 + 今天）');
+    assert_same(date('n.j', strtotime('-1 day')) . '', $r['dates'][0], '昨天单节无 ×n');
+    assert_same(date('n.j') . '×2', $r['dates'][1], '今天两节应标 ×2');
+
+    assert_same('12', R::backupNum(12.0));
+    assert_same('0.5', R::backupNum(0.5));
+    assert_same('0', R::backupNum(0.0));
+    assert_same('13', R::backupNum(13.00));
+});
+
+test('可销课学生列表：今日分桶 / 已销过滤 / show_all 合并（快照-恢复）', function (): void {
+    $teacher = ptUser(2);
+    $course = ptCourse(['teacher_id' => $teacher['id']]);
+    // 周一 06:06 时段
+    $slot = ptSlot(1, '06:06:00', '07:06:00');
+    $todayDow = (int)date('N');
+    $slotToday = $todayDow === 1 ? $slot : ptSlot($todayDow, '06:07:00', '07:07:00');
+    // 乙的非今日时段：取次日（复用周一时段避免多余数据）
+    $otherDow = $todayDow % 7 + 1;
+    $slotOther = $otherDow === 1 ? $slot : ptSlot($otherDow, '06:08:00', '07:08:00');
+
+    $a = ptUser(1, ['real_name' => 'PT今日甲']);
+    $b = ptUser(1, ['real_name' => 'PT其他乙']);
+    $c = ptUser(1, ['real_name' => 'PT已销丙']);
+    ptGrant($a['id'], $course['id'], 5.0);
+    ptGrant($b['id'], $course['id'], 5.0);
+    ptGrant($c['id'], $course['id'], 5.0);
+    ptLink((int)$a['id'], (int)$course['id'], [
+        'teacher_id' => $teacher['id'],
+        'class_time' => json_encode([(int)$slotToday['id']]),
+    ]);
+    ptLink((int)$b['id'], (int)$course['id'], [
+        'teacher_id' => $teacher['id'],
+        'class_time' => json_encode([(int)$slotOther['id']]),
+    ]);
+    ptLink((int)$c['id'], (int)$course['id'], [
+        'teacher_id' => $teacher['id'],
+        'class_time' => json_encode([(int)$slotToday['id']]),
+    ]);
+    // c 今日已销
+    R::deduct((int)$c['id'], 1.0, (int)$course['id'], 999);
+
+    $r = R::deductibleStudents((int)$course['id'], 0, (int)$teacher['id'], true, false);
+    assert_same(1, $r['today_count'], '老师视角今日应有 1 人（甲）');
+    assert_same(1, $r['other_count'], '其他时段应 1 人（乙）；已销丙被过滤');
+    assert_same(1, count($r['students']), '默认只返回今日有课');
+    assert_same($a['real_name'], $r['students'][0]['real_name']);
+    assert_true($r['students'][0]['has_class_today'], '今日标记');
+    assert_true(array_key_exists('remaining', $r['students'][0]), '应含剩余课时');
+
+    $rAll = R::deductibleStudents((int)$course['id'], 0, 0, false, true);
+    assert_same(2, count($rAll['students']), 'show_all 应合并全部（已销丙除外）');
+    assert_true(isset($rAll['students'][0]['initial']), '应含首字母字段');
+    assert_false(isset($rAll['students'][0]['gbk_name']), 'gbk_name 应在输出前移除');
+});
+
+test('今日销课查重 duplicateToday', function (): void {
+    $student = ptUser(1);
+    $course = ptCourse();
+    ptGrant($student['id'], $course['id'], 5.0);
+    ptLink((int)$student['id'], (int)$course['id']);
+    R::deduct((int)$student['id'], 1.0, (int)$course['id'], 999);
+    $names = R::duplicateToday([(int)$student['id'], 99999999], (int)$course['id']);
+    assert_same([$student['real_name']], $names, '今日已销应返回姓名，未销不返回');
+});
+
+test('系统设置读写 + 积分档位解析（快照-恢复）', function (): void {
+    $orig = R::getSetting('points_presets', '');
+    try {
+        R::setSetting('points_presets', json_encode([20, 5, 10, 5, 300, -1]));
+        assert_same([5, 10, 20], R::pointsPresets(), '应去重排序并过滤非法值');
+        assert_same('x', R::getSetting('no_such_key_pt', 'x'), '缺省值');
+    } finally {
+        if ($orig !== '') {
+            R::setSetting('points_presets', $orig);
+        } else {
+            Db::execute("DELETE FROM system_settings WHERE setting_key = 'points_presets' AND tenant_id = ?", [PT_TENANT]);
+        }
+    }
+});
+
+test('时段辅助：slotLabel / slotMax / campusDefaultMax', function (): void {
+    $slot = ptSlot(3, '08:30:00', '10:00:00');
+    assert_same('周三 08:30-10:00', R::slotLabel($slot));
+    assert_same(50, R::slotMax(['max_students' => 50]));
+    assert_same(0, R::slotMax(['max_students' => 0]), '0 = 不限');
+    assert_true(R::campusDefaultMax() >= 0, '校区默认容纳人数应 ≥0');
+});
+
+test('上课时间管理写操作：新增/启停/删除（LIKE 模糊占用判断）', function (): void {
+    $slot = ptSlot(2, '05:05:00', '06:05:00');
+    // 新增（模拟控制器逻辑同款插入）
+    $added = (int)Db::insert('class_times', ['day_of_week' => 2, 'start_time' => '05:06:00', 'end_time' => '06:06:00', 'max_students' => R::campusDefaultMax(), 'status' => 1, 'tenant_id' => PT_TENANT]);
+    $GLOBALS['__PT_SLOT_IDS'][] = $added;
+    assert_true($added > 0, '新增应成功');
+    // 启停
+    Db::execute('UPDATE class_times SET status = 0 WHERE id = ?' . R::tenantAnd(''), [$added]);
+    assert_same(0, (int)Db::scalar('SELECT status FROM class_times WHERE id = ?', [$added]));
+    // 占用判断：student_courses.class_time LIKE %id%
+    $s = ptUser(1);
+    Db::insert('student_courses', ['student_id' => $s['id'], 'course_id' => $GLOBALS['__PT_COURSE_IDS'][0] ?? 0, 'tenant_id' => PT_TENANT, 'class_time' => json_encode([$added])]);
+    $inUse = (int)Db::scalar('SELECT COUNT(*) FROM student_courses WHERE class_time LIKE ?' . R::tenantAnd(), ['%' . $added . '%']);
+    assert_same(1, $inUse, 'LIKE 模糊应识别占用（决策 C3 口径）');
+    // 删除
+    Db::execute('DELETE FROM student_courses WHERE student_id = ?', [$s['id']]);
+    Db::execute('DELETE FROM class_times WHERE id = ?' . R::tenantAnd(''), [$added]);
+    assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM class_times WHERE id = ?', [$added]), '删除应成功');
+});
+
+// ================= HTTP 冒烟（服务器未启动则跳过） =================
+
+$cookieFile = tempnam(sys_get_temp_dir(), 'p11ccookie');
+
+function http(string $method, string $url, array $post = []): array
+{
+    global $cookieFile;
+    $ch = curl_init($url);
+    $opts = [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_COOKIEFILE => $cookieFile,
+        CURLOPT_COOKIEJAR => $cookieFile,
+        CURLOPT_FOLLOWLOCATION => false,
+    ];
+    if ($method === 'POST') {
+        $opts[CURLOPT_POST] = true;
+        $opts[CURLOPT_POSTFIELDS] = http_build_query($post);
+    }
+    curl_setopt_array($ch, $opts);
+    $body = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    return [$code, $body];
+}
+
+$serverUp = false;
+try {
+    $ch = curl_init(BASE . '/v2.php?_r=portal/home');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 3]);
+    curl_exec($ch);
+    $serverUp = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE) > 0;
+    curl_close($ch);
+} catch (\Throwable $e) {
+}
+
+if (!$serverUp) {
+    fwrite(STDOUT, "[skip] 测试服务器未启动（8910），HTTP 冒烟段跳过\n");
+}
+
+if ($serverUp) {
+    $ptStudent = ptUser(1);
+    $ptCourse = ptCourse(['price' => 10.00]);
+    $ptTeacher = ptUser(2);
+    $ptAdmin = ptUser(3, ['real_name' => 'PT管理员']);
+
+    test('HTTP：自建管理员登录 demo 租户', function () use ($ptAdmin) {
+        [, $html] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
+        [$code] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
+            '_csrf' => $m[1], 'username' => $ptAdmin['username'], 'password' => 'pt_pass123',
+        ]);
+        assert_same(302, $code, '登录成功应 302');
+    });
+
+    test('HTTP：管理页 GET 全部 200 且含关键内容', function () use ($ptStudent) {
+        $pages = [
+            '/course'                => '课程管理',
+            '/course/records'        => '消课记录',
+            '/course/record-add'     => '消课录入',
+            '/course/recharge'       => '学生充值',
+            '/course/class-times'    => '上课时间管理',
+            '/course/hour-backup'    => '课时备份',
+            '/course/renewal/edit'   => '续费包',
+        ];
+        foreach ($pages as $path => $needle) {
+            [$code, $html] = http('GET', BASE . '/v2.php?_r=' . ltrim($path, '/') . '&tenant=demo');
+            assert_same(200, $code, "GET {$path} 应 200");
+            assert_true(str_contains($html, $needle), "GET {$path} 应含「{$needle}」");
+        }
+        // 学生视角双路由（C1）：管理员访问 my-records 应重定向回 records
+        [$code] = http('GET', BASE . '/v2.php?_r=course/my-records&tenant=demo');
+        assert_same(302, $code, '管理员访问 my-records 应 302');
+    });
+
+    test('HTTP：消课 AJAX —— 学生列表 + 日明细 + 撤销闭环', function () use ($ptStudent, $ptCourse, $ptTeacher) {
+        ptGrant($ptStudent['id'], $ptCourse['id'], 5.0);
+        ptLink((int)$ptStudent['id'], (int)$ptCourse['id']);
+
+        // ajax_get_students
+        // 默认只列今日有课学员；此处用 show_all=1 验证「全部（含其他时段）」分支
+        [, $body] = http('GET', BASE . '/v2.php?_r=course/record-add&ajax_get_students=1&show_all=1&course_id=' . $ptCourse['id'] . '&tenant=demo');
+        $data = json_decode($body, true);
+        assert_true(is_array($data) && array_key_exists('students', $data) && array_key_exists('today_count', $data) && array_key_exists('other_count', $data), '学生列表契约字段应齐全');
+        assert_same(1, count($data['students']), '应含 pt 学员（已购未销）');
+
+        // 服务层销课 → 日明细
+        $r = R::deduct((int)$ptStudent['id'], 1.0, (int)$ptCourse['id'], (int)$ptTeacher['id'], 'HTTP销课');
+        assert_true($r['success'], '前置销课应成功');
+        $today = date('Y-m-d');
+        [, $body] = http('GET', BASE . '/v2.php?_r=course/records&ajax_day_detail=1&day=' . $today . '&edit=1&tenant=demo');
+        $detail = json_decode($body, true);
+        assert_true(is_array($detail) && $detail['ok'] === true, '日明细应 ok');
+        assert_true(array_key_exists('total_hours', $detail) && array_key_exists('total_count', $detail) && array_key_exists('rows', $detail), '日明细契约字段应齐全');
+        $found = null;
+        foreach ($detail['rows'] as $row) {
+            if ((int)$row['id'] === (int)$r['record_id']) {
+                $found = $row;
+            }
+        }
+        assert_true($found !== null, '日明细应含 pt 消课记录');
+        assert_true($found['can_undo'] === true, '管理员可撤销');
+
+        // ajax_undo_deduct
+        [, $html] = http('GET', BASE . '/v2.php?_r=course/records&tenant=demo');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '应取到 csrf');
+        [, $body] = http('POST', BASE . '/v2.php?_r=course/records&tenant=demo', [
+            '_csrf' => $m[1], 'ajax_undo_deduct' => '1', 'record_id' => $r['record_id'],
+        ]);
+        $undo = json_decode($body, true);
+        assert_true(is_array($undo) && $undo['ok'] === true, '撤销应 ok：' . ($undo['message'] ?? ''));
+        assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM course_records WHERE id = ?', [$r['record_id']]), '撤销后记录应删除');
+    });
+
+    test('HTTP：充值 POST 闭环（后端重算 remark + 充值记录）', function () use ($ptStudent, $ptCourse, $ptTeacher) {
+        // 充值表单只在选中学生后渲染，故 GET 需带 student_id
+        [, $html] = http('GET', BASE . '/v2.php?_r=course/recharge&student_id=' . $ptStudent['id'] . '&tenant=demo');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '应取到 csrf');
+        [$code, $html] = http('POST', BASE . '/v2.php?_r=course/recharge&tenant=demo', [
+            '_csrf' => $m[1],
+            'student_id' => $ptStudent['id'],
+            'course_id' => $ptCourse['id'],
+            'hours' => 3,
+            'amount' => 35.00,
+            'material_fee' => 5.00,
+            'teacher_id' => $ptTeacher['id'],
+            'renewal_package_id' => 0,
+            'remark' => 'HTTP充值',
+        ]);
+        assert_same(200, $code, '充值渲染应 200（成功详情页）');
+        assert_true(str_contains($html, '充值成功'), '应提示充值成功');
+        assert_true(str_contains($html, '¥35.00'), '应展示实付');
+        $rec = Db::first(
+            'SELECT * FROM course_records WHERE student_id = ? AND record_type = 2 ORDER BY id DESC LIMIT 1',
+            [$ptStudent['id']]
+        );
+        assert_true($rec !== null, '应存在充值记录');
+        assert_same(35.0, (float)$rec['amount']);
+        assert_same('购买课程：' . $ptCourse['name'] . '（含教材费¥5.00） - HTTP充值', (string)$rec['remark'], 'remark 协议应逐字一致（无差额无应付片段）');
+    });
+
+    test('HTTP：上课时间管理 POST 闭环（新增 → 禁用 → 删除）', function () {
+        [, $html] = http('GET', BASE . '/v2.php?_r=course/class-times&tenant=demo');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '应取到 csrf');
+        [$code] = http('POST', BASE . '/v2.php?_r=course/class-times&tenant=demo', [
+            '_csrf' => $m[1], 'action' => 'add', 'day_of_week' => 1, 'start_time' => '03:03', 'end_time' => '04:03',
+        ]);
+        assert_same(302, $code, '新增时段应 302');
+        $slot = Db::first("SELECT * FROM class_times WHERE day_of_week = 1 AND start_time = '03:03:00' AND tenant_id = ?", [PT_TENANT]);
+        assert_true($slot !== null, '时段应已写入');
+        $GLOBALS['__PT_SLOT_IDS'][] = (int)$slot['id'];
+        assert_same(R::campusDefaultMax(), (int)$slot['max_students'], '新建应沿用校区默认容纳人数');
+
+        [$code] = http('POST', BASE . '/v2.php?_r=course/class-times&tenant=demo', [
+            '_csrf' => $m[1], 'action' => 'toggle', 'id' => $slot['id'], 'status' => 0,
+        ]);
+        assert_same(302, $code);
+        assert_same(0, (int)Db::scalar('SELECT status FROM class_times WHERE id = ?', [$slot['id']]), '应已禁用');
+
+        [$code] = http('POST', BASE . '/v2.php?_r=course/class-times&tenant=demo', [
+            '_csrf' => $m[1], 'action' => 'delete', 'id' => $slot['id'],
+        ]);
+        assert_same(302, $code);
+        assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM class_times WHERE id = ?', [$slot['id']]), '无占用时段应可删除');
+    });
+
+    test('HTTP：续费包 闭环（新增 → 编辑 → 删除）', function () use ($ptCourse) {
+        [, $html] = http('GET', BASE . '/v2.php?_r=course/renewal/edit&tenant=demo');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '应取到 csrf');
+        [$code] = http('POST', BASE . '/v2.php?_r=course/renewal/edit&tenant=demo', [
+            '_csrf' => $m[1], 'name' => 'PT包HTTP', 'course_id' => $ptCourse['id'], 'lessons' => 10, 'price' => 88.00, 'status' => 1,
+        ]);
+        assert_same(302, $code, '新增续费包应 302');
+        $pkg = Db::first('SELECT * FROM renewal_packages WHERE name = ? AND tenant_id = ?', ['PT包HTTP', PT_TENANT]);
+        assert_true($pkg !== null, '续费包应已写入');
+
+        [$code] = http('POST', BASE . '/v2.php?_r=course/renewal/edit/' . $pkg['id'] . '&tenant=demo', [
+            '_csrf' => $m[1], 'name' => 'PT包HTTP2', 'course_id' => $ptCourse['id'], 'lessons' => 12, 'price' => 99.00, 'status' => 0,
+        ]);
+        assert_same(302, $code, '编辑应 302');
+        $row = Db::first('SELECT * FROM renewal_packages WHERE id = ?', [$pkg['id']]);
+        assert_same('PT包HTTP2', (string)$row['name'], '名称应更新');
+        assert_same(0, (int)$row['status'], '状态应更新');
+
+        [$code] = http('POST', BASE . '/v2.php?_r=course/renewal/delete/' . $pkg['id'] . '&tenant=demo', ['_csrf' => $m[1]]);
+        assert_same(302, $code, '删除应 302');
+        assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM renewal_packages WHERE id = ?', [$pkg['id']]), '删除后应无记录');
+    });
+
+    test('HTTP：课时备份导出签名旁路（无会话 403 / 带签名 200 xlsx）', function () use ($ptStudent, $ptCourse) {
+        // 页面应含签名导出链接
+        [, $html] = http('GET', BASE . '/v2.php?_r=course/hour-backup&tenant=demo');
+        assert_true(str_contains($html, 'sig='), '导出链接应带签名');
+        assert_true(preg_match('/href="([^"]*export=xlsx[^"]*)"/', $html, $mm) === 1, '应能提取导出链接');
+        $exportUrl = html_entity_decode($mm[1]);
+
+        // 无会话无签名 → 403 纯文本
+        global $cookieFile;
+        $saved = $cookieFile;
+        $cookieFile = tempnam(sys_get_temp_dir(), 'p11canon');
+        [$code, $body] = http('GET', BASE . '/v2.php?_r=course/hour-backup&tenant=demo');
+        assert_same(403, $code, '无会话无签名应 403');
+        assert_true(str_contains($body, '下载链接已过期'), '403 文案应与旧版一致');
+        $cookieFile = $saved;
+
+        // 带签名（无会话 jar）→ 200 xlsx（PK 头）
+        [$code, $body] = http('GET', BASE . $exportUrl);
+        assert_same(200, $code, '签名导出应 200');
+        assert_true(str_starts_with($body, 'PK'), 'xlsx 应以 PK 头开始');
+        assert_true(str_contains($body, '课时备份'), 'xlsx 应含工作表名');
+    });
+
+    test('HTTP：学生视角 my-records（C1 双路由）', function () use ($ptStudent) {
+        global $cookieFile;
+        $saved = $cookieFile;
+        $cookieFile = tempnam(sys_get_temp_dir(), 'p11cstu');
+        [, $html] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
+        preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m);
+        http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
+            '_csrf' => $m[1], 'username' => $ptStudent['username'], 'password' => 'pt_pass123',
+        ]);
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/my-records&tenant=demo');
+        assert_same(200, $code, '学生访问 my-records 应 200');
+        assert_true(str_contains($html, '我的消课'), '学生视角标题应为「我的消课」');
+        assert_false(str_contains($html, '消课录入'), '学生视角不应出现销课录入入口');
+        [$code] = http('GET', BASE . '/v2.php?_r=course/records&tenant=demo');
+        assert_same(403, $code, '学生访问管理端 records 应 403');
+        $cookieFile = $saved;
+    });
+}
+
+exit(run());

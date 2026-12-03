@@ -106,9 +106,9 @@ final class StudentWxController
             } elseif ($op === 'promote_recharge') {
                 $ok = \MiniProgramService::promoteWxGuestToFormalIfNeeded($guestId);
                 if ($ok) {
-                    // 旧版转正成功后跳充值页（该页属 P11c 域，暂落旧站 URL 保持链路）
+                    // 转正成功后跳充值页（P11c 已迁至 /course/recharge，不再回落旧站）
                     StudentHourService::flashSet('success', '已转正式学员，请继续充值');
-                    Response::redirect(TenantResolver::legacyUrl('course_recharge', ['student_id' => $guestId]));
+                    Response::redirect(TenantResolver::url('course/recharge', ['student_id' => $guestId]));
                 }
                 $result = ['ok' => false, 'message' => '转正失败'];
             } else {

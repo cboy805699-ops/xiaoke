@@ -7,6 +7,8 @@ use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\course\CourseRecordService;
+use Plugin\course\CourseStudentService;
 
 /** 课程管理：列表 / 新增 / 编辑 / 删除（有关联学员时改为下架）。 */
 final class CourseController
@@ -30,7 +32,17 @@ final class CourseController
              ORDER BY c.status DESC, c.id DESC",
             [$tenantId, $tenantId]
         );
-        Response::html(view('course::list', ['rows' => $rows]));
+        // P11c：续费包管理（旧 course_list 页内嵌）
+        $packages = Db::select(
+            'SELECT rp.*, c.name AS course_name FROM renewal_packages rp
+             LEFT JOIN courses c ON rp.course_id = c.id
+             WHERE rp.tenant_id = ? ORDER BY rp.id DESC',
+            [$tenantId]
+        );
+        Response::html(view('course::list', [
+            'rows' => $rows,
+            'packages' => $packages,
+        ]));
     }
 
     public function create(Request $req): never
@@ -78,6 +90,87 @@ final class CourseController
         } else {
             Db::execute('DELETE FROM courses WHERE id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
         }
+        Response::redirect($this->url());
+    }
+
+    // ================= 续费包管理（P11c，迁移自旧 pages/renewal_package_edit.php / renewal_package_delete.php） =================
+
+    /** 新增（id 为空）与编辑共用表单 */
+    public function renewalEdit(Request $req, string $id = ''): never
+    {
+        $tenantId = TenantResolver::id();
+        $pkgId = (int)$id;
+        $pkg = $pkgId > 0
+            ? Db::first('SELECT * FROM renewal_packages WHERE id = ?' . CourseRecordService::tenantAnd(), [$pkgId])
+            : null;
+        if ($pkgId > 0 && !$pkg) {
+            CourseStudentService::flashSet('error', '续费包不存在或已被删除');
+            Response::redirect($this->url());
+        }
+
+        $courses = Db::select(
+            'SELECT id, name FROM courses WHERE status = 1' . CourseRecordService::tenantAnd() . ' ORDER BY name'
+        );
+
+        $error = '';
+        if ($req->isPost()) {
+            $name = trim((string)$req->input('name', ''));
+            $courseId = (int)$req->input('course_id', 0);
+            $lessons = (int)$req->input('lessons', 0);
+            $price = (float)$req->input('price', 0);
+            $status = (int)$req->input('status', 1);
+
+            if ($name === '') {
+                $error = '请输入续费包名称';
+            } elseif ($courseId <= 0) {
+                $error = '请选择关联课程';
+            } elseif ($lessons <= 0) {
+                $error = '请输入有效的课时数';
+            } elseif ($price <= 0) {
+                $error = '请输入有效的价格';
+            } else {
+                $values = [
+                    'name' => $name,
+                    'course_id' => $courseId,
+                    'lessons' => $lessons,
+                    'price' => $price,
+                    'status' => $status,
+                ];
+                if ($pkgId > 0) {
+                    Db::update('renewal_packages', $values, 'id = ?', [$pkgId]);
+                    CourseStudentService::flashSet('success', '续费包已更新');
+                } else {
+                    Db::insert('renewal_packages', $values + ['tenant_id' => $tenantId]);
+                    CourseStudentService::flashSet('success', '续费包已添加');
+                }
+                Response::redirect($this->url());
+            }
+        }
+
+        Response::html(view('course::renewal_edit', [
+            'pkg' => $pkg,
+            'courses' => $courses,
+            'error' => $error,
+            'actionUrl' => $this->url($pkgId > 0 ? 'renewal/edit/' . $pkgId : 'renewal/edit'),
+            'listUrl' => $this->url(),
+        ]));
+    }
+
+    /** 与旧版一致直接物理删除（决策 C2：入口改 POST，防误触） */
+    public function renewalDelete(Request $req, string $id): never
+    {
+        $pkgId = (int)$id;
+        if ($pkgId <= 0) {
+            CourseStudentService::flashSet('error', '参数错误');
+            Response::redirect($this->url());
+        }
+        $pkg = Db::first('SELECT * FROM renewal_packages WHERE id = ?' . CourseRecordService::tenantAnd(), [$pkgId]);
+        if (!$pkg) {
+            CourseStudentService::flashSet('error', '续费包不存在或已被删除');
+            Response::redirect($this->url());
+        }
+        Db::execute('DELETE FROM renewal_packages WHERE id = ?' . CourseRecordService::tenantAnd(''), [$pkgId]);
+        CourseStudentService::flashSet('success', '续费包已删除');
         Response::redirect($this->url());
     }
 

@@ -3,6 +3,13 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## P11c — 课程与课时域（详档 `CHANGES-P11c.md`）
+
+- C 域 7 action 迁移：消课记录（三视角/日历/日明细/撤销/CSV）、消课录入（学生列表+查重双 AJAX）、学生充值、续费包 CRUD、上课时间管理+调课审批、课时备份（页面/A4 预览/HMAC 签名导出）；`edit_class_time` 由 P10b 覆盖不迁
+- 新增 `CourseRecordService` 收敛销课/撤销/低课提醒/充值 remark/五段课时聚合/拼音首字母搜索：校验事务外（C7）、写操作事务内，remark 与消息文案逐字对齐旧版
+- C1 双路由：`/course/records`（role 2,3 + course.manage）与 `/course/my-records`（学生「我的消课」）；课时备份不挂 FeatureGate（C4）、签名导出不挂路由守卫（控制器内校验 403）、续费包删除改 POST+CSRF（C2）、时段占用沿用 LIKE 模糊口径（C3）
+- 回归 `tests/p11c_course_test.php` 22 用例（服务层 14 + HTTP 8）；全量 85 用例全过；路由 239 条（+15）
+
 ## 框架修复 — `_r` URL 租户会话恢复（详档 `CHANGES-R-TENANT.md`）
 
 - `TenantResolver::shouldRestoreFromSession()`：`_r` 非空即允许从会话恢复租户，仅排除 `platform/` 前缀（官网+平台后台保持公共上下文）；解析优先级（域名/显式参数→会话）不变，生产主路径无行为变化

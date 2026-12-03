@@ -61,6 +61,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/PLAN-P11.md](docs/PLAN-P11.md) | P11 批次规划：遗留域六批划分（支付域先行 + 教务后台五批）、决策点 D1–D4、风险与回退 |
 | [docs/CHANGES-P11a.md](docs/CHANGES-P11a.md) | P11a 变更说明：支付域收口（订阅支付服务 / checkout / 微信+支付宝异步回调 / 平台剩余 5 页 / 到期提醒 cron）、验签幂等回归、双端并存切流边界 |
 | [docs/DIFF-P11b.md](docs/DIFF-P11b.md) / [docs/CHANGES-P11b.md](docs/CHANGES-P11b.md) | P11b 开工前精确 diff 与变更说明：学员管理扩展 B 域 14 action 迁移对照、StudentHourService 服务层收敛、remark 协议、D1–D8 决策 |
+| [docs/DIFF-P11c.md](docs/DIFF-P11c.md) / [docs/CHANGES-P11c.md](docs/CHANGES-P11c.md) | P11c 开工前精确 diff 与变更说明：课程课时 C 域 7 action 迁移对照、CourseRecordService（销课/充值/课时备份五段口径）、学生视角双路由 C1、签名导出旁路、C2–C8 决策 |
 | [docs/CHANGES-R-TENANT.md](docs/CHANGES-R-TENANT.md) | 框架修复：`_r` 风格 URL 的租户会话恢复（TenantResolver）、platform 前缀排除决策、影响面评估与回归记录 |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |
@@ -89,4 +90,5 @@ http://127.0.0.1:8099/v2.php?_r=demo
 - ✅ 学生门户第五批（homework/copybook 插件 8 条注册，P10e）：作业对话 / 修改作业（文字图片音视频 + 积分点评 + 撤回/改积分/删附件事务、mp 录音 back 联动）/ 字帖打印列表 / 文件预览（PDF.js）/ 田字格预览（A4 打印保真）/ 下载（PNG/PDF 导出 + 票据免会话）；覆盖 46 项自动回归（详见 [docs/CHANGES-P10e.md](docs/CHANGES-P10e.md)）
 - 🔒 已定决策：重写登录界面时去掉微信登录——✅ P9 已执行；微信支付保留
 - ✅ 支付域收口（platform 插件 13 条路由，P11a）：订阅支付服务层（PaymentService 落账事务+订阅续期 / WechatPay NATIVE / Alipay RSA2 修复旧版损坏 sign）+ 官网 checkout + 微信/支付宝异步回调（验签/幂等回归覆盖）+ 平台剩余 5 页（系统设置含数据库备份 / 上传存储 / 运维监控 / 存量迁移 / 海报预设）+ `tools/expiry_notify.php`；短信收口至 `App\Sms\SmsService`（详见 [docs/CHANGES-P11a.md](docs/CHANGES-P11a.md)）；商户后台回调地址切换待验收后单独执行（D1 双端并存）
-- ⬜ P11 剩余批次（详见 [docs/PLAN-P11.md](docs/PLAN-P11.md)）：P11b 学员管理扩展 → P11c 课程课时 → P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾
+- ✅ 课程课时域收口（course 插件 15 条新路由，P11c）：消课记录三视角+日历+撤销+CSV、消课录入双 AJAX、学生充值、续费包 CRUD、上课时间管理+调课审批、课时备份（A4 预览 + HMAC 签名导出）；新增 `CourseRecordService`（销课/撤销/低课提醒/remark/五段聚合/拼音搜索），学生视角双路由 `/course/my-records`（详见 [docs/CHANGES-P11c.md](docs/CHANGES-P11c.md)）
+- ⬜ P11 剩余批次（详见 [docs/PLAN-P11.md](docs/PLAN-P11.md)）：P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾

@@ -1,0 +1,922 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\course;
+
+use App\Core\Db;
+use App\Tenant\TenantResolver;
+
+/**
+ * 课程课时域服务（P11c 迁移自旧 modules/functions.php deductHours / undoDeductHours /
+ * checkAndSendLowLessonNotification / getStudentRemainingHours / getPointsPresets 与
+ * pages 内的查询口径）。SQL 与旧版逐条一致（tenantAnd = 旧 sqlTenantAnd）。
+ *
+ * 与旧版的差异（均有意为之，详见 docs/CHANGES-P11c.md）：
+ *  - deduct/undoDeduct 全程 Db::transaction 包裹（旧版 deduct 前半段校验在事务外，本服务保持一致；
+ *    旧版两处 messages 插入缺 tenant_id，本服务按 P11b 惯例补带）；
+ *  - recharge 的 remark 构造收敛到 buildRechargeRemark（P11b selectCourse 与本批 course_recharge 共用）。
+ */
+final class CourseRecordService
+{
+    public const ROLE_STUDENT = 1;
+    public const ROLE_TEACHER = 2;
+    public const ROLE_ADMIN = 3;
+
+    public const RECORD_TYPE_DEDUCT = 1;
+    public const RECORD_TYPE_RECHARGE = 2;
+    public const RECORD_TYPE_REFUND = 3;
+
+    public const MSG_TYPE_CLASS = 1;      // 旧 MSG_TYPE_CLASS
+    public const MSG_TYPE_SYSTEM = 3;
+    public const MSG_TYPE_LOW_LESSON = 4; // 旧 MSG_TYPE_LOW_LESSON
+    public const MSG_TYPE_RECHARGE = 6;
+
+    private const DAYS = [1 => '周一', 2 => '周二', 3 => '周三', 4 => '周四', 5 => '周五', 6 => '周六', 7 => '周日'];
+
+    public static function tenantAnd(string $alias = ''): string
+    {
+        $tid = TenantResolver::id();
+        return $tid > 0 ? ' AND ' . ($alias !== '' ? $alias . '.' : '') . 'tenant_id = ' . $tid : '';
+    }
+
+    public static function tid(): int
+    {
+        return TenantResolver::id();
+    }
+
+    // ---- 展示 helper ----
+
+    /** 旧 formatHours：去尾零（12.00→12，0.50→0.5） */
+    public static function hours(float|int|string $hours): string
+    {
+        return number_format((float)$hours, 0, '.', '');
+    }
+
+    /** 旧 formatMoney */
+    public static function money(float|int|string $amount): string
+    {
+        return number_format((float)$amount, 2, '.', ',');
+    }
+
+    // ---- system_settings 读写（旧 getSystemSettingValue / setSystemSettingValue） ----
+
+    public static function getSetting(string $key, string $default = ''): string
+    {
+        try {
+            $row = Db::first(
+                'SELECT setting_value FROM system_settings WHERE setting_key = ?' . self::tenantAnd() . ' LIMIT 1',
+                [$key]
+            );
+            return $row === null ? $default : (string)($row['setting_value'] ?? $default);
+        } catch (\Throwable $e) {
+            return $default;
+        }
+    }
+
+    public static function setSetting(string $key, string $value): void
+    {
+        $tid = self::tid();
+        $existing = Db::first(
+            'SELECT id FROM system_settings WHERE setting_key = ?' . self::tenantAnd() . ' LIMIT 1',
+            [$key]
+        );
+        if ($existing) {
+            Db::update('system_settings', ['setting_value' => $value], 'id = ?', [(int)$existing['id']]);
+        } else {
+            Db::insert('system_settings', [
+                'setting_key' => $key,
+                'setting_value' => $value,
+                'tenant_id' => $tid,
+            ]);
+        }
+    }
+
+    /** 旧 getPointsPresets：system_settings('points_presets') JSON 数组，缺省 [] */
+    public static function pointsPresets(): array
+    {
+        $raw = self::getSetting('points_presets', '');
+        if ($raw === '') {
+            return [];
+        }
+        $arr = json_decode($raw, true);
+        if (!is_array($arr)) {
+            return [];
+        }
+        $out = [];
+        foreach ($arr as $v) {
+            $v = (int)$v;
+            if ($v > 0 && $v <= 100 && !in_array($v, $out, true)) {
+                $out[] = $v;
+            }
+        }
+        sort($out);
+        return $out;
+    }
+
+    // ---- 课时口径 ----
+
+    /** 旧 getStudentRemainingHours：RECHARGE 总和 − DEDUCT 总和（全课程口径，租户内） */
+    public static function remainingHours(int $studentId): float
+    {
+        $ts = self::tenantAnd();
+        $purchased = (float)Db::scalar(
+            "SELECT COALESCE(SUM(hours), 0) FROM course_records WHERE student_id = ? AND record_type = ?{$ts}",
+            [$studentId, self::RECORD_TYPE_RECHARGE]
+        );
+        $deducted = (float)Db::scalar(
+            "SELECT COALESCE(SUM(hours), 0) FROM course_records WHERE student_id = ? AND record_type = ?{$ts}",
+            [$studentId, self::RECORD_TYPE_DEDUCT]
+        );
+        return $purchased - $deducted;
+    }
+
+    // ---- 销课（旧 deductHours，functions.php:2435） ----
+
+    /**
+     * @return array{success:bool,message:string,record_id?:int}
+     */
+    public static function deduct(int $studentId, float $hours, int $courseId, int $operatorId, string $remark = '', ?int $customPoints = null): array
+    {
+        $ts = self::tenantAnd();
+        // 旧版口径：校验在事务外（C7 决策：保持等价，不顺手加固）
+        $studentCourse = Db::first(
+            'SELECT id FROM student_courses WHERE student_id = ? AND course_id = ?' . $ts . ' LIMIT 1',
+            [$studentId, $courseId]
+        );
+        if (!$studentCourse) {
+            return ['success' => false, 'message' => '该学生未购买此课程，无法销课'];
+        }
+
+        $remaining = self::remainingHours($studentId);
+        if ($remaining < $hours) {
+            return ['success' => false, 'message' => '课时不足'];
+        }
+
+        $course = Db::first(
+            'SELECT name, price, teacher_id, course_points FROM courses WHERE id = ?' . $ts,
+            [$courseId]
+        );
+        if (!$course) {
+            return ['success' => false, 'message' => '课程不存在'];
+        }
+
+        $teacher = Db::first(
+            'SELECT real_name FROM users WHERE id = ?' . $ts,
+            [(int)($course['teacher_id'] ?? 0)]
+        );
+
+        $newRemaining = $remaining - $hours;
+
+        $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $newRemaining, $customPoints, $ts) {
+            // 同步更新 users 表（保持向后兼容，旧版同款写法）
+            $student = Db::first('SELECT used_lessons FROM users WHERE id = ?' . $ts . ' FOR UPDATE', [$studentId]);
+            Db::update(
+                'users',
+                ['used_lessons' => (float)($student['used_lessons'] ?? 0) + $hours],
+                'id = ?',
+                [$studentId]
+            );
+
+            // Db::insert() 返回自增 id（框架无独立 lastInsertId API）
+            $recordId = (int)Db::insert('course_records', [
+                'student_id' => $studentId,
+                'course_id' => $courseId,
+                'teacher_id' => $operatorId,
+                'hours' => $hours,
+                'amount' => 0,
+                'record_type' => self::RECORD_TYPE_DEDUCT,
+                'remark' => $remark,
+                'tenant_id' => self::tid(),
+            ]);
+
+            Db::insert('messages', [
+                'sender_id' => 0,
+                'receiver_id' => $studentId,
+                'title' => '销课通知',
+                'content' => date('Y-m-d H:i') . ' 上了一节 ' . (($course['name'] ?? '') ?: '课') . '，授课老师：' . (($teacher['real_name'] ?? '') ?: '未知') . '。剩余 ' . $newRemaining . ' 节课。',
+                'msg_type' => self::MSG_TYPE_CLASS,
+                'is_read' => 0,
+                'tenant_id' => self::tid(),
+            ]);
+
+            // 上课积分（custom 档位优先，回退课程默认；>0 才写）
+            $coursePoints = $customPoints !== null ? (int)$customPoints : (int)($course['course_points'] ?? 1);
+            if ($coursePoints > 0) {
+                Db::insert('student_points', [
+                    'student_id' => $studentId,
+                    'points' => $coursePoints,
+                    'type' => 'course',
+                    'reference_id' => $recordId,
+                    'description' => '上课积分：' . (($course['name'] ?? '') ?: '课程'),
+                    'tenant_id' => self::tid(),
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+
+            return $recordId;
+        });
+
+        self::lowLessonNotify($studentId);
+
+        // 微信订阅消息：消课后通知学员（未绑定微信或无订阅额度时静默跳过；旧版同款容错）
+        try {
+            \SubscribeService::notifyLessonConsumed(
+                $studentId,
+                (string)($course['name'] ?? ''),
+                (float)$hours,
+                (float)$newRemaining,
+                (string)($teacher['real_name'] ?? ''),
+                $remark
+            );
+        } catch (\Throwable $e) {
+            // 静默
+        }
+
+        return ['success' => true, 'message' => '销课成功', 'record_id' => $recordId];
+    }
+
+    /** 旧 checkAndSendLowLessonNotification（functions.php:3463）：剩余≤3 且>0，当日去重 */
+    public static function lowLessonNotify(int $studentId): bool
+    {
+        $ts = self::tenantAnd();
+        $student = Db::first(
+            'SELECT id, real_name, total_lessons, used_lessons FROM users WHERE id = ?' . $ts,
+            [$studentId]
+        );
+        if (!$student) {
+            return false;
+        }
+        $remaining = (float)$student['total_lessons'] - (float)$student['used_lessons'];
+        if ($remaining <= 3 && $remaining > 0) {
+            $today = date('Y-m-d');
+            $exists = Db::first(
+                "SELECT id FROM messages WHERE receiver_id = ? AND msg_type = ? AND DATE(created_at) = ?{$ts}",
+                [$studentId, self::MSG_TYPE_LOW_LESSON, $today]
+            );
+            if (!$exists) {
+                Db::insert('messages', [
+                    'sender_id' => 0,
+                    'receiver_id' => $studentId,
+                    'title' => '课时不足提醒',
+                    'content' => "【课时不足提醒】您的剩余课时已不足3节（当前剩余{$remaining}节），请及时缴费充值，以免影响正常上课。",
+                    'msg_type' => self::MSG_TYPE_LOW_LESSON,
+                    'is_read' => 0,
+                    'tenant_id' => self::tid(),
+                ]);
+            }
+        }
+        return true;
+    }
+
+    // ---- 撤销消课（旧 undoDeductHours，functions.php:2547） ----
+
+    /**
+     * @return array{success:bool,message:string}
+     */
+    public static function undoDeduct(int $recordId, int $operatorId = 0): array
+    {
+        $ts = self::tenantAnd();
+        $record = $recordId > 0 ? Db::first(
+            'SELECT * FROM course_records WHERE id = ?' . $ts . ' LIMIT 1',
+            [$recordId]
+        ) : null;
+
+        if (!$record) {
+            return ['success' => false, 'message' => '消课记录不存在'];
+        }
+        if ((int)($record['record_type'] ?? 0) !== self::RECORD_TYPE_DEDUCT) {
+            return ['success' => false, 'message' => '只能撤销消课记录'];
+        }
+        if ((int)($record['course_id'] ?? 0) <= 0) {
+            return ['success' => false, 'message' => '该记录不可撤销'];
+        }
+        $remark = (string)($record['remark'] ?? '');
+        if (str_starts_with($remark, '取消赠课 #') || str_contains($remark, '退费')) {
+            return ['success' => false, 'message' => '该记录不可撤销'];
+        }
+
+        $studentId = (int)$record['student_id'];
+        $hours = (float)$record['hours'];
+        if ($studentId <= 0 || $hours <= 0) {
+            return ['success' => false, 'message' => '消课数据无效'];
+        }
+
+        $student = Db::first(
+            'SELECT id, real_name, used_lessons FROM users WHERE id = ? AND role = ?' . $ts . ' LIMIT 1',
+            [$studentId, self::ROLE_STUDENT]
+        );
+        if (!$student) {
+            return ['success' => false, 'message' => '学生不存在'];
+        }
+
+        $course = Db::first('SELECT name FROM courses WHERE id = ?' . $ts, [(int)$record['course_id']]);
+        $courseName = (string)($course['name'] ?? '课程');
+
+        Db::transaction(function () use ($studentId, $hours, $recordId, $operatorId, $courseName, $ts) {
+            $locked = Db::first('SELECT used_lessons FROM users WHERE id = ?' . $ts . ' FOR UPDATE', [$studentId]);
+            $newUsed = max(0.0, (float)($locked['used_lessons'] ?? 0) - $hours);
+            Db::update('users', ['used_lessons' => $newUsed], 'id = ?', [$studentId]);
+
+            try {
+                Db::execute(
+                    "DELETE FROM student_points WHERE student_id = ? AND type = 'course' AND reference_id = ?" . self::tenantAnd(),
+                    [$studentId, $recordId]
+                );
+            } catch (\Throwable $e) {
+                // 积分表或字段缺失时不阻断撤销（旧版同款容错）
+            }
+
+            Db::execute('DELETE FROM course_records WHERE id = ?', [$recordId]);
+
+            $remaining = self::remainingHours($studentId);
+            Db::insert('messages', [
+                'receiver_id' => $studentId,
+                'sender_id' => $operatorId > 0 ? $operatorId : 0,
+                'title' => '销课已撤销',
+                'content' => '您的课程【' . $courseName . '】有一笔 ' . self::hours($hours)
+                    . ' 节的消课已被撤销，课时已退回。当前剩余 ' . self::hours($remaining) . ' 节。',
+                'msg_type' => self::MSG_TYPE_SYSTEM,
+                'is_read' => 0,
+                'tenant_id' => self::tid(),
+            ]);
+        });
+
+        return [
+            'success' => true,
+            'message' => '已撤销消课，课时已退回学生（' . self::hours($hours) . ' 节）',
+        ];
+    }
+
+    // ---- 充值 remark 构造（旧 course_recharge.php POST 段；P11b selectCourse 同协议） ----
+
+    /**
+     * 后端重算应付与 remark（协议逐字）：
+     * 购买课程：X（续费包：Y）（含教材费¥z）（应付¥a，实付¥b） - 备注
+     * @return array{payable:float,remark:string,isPkg:bool,detailUnitPrice:float,pkg:?array}
+     */
+    public static function buildRechargeRemark(array $course, float $hours, float $amount, float $materialFee, int $renewalPackageId, string $userRemark): array
+    {
+        $ts = self::tenantAnd();
+        $unitPrice = (!empty($course['course_type']) && (int)$course['course_type'] === 2 && !empty($course['package_price']) && !empty($course['total_lessons']))
+            ? (float)$course['package_price'] / (float)$course['total_lessons']
+            : (float)$course['price'];
+
+        $pkg = null;
+        if ($renewalPackageId > 0) {
+            $pkg = Db::first(
+                'SELECT name, price FROM renewal_packages WHERE id = ? AND status = 1 AND course_id = ? AND lessons = ?' . $ts . ' LIMIT 1',
+                [$renewalPackageId, (int)$course['id'], $hours]
+            );
+        }
+        $isPkg = $pkg !== null;
+        $payable = $isPkg
+            ? round((float)$pkg['price'] + $materialFee, 2)
+            : round($unitPrice * $hours + $materialFee, 2);
+        if ($payable < 0) {
+            $payable = 0.0;
+        }
+
+        $detailUnitPrice = ($isPkg && $hours > 0)
+            ? round((float)$pkg['price'] / $hours, 2)
+            : $unitPrice;
+
+        $remark = '购买课程：' . $course['name'];
+        if ($isPkg) {
+            $remark .= '（续费包：' . $pkg['name'] . '）';
+        }
+        if ($materialFee > 0) {
+            $remark .= '（含教材费¥' . number_format($materialFee, 2) . '）';
+        }
+        if (round($amount - $payable, 2) != 0.0) {
+            $remark .= '（应付¥' . number_format($payable, 2) . '，实付¥' . number_format($amount, 2) . '）';
+        }
+        if ($userRemark !== '') {
+            $remark .= ' - ' . $userRemark;
+        }
+
+        return ['payable' => $payable, 'remark' => $remark, 'isPkg' => $isPkg, 'detailUnitPrice' => $detailUnitPrice, 'pkg' => $pkg];
+    }
+
+    // ---- 销课录入页的 AJAX 数据（旧 course_record_add.php） ----
+
+    /** 拼音首字母（GBK 区间法 + 姓氏补充表，旧 getPinyinInitial 整体照搬） */
+    public static function pinyinInitial(string $name): string
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return '#';
+        }
+        $first = mb_substr($name, 0, 1, 'UTF-8');
+        if (preg_match('/[a-zA-Z]/', $first)) {
+            return strtoupper($first);
+        }
+        static $supplement = [
+            '单' => 'S', '仇' => 'Q', '解' => 'X', '区' => 'O', '查' => 'Z', '翟' => 'Z',
+            '褚' => 'C', '靳' => 'J', '瞿' => 'Q', '闫' => 'Y', '亓' => 'Q', '佟' => 'T',
+            '邰' => 'T', '芮' => 'R', '岑' => 'C', '谌' => 'C', '冼' => 'X', '逯' => 'L',
+            '郜' => 'G', '邝' => 'K', '邬' => 'W', '郦' => 'L', '覃' => 'Q', '宓' => 'M',
+            '蒯' => 'K', '郏' => 'J', '逄' => 'P', '荀' => 'X', '雯' => 'W', '鑫' => 'X',
+            '淼' => 'M', '曦' => 'X', '昊' => 'H', '黛' => 'D',
+        ];
+        if (isset($supplement[$first])) {
+            return $supplement[$first];
+        }
+        $gbk = @iconv('UTF-8', 'GBK//IGNORE', $first);
+        if ($gbk === false || strlen($gbk) < 2) {
+            return '#';
+        }
+        $code = ord($gbk[0]) * 256 + ord($gbk[1]);
+        $ranges = [
+            [45217, 45252, 'A'], [45253, 45760, 'B'], [45761, 46317, 'C'], [46318, 46825, 'D'],
+            [46826, 47009, 'E'], [47010, 47296, 'F'], [47297, 47613, 'G'], [47614, 48118, 'H'],
+            [48119, 49061, 'J'], [49062, 49323, 'K'], [49324, 49895, 'L'], [49896, 50370, 'M'],
+            [50371, 50613, 'N'], [50614, 50621, 'O'], [50622, 50905, 'P'], [50906, 51386, 'Q'],
+            [51387, 51445, 'R'], [51446, 52217, 'S'], [52218, 52697, 'T'], [52698, 52975, 'W'],
+            [52976, 53640, 'X'], [53641, 54480, 'Y'], [54481, 55289, 'Z'],
+        ];
+        foreach ($ranges as $r) {
+            if ($code >= $r[0] && $code <= $r[1]) {
+                return $r[2];
+            }
+        }
+        return '#';
+    }
+
+    private static function compareInitial(array $a, array $b): int
+    {
+        $va = $a['initial'] === '#' ? 91 : ord($a['initial']);
+        $vb = $b['initial'] === '#' ? 91 : ord($b['initial']);
+        if ($va !== $vb) {
+            return $va - $vb;
+        }
+        return strcmp((string)$a['gbk_name'], (string)$b['gbk_name']);
+    }
+
+    /**
+     * AJAX 学生列表（旧 ajax_get_students）：
+     * @return array{students:list<array>,today_count:int,other_count:int}
+     */
+    public static function deductibleStudents(int $courseId, int $filterTeacherId, int $operatorId, bool $operatorIsTeacher, bool $showAll): array
+    {
+        $ts = self::tenantAnd();
+        $classTimes = Db::select('SELECT id, day_of_week, start_time, end_time FROM class_times WHERE status = 1' . $ts);
+        $ctMap = [];
+        $ctDayMap = [];
+        foreach ($classTimes as $ct) {
+            $ctMap[(int)$ct['id']] = $ct;
+            $ctDayMap[(int)$ct['id']] = (int)$ct['day_of_week'];
+        }
+
+        $todayStudents = [];
+        $otherStudents = [];
+        if ($courseId <= 0) {
+            return ['students' => [], 'today_count' => 0, 'other_count' => 0];
+        }
+
+        if ($operatorIsTeacher) {
+            $studentsData = Db::select(
+                'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
+                 FROM users u
+                 INNER JOIN student_courses sc ON u.id = sc.student_id
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ? AND sc.teacher_id = ?' . self::tenantAnd('u') .
+                " AND LEFT(u.username, 3) <> 'wx_'
+                 ORDER BY u.real_name",
+                [self::ROLE_STUDENT, $courseId, $operatorId]
+            );
+        } elseif ($filterTeacherId > 0) {
+            $studentsData = Db::select(
+                'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
+                 FROM users u
+                 INNER JOIN student_courses sc ON u.id = sc.student_id
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ? AND sc.teacher_id = ?' . self::tenantAnd('u') .
+                " AND LEFT(u.username, 3) <> 'wx_'
+                 ORDER BY u.real_name",
+                [self::ROLE_STUDENT, $courseId, $filterTeacherId]
+            );
+        } else {
+            $studentsData = Db::select(
+                'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
+                 FROM users u
+                 INNER JOIN student_courses sc ON u.id = sc.student_id
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ?' . self::tenantAnd('u') .
+                " AND LEFT(u.username, 3) <> 'wx_'
+                 ORDER BY u.real_name",
+                [self::ROLE_STUDENT, $courseId]
+            );
+        }
+
+        $today = date('Y-m-d');
+        $todayWeekday = (int)date('N');
+
+        foreach ($studentsData as $s) {
+            $sid = (int)$s['id'];
+            // ① 必须购买过该课程
+            $hasPurchased = (float)Db::scalar(
+                'SELECT COALESCE(SUM(hours), 0) FROM course_records WHERE student_id = ? AND course_id = ? AND record_type = ?' . $ts,
+                [$sid, $courseId, self::RECORD_TYPE_RECHARGE]
+            );
+            if ($hasPurchased <= 0) {
+                continue;
+            }
+            // ② 今日该课程未销课
+            $todayDeduct = Db::first(
+                'SELECT id FROM course_records WHERE student_id = ? AND course_id = ? AND record_type = ? AND DATE(created_at) = ?' . $ts,
+                [$sid, $courseId, self::RECORD_TYPE_DEDUCT, $today]
+            );
+            if ($todayDeduct) {
+                continue;
+            }
+
+            $remaining = self::remainingHours($sid);
+
+            // ③ 今日是否有课（class_time JSON 含今日时段）
+            $hasClassToday = false;
+            $timeLabels = [];
+            if (!empty($s['class_time'])) {
+                $ctIds = json_decode((string)$s['class_time'], true);
+                if (is_array($ctIds)) {
+                    foreach ($ctIds as $ctId) {
+                        $ctId = (int)$ctId;
+                        if (!isset($ctMap[$ctId])) {
+                            continue;
+                        }
+                        $ct = $ctMap[$ctId];
+                        if ((int)$ct['day_of_week'] === $todayWeekday) {
+                            $hasClassToday = true;
+                        }
+                        $timeLabels[] = (self::DAYS[(int)$ct['day_of_week']] ?? '') . ' ' . substr((string)$ct['start_time'], 0, 5);
+                    }
+                }
+            }
+
+            $gbkName = @iconv('UTF-8', 'GBK//IGNORE', (string)$s['real_name']);
+            if ($gbkName === false) {
+                $gbkName = (string)$s['real_name'];
+            }
+
+            $item = [
+                'id' => $sid,
+                'real_name' => (string)$s['real_name'],
+                'initial' => self::pinyinInitial((string)$s['real_name']),
+                'gbk_name' => $gbkName,
+                'remaining' => $remaining,
+                'class_time' => implode('、', $timeLabels),
+                'has_class_today' => $hasClassToday,
+            ];
+            if ($hasClassToday) {
+                $todayStudents[] = $item;
+            } else {
+                $otherStudents[] = $item;
+            }
+        }
+
+        usort($todayStudents, [self::class, 'compareInitial']);
+        usort($otherStudents, [self::class, 'compareInitial']);
+
+        $students = $showAll
+            ? array_merge($todayStudents, $otherStudents)
+            : $todayStudents;
+        if ($showAll) {
+            usort($students, [self::class, 'compareInitial']);
+        }
+        foreach ($students as &$s) {
+            unset($s['gbk_name']);
+        }
+        unset($s);
+
+        return [
+            'students' => $students,
+            'today_count' => count($todayStudents),
+            'other_count' => count($otherStudents),
+        ];
+    }
+
+    /** AJAX 查重（旧 ajax_check_duplicate）：今日该课程已销学生姓名列表 */
+    public static function duplicateToday(array $studentIds, int $courseId): array
+    {
+        $ts = self::tenantAnd();
+        $today = date('Y-m-d');
+        $names = [];
+        foreach ($studentIds as $sid) {
+            $sid = (int)$sid;
+            if ($sid <= 0) {
+                continue;
+            }
+            $exists = Db::first(
+                'SELECT id FROM course_records WHERE student_id = ? AND course_id = ? AND record_type = ? AND DATE(created_at) = ?' . $ts,
+                [$sid, $courseId, self::RECORD_TYPE_DEDUCT, $today]
+            );
+            if ($exists) {
+                $stu = Db::first('SELECT real_name FROM users WHERE id = ?' . $ts, [$sid]);
+                $names[] = (string)($stu['real_name'] ?? ('学员#' . $sid));
+            }
+        }
+        return $names;
+    }
+
+    // ---- 课时备份（旧 hour_backup.php） ----
+
+    /**
+     * 五段聚合 + 消耗分摊 + 上课日期（与 getStudentHourBreakdown 同口径，单 SQL 聚合版）。
+     * @param list<array{id:int,real_name:string}> $students
+     * @return list<array{id:int,name:string,main:float,gift:float,total:float,used:float,remain:float,dates:list<string>}>
+     */
+    public static function hourBackupRows(array $students): array
+    {
+        $ts = self::tenantAnd();
+        $ids = array_map(static fn($s) => (int)$s['id'], $students);
+        if ($ids === []) {
+            return [];
+        }
+        $idList = implode(',', $ids);
+
+        // 课时五段聚合（口径与旧 hour_backup.php 逐字一致）
+        $hourRows = Db::select(
+            "SELECT student_id,
+                    SUM(CASE WHEN record_type = " . self::RECORD_TYPE_RECHARGE . "
+                              AND (remark IS NULL OR (remark NOT LIKE '%赠送课时%' AND remark NOT LIKE '%推荐奖励%'))
+                             THEN hours ELSE 0 END) AS main_bought,
+                    SUM(CASE WHEN record_type = " . self::RECORD_TYPE_RECHARGE . "
+                              AND (remark LIKE '%赠送课时%' OR remark LIKE '%推荐奖励%')
+                             THEN hours ELSE 0 END) AS gift_bought,
+                    SUM(CASE WHEN record_type = " . self::RECORD_TYPE_DEDUCT . "
+                              AND remark LIKE '取消赠课 #%'
+                             THEN hours ELSE 0 END) AS gift_cancelled,
+                    SUM(CASE WHEN record_type = " . self::RECORD_TYPE_DEDUCT . "
+                              AND (remark IS NULL OR (remark NOT LIKE '取消赠课 #%' AND remark NOT LIKE '%退费%'))
+                             THEN hours ELSE 0 END) AS used,
+                    SUM(CASE WHEN record_type = " . self::RECORD_TYPE_DEDUCT . "
+                              AND remark LIKE '%退费%'
+                             THEN hours ELSE 0 END) AS refund_used
+             FROM course_records
+             WHERE student_id IN ({$idList})" . $ts . '
+             GROUP BY student_id'
+        );
+
+        $hoursMap = [];
+        foreach ($hourRows as $r) {
+            $main = max(0.0, (float)$r['main_bought']);
+            $gift = max(0.0, (float)$r['gift_bought'] - (float)$r['gift_cancelled']);
+            $used = (float)$r['used'];
+            $consume = max(0.0, $used + (float)$r['refund_used']);
+
+            $takeMain = min($consume, $main);
+            $takeGift = min(max(0.0, $consume - $main), $gift);
+
+            $hoursMap[(int)$r['student_id']] = [
+                'main' => $main,
+                'gift' => $gift,
+                'total' => $main + $gift,
+                'used' => $used,
+                'remain' => max(0.0, $main - $takeMain) + max(0.0, $gift - $takeGift),
+            ];
+        }
+
+        // 上课日期：实际销课（排除取消赠课、退费销课）按天聚合，标签 n.j / n.j×n
+        $attRows = Db::select(
+            "SELECT student_id, DATE(created_at) AS d, COUNT(*) AS c
+             FROM course_records
+             WHERE record_type = " . self::RECORD_TYPE_DEDUCT . "
+               AND (remark IS NULL OR (remark NOT LIKE '取消赠课 #%' AND remark NOT LIKE '%退费%'))
+               AND student_id IN ({$idList})" . $ts . '
+             GROUP BY student_id, DATE(created_at) ORDER BY d'
+        );
+        $attMap = [];
+        foreach ($attRows as $r) {
+            $tsDay = strtotime((string)$r['d']);
+            if (!$tsDay) {
+                continue;
+            }
+            $label = date('n.j', $tsDay);
+            if ((int)$r['c'] > 1) {
+                $label .= '×' . (int)$r['c'];
+            }
+            $attMap[(int)$r['student_id']][] = $label;
+        }
+
+        $rows = [];
+        foreach ($students as $s) {
+            $sid = (int)$s['id'];
+            $h = $hoursMap[$sid] ?? ['main' => 0.0, 'gift' => 0.0, 'total' => 0.0, 'used' => 0.0, 'remain' => 0.0];
+            $rows[] = [
+                'id' => $sid,
+                'name' => (string)$s['real_name'],
+                'main' => $h['main'],
+                'gift' => $h['gift'],
+                'total' => $h['total'],
+                'used' => $h['used'],
+                'remain' => $h['remain'],
+                'dates' => $attMap[$sid] ?? [],
+            ];
+        }
+        return $rows;
+    }
+
+    /** 课时数展示去尾零（旧 hb_num） */
+    public static function backupNum(float|int|string $v): string
+    {
+        $s = number_format((float)$v, 2, '.', '');
+        $s = rtrim(rtrim($s, '0'), '.');
+        return $s === '' ? '0' : $s;
+    }
+
+    // ---- 学生搜索（旧 userKeywordSql / chineseCharInitial / namePinyinInitials） ----
+
+    /** 单字拼音首字母（旧 chineseCharInitial，GB2312 区间法，非中英文字符返回 ''） */
+    public static function chineseCharInitial(string $char): string
+    {
+        if ($char === '') {
+            return '';
+        }
+        if (preg_match('/^[a-zA-Z]$/u', $char)) {
+            return strtolower($char);
+        }
+        $gb = @iconv('UTF-8', 'GB2312//IGNORE', $char);
+        if ($gb === false || strlen($gb) < 2) {
+            return '';
+        }
+        $asc = ord($gb[0]) * 256 + ord($gb[1]) - 65536;
+        $ranges = [
+            [-20319, -20284, 'a'], [-20283, -19776, 'b'], [-19775, -19219, 'c'],
+            [-19218, -18711, 'd'], [-18710, -18527, 'e'], [-18526, -18240, 'f'],
+            [-18239, -17923, 'g'], [-17922, -17418, 'h'], [-17417, -16475, 'j'],
+            [-16474, -16213, 'k'], [-16212, -15641, 'l'], [-15640, -15166, 'm'],
+            [-15165, -14923, 'n'], [-14922, -14915, 'o'], [-14914, -14631, 'p'],
+            [-14630, -14150, 'q'], [-14149, -14091, 'r'], [-14090, -13319, 's'],
+            [-13318, -12839, 't'], [-12838, -12557, 'w'], [-12556, -11848, 'x'],
+            [-11847, -11056, 'y'], [-11055, -10247, 'z'],
+        ];
+        foreach ($ranges as [$from, $to, $letter]) {
+            if ($asc >= $from && $asc <= $to) {
+                return $letter;
+            }
+        }
+        return '';
+    }
+
+    /** 姓名每个字的拼音首字母，如「张国栋」→ zgd（旧 namePinyinInitials） */
+    public static function pinyinInitials(string $name): string
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return '';
+        }
+        $out = '';
+        $len = mb_strlen($name, 'UTF-8');
+        for ($i = 0; $i < $len; $i++) {
+            $out .= self::chineseCharInitial(mb_substr($name, $i, 1, 'UTF-8'));
+        }
+        return $out;
+    }
+
+    /**
+     * 学生搜索条件（旧 userKeywordSql 等价，位置占位符版）：
+     * real_name / phone / username LIKE，纯字母关键词额外匹配姓名拼音首字母。
+     * @param list<string> $params 追加绑定的参数数组（引用追加）
+     */
+    public static function keywordSql(string $keyword, array &$params): string
+    {
+        $keyword = trim(mb_convert_kana($keyword, 'as', 'UTF-8'));
+        $sql = '(real_name LIKE ? OR phone LIKE ? OR username LIKE ?)';
+        array_push($params, '%' . $keyword . '%', '%' . $keyword . '%', '%' . $keyword . '%');
+        if (preg_match('/^[a-zA-Z]+$/', $keyword)) {
+            $needle = strtolower($keyword);
+            $rows = Db::select(
+                "SELECT id, real_name FROM users WHERE role = ? AND status != -1"
+                . " AND LEFT(username, 3) <> 'wx_'" . self::tenantAnd(),
+                [self::ROLE_STUDENT]
+            );
+            $ids = [];
+            foreach ($rows as $row) {
+                $initials = self::pinyinInitials((string)($row['real_name'] ?? ''));
+                if ($initials !== '' && str_contains($initials, $needle)) {
+                    $ids[] = (int)$row['id'];
+                }
+            }
+            if ($ids !== []) {
+                $sql = '(real_name LIKE ? OR phone LIKE ? OR username LIKE ? OR id IN (' . implode(',', $ids) . '))';
+            }
+        }
+        return $sql;
+    }
+
+    /** 打印/导出表头机构名：tenants.name 回退 site_name 设置（旧三级回退，新框架无 CampusService） */
+    public static function schoolName(): string
+    {
+        try {
+            $t = Db::first('SELECT name FROM tenants WHERE id = ? LIMIT 1', [self::tid()]);
+            $name = trim((string)($t['name'] ?? ''));
+            if ($name !== '') {
+                return $name;
+            }
+        } catch (\Throwable $e) {
+            // 静默
+        }
+        return trim(self::getSetting('site_name', ''));
+    }
+
+    // ---- class_times 域辅助（旧 class_time_capacity.php 管理端子集） ----
+
+    /** class_times.max_students 列兜底（P10b ensureSchema 同款 SHOW COLUMNS 模式，幂等） */
+    public static function ensureMaxStudentsColumn(): void
+    {
+        try {
+            if (!Db::scalar("SHOW COLUMNS FROM `class_times` LIKE 'max_students'")) {
+                Db::execute("ALTER TABLE `class_times` ADD COLUMN `max_students` INT NOT NULL DEFAULT 50 COMMENT '同一课程+老师下该时段可容纳学生数，0为不限' AFTER status");
+            }
+        } catch (\Throwable $e) {
+            // 无建表权限时静默（与旧版一致）
+        }
+    }
+
+    /** pending_class_time / pending_class_time_at 列兜底（P10b ensureSchema 同款，供本批页复用） */
+    public static function ensurePendingColumns(): void
+    {
+        try {
+            foreach ([
+                ['student_courses', 'pending_class_time', 'TEXT NULL'],
+                ['student_courses', 'pending_class_time_at', 'DATETIME NULL'],
+            ] as [$table, $column, $definition]) {
+                if (!Db::scalar("SHOW COLUMNS FROM `{$table}` LIKE '{$column}'")) {
+                    Db::execute("ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}");
+                }
+            }
+        } catch (\Throwable $e) {
+            // 静默
+        }
+    }
+
+    /** 校区默认容纳人数（旧 getCampusClassTimeMaxStudents：租户总校 tenant_campuses.class_time_max_students，0=不限） */
+    public static function campusDefaultMax(): int
+    {
+        try {
+            $row = Db::first(
+                'SELECT class_time_max_students FROM tenant_campuses WHERE tenant_id = ? AND is_head = 1 ORDER BY id ASC LIMIT 1',
+                [self::tid()]
+            );
+            return max(0, (int)($row['class_time_max_students'] ?? 0));
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /** 时段容纳人数（行或数值，0=不限） */
+    public static function slotMax(array|int|null $rowOrMax): int
+    {
+        if (is_array($rowOrMax)) {
+            return max(0, (int)($rowOrMax['max_students'] ?? 0));
+        }
+        return max(0, (int)($rowOrMax ?? 0));
+    }
+
+    /** 时段标签（旧 formatClassTimeSlotLabel：周一 16:30-18:00） */
+    public static function slotLabel(array $ct): string
+    {
+        $day = self::DAYS[(int)($ct['day_of_week'] ?? 0)] ?? '';
+        return trim($day . ' ' . substr((string)($ct['start_time'] ?? ''), 0, 5) . '-' . substr((string)($ct['end_time'] ?? ''), 0, 5));
+    }
+
+    /** 各时段已排学生（旧 getStudentsGroupedByClassTimeSlot：slot_id => 学生列表） */
+    public static function slotStudentsMap(): array
+    {
+        $ts = self::tenantAnd('sc');
+        $rows = Db::select(
+            "SELECT sc.class_time, sc.student_id,
+                    u.real_name, u.phone,
+                    c.name AS course_name,
+                    tu.real_name AS teacher_name
+             FROM student_courses sc
+             INNER JOIN users u ON sc.student_id = u.id
+             LEFT JOIN courses c ON sc.course_id = c.id
+             LEFT JOIN users tu ON sc.teacher_id = tu.id
+             WHERE sc.class_time IS NOT NULL AND sc.class_time != '' AND sc.class_time != '[]' AND sc.class_time != 'null'" . $ts
+        );
+        $map = [];
+        foreach ($rows as $row) {
+            $ids = json_decode((string)$row['class_time'], true);
+            if (!is_array($ids)) {
+                continue;
+            }
+            foreach ($ids as $id) {
+                $id = (int)$id;
+                if ($id <= 0) {
+                    continue;
+                }
+                $map[$id][] = [
+                    'student_id' => (int)$row['student_id'],
+                    'real_name' => (string)($row['real_name'] ?? ''),
+                    'phone' => (string)($row['phone'] ?? ''),
+                    'course_name' => (string)($row['course_name'] ?? ''),
+                    'teacher_name' => (string)($row['teacher_name'] ?? ''),
+                ];
+            }
+        }
+        return $map;
+    }
+
+    /** 星期分组时段行 */
+    public static function allSlots(): array
+    {
+        return Db::select('SELECT * FROM class_times WHERE 1=1' . self::tenantAnd() . ' ORDER BY day_of_week, start_time');
+    }
+}

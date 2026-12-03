@@ -24,7 +24,42 @@ th{background:#fafafa;color:#555}
 <body>
 <div class="wrap">
   <h1>课程管理 <span class="tag">插件：course</span></h1>
-  <div class="panel"><a href="<?= e(TenantResolver::url('course/create')) ?>">+ 新增课程</a></div>
+  <div class="panel">
+    <a href="<?= e(TenantResolver::url('course/create')) ?>">+ 新增课程</a> ·
+    <a href="<?= e(TenantResolver::url('course/renewal/edit')) ?>">+ 新增续费包</a> ·
+    <a href="<?= e(TenantResolver::url('course/records')) ?>">消课记录</a> ·
+    <a href="<?= e(TenantResolver::url('course/record-add')) ?>">消课录入</a> ·
+    <a href="<?= e(TenantResolver::url('course/recharge')) ?>">学生充值</a> ·
+    <a href="<?= e(TenantResolver::url('course/class-times')) ?>">上课时间</a> ·
+    <a href="<?= e(TenantResolver::url('course/hour-backup')) ?>">课时备份</a>
+  </div>
+  <?php if (!empty($packages)): ?>
+  <div class="panel">
+    <strong>续费包</strong>
+    <table>
+      <thead><tr><th>ID</th><th>名称</th><th>关联课程</th><th>课时</th><th>价格</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      <?php foreach ($packages as $pkg): ?>
+        <tr>
+          <td><?= e($pkg['id']) ?></td>
+          <td><?= e($pkg['name']) ?></td>
+          <td><?= e($pkg['course_name'] ?: ('#' . $pkg['course_id'])) ?></td>
+          <td><?= e($pkg['lessons']) ?></td>
+          <td>¥<?= e($pkg['price']) ?></td>
+          <td><?= (int)$pkg['status'] === 1 ? '启用' : '禁用' ?></td>
+          <td>
+            <a href="<?= e(TenantResolver::url('course/renewal/edit/' . $pkg['id'])) ?>">编辑</a>
+            <form method="post" action="<?= e(TenantResolver::url('course/renewal/delete/' . $pkg['id'])) ?>" style="display:inline" onsubmit="return confirm('确定删除该续费包？')">
+              <input type="hidden" name="_csrf" value="<?= e(\App\Core\Csrf::token()) ?>">
+              <button type="submit" style="background:#dc2626;border-color:#dc2626;color:#fff;border:1px solid;border-radius:5px;padding:2px 8px;cursor:pointer">删除</button>
+            </form>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
   <div class="panel" style="padding:0;overflow:hidden">
     <?php if ($rows === []): ?>
       <div class="empty">暂无课程数据</div>

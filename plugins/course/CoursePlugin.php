@@ -39,6 +39,34 @@ final class CoursePlugin implements PluginInterface
         $router->post('/list', [$portal, 'courseList'], [...$student, Csrf::middleware()]);
         $router->get('/time/select', [$portal, 'selectTime'], $studentRole);
         $router->any('/time/edit/{id}', [$portal, 'editTime'], [...$studentRole, Csrf::middleware()]);
+
+        // ---- P11c 消课 / 充值 / 课时备份（迁移自旧 pages/ 管理页） ----
+        $recordGuard = [Auth::requireRole(2, 3), FeatureGate::middleware('course.manage')];
+        $rechargeGuard = [Auth::requireRole(3), FeatureGate::middleware('course.manage')];
+        $record = controllers\CourseRecordController::class;
+        // 消课记录：管理/老师视角（学生视角走 my-records，决策 C1）
+        $router->get('/records', [$record, 'records'], $recordGuard);
+        $router->post('/records', [$record, 'records'], [...$recordGuard, Csrf::middleware()]);
+        $router->get('/my-records', [$record, 'myRecords'], $student);
+        $router->get('/record-add', [$record, 'recordAdd'], $recordGuard);
+        $router->post('/record-add', [$record, 'recordAdd'], [...$recordGuard, Csrf::middleware()]);
+        $router->get('/recharge', [$record, 'recharge'], $rechargeGuard);
+        $router->post('/recharge', [$record, 'recharge'], [...$rechargeGuard, Csrf::middleware()]);
+        // 课时备份：无 FeatureGate（决策 C4）；签名导出允许无会话访问，
+        // 故此处不挂 requireRole，权限/签名校验全部在 hourBackup() 内部完成（旧 hb_sig_deny 口径）。
+        $router->get('/hour-backup', [$record, 'hourBackup']);
+
+        // ---- P11c 上课时间管理（迁移自旧 pages/class_time_list.php） ----
+        $schedule = controllers\CourseScheduleController::class;
+        $router->get('/class-times', [$schedule, 'index'], $rechargeGuard);
+        $router->post('/class-times', [$schedule, 'index'], [...$rechargeGuard, Csrf::middleware()]);
+
+        // ---- P11c 续费包管理（迁移自旧 pages/renewal_package_edit.php / _delete.php） ----
+        $router->get('/renewal/edit', [controllers\CourseController::class, 'renewalEdit'], $editGuard);
+        $router->post('/renewal/edit', [controllers\CourseController::class, 'renewalEdit'], $editGuard);
+        $router->get('/renewal/edit/{id}', [controllers\CourseController::class, 'renewalEdit'], $editGuard);
+        $router->post('/renewal/edit/{id}', [controllers\CourseController::class, 'renewalEdit'], $editGuard);
+        $router->post('/renewal/delete/{id}', [controllers\CourseController::class, 'renewalDelete'], [...$editGuard, Csrf::middleware()]);
     }
 
     public function menu(): array
