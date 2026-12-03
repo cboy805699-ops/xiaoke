@@ -3,6 +3,11 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## 框架修复 — `_r` URL 租户会话恢复（详档 `CHANGES-R-TENANT.md`）
+
+- `TenantResolver::shouldRestoreFromSession()`：`_r` 非空即允许从会话恢复租户，仅排除 `platform/` 前缀（官网+平台后台保持公共上下文）；解析优先级（域名/显式参数→会话）不变，生产主路径无行为变化
+- 新增 `tests/r_tenant_test.php`（8 用例：CLI 5 场景 + HTTP 强区分）；全量回归 63 用例全过（r_tenant 8 + payment 14 + referral 18 + p11a 8 + p11b 15）
+
 ## P11b — 学员管理扩展（详档 `CHANGES-P11b.md`）
 
 - B 域 14 action 迁移：详情/微信绑定审核/微信访客/回收站三件套/选课开课/双排课页/学程时效/到期提醒/赠课/退费/分配老师（`select_course_time` 学生端 P10b 已覆盖，移出）
@@ -165,6 +170,6 @@
 ## 当前状态
 
 - 插件：demo / student / course / checkin / homework / copybook / news / banner / booking / points / mp / referral / platform / auth / portal，路由 186 条（实测 224）
-- 测试：`php tests/referral_test.php`（18 用例）、`php tests/payment_test.php`（14 用例，需先 export OPENSSL_CONF）、`php tests/p11a_admin_test.php`（8 用例）、`php tests/p11b_student_test.php`（15 用例，需 8910 服务器）
+- 测试：`php tests/referral_test.php`（18 用例）、`php tests/payment_test.php`（14 用例，需先 export OPENSSL_CONF）、`php tests/p11a_admin_test.php`（8 用例）、`php tests/p11b_student_test.php`（15 用例，需 8910 服务器）、`php tests/r_tenant_test.php`（8 用例，HTTP 段需 8910 服务器）
 - 登录界面：✅ 已重写（auth 插件，仅账号密码；守卫已切新登录页）；旧站页面未动（只读），随切流退役
-- 待办：P11c 课程课时 → P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾（详见 `docs/PLAN-P11.md`）；支付回调地址切换待 P11a 验收后单独执行（D1）；小程序发版时执行真机检查单 7 项；`_r` URL 租户上下文恢复是否框架级修复待评估（见 CHANGES-P11b §五）
+- 待办：P11c 课程课时 → P11d 签到核销+作业教务 → P11e 内容运营（先精确 diff）→ P11f 系统设置+收尾（详见 `docs/PLAN-P11.md`）；支付回调地址切换待 P11a 验收后单独执行（D1）；小程序发版时执行真机检查单 7 项（~~`_r` URL 租户上下文恢复~~ ✅ 已框架级修复，见 `CHANGES-R-TENANT.md`）

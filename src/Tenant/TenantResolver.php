@@ -159,7 +159,16 @@ class TenantResolver
             return true;
         }
         $action = trim((string)($req->query('action', '')));
-        return $action !== '' && $action !== 'saas_home';
+        if ($action !== '' && $action !== 'saas_home') {
+            return true;
+        }
+        // 新框架 _r 路由：允许从会话恢复租户。platform 插件承载官网 + 平台后台，
+        // 保持公共上下文，不从租户会话恢复（避免平台页被 requireActive 的租户状态连累）。
+        $r = trim((string)($req->query('_r', '')));
+        if ($r === '' || str_starts_with($r, 'platform/')) {
+            return false;
+        }
+        return true;
     }
 
     private static function hostInList(string $host, string $constantName): bool
