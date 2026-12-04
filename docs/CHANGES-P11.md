@@ -81,4 +81,6 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | `c8bc9b3` | 管理员登录后门户页看不到进入教务后台的入口（黑导航顶栏只在后台页渲染） | 门户页头对 role=2/3 增加“管理后台”按钮，直达 `student` 路由；学员角色不显示 | 临时管理员/学员账号实测：管理员显示且后台页 200，学员不显示；全量 140 用例全绿 |
 | `b72d579` | 个人中心“常用管理”里字帖生成/积分管理/商品管理点开 404（未登记 ACTION_MAP 回落旧站），“管理设置”跳的是门户首页 | `PortalPlugin::ACTION_MAP` 补 `copybook_list→copybook`、`points_list→points`、`point_product_list→points/products`；管理设置改跳 `system/settings` | 临时管理员账号逐项探测六个入口全部 200、管理设置 200；全量 140 用例全绿、对账通过（回归前清理 104 个历史遗留 pt_ 测试账号以避开人数限额） |
 
+| `0593dc7` | p11e 测试每次遗留 13 个 `pt_` 用户，累积后触发 p11b 学员人数限额导致“回收站恢复”用例失败 | p11e 关闭钩子补 `DELETE FROM users WHERE id IN (...)`；历史残留 104 个已清理 | p11e 连跑 2 次残留 0；全量 140 全绿、对账通过 |
+
 **给开发的注意点**：`auth::login` 视图新增 `$siteName` 变量；`portal::navData()` 新增 `isStudent` 键且 `isLoggedIn` 语义放宽——任何依赖“isLoggedIn 即学生”的旧假设须改用 `isStudent`。历史阶段文档已归档至 `docs/archive/`，活跃文档仅保留本总览、D1 两份、CHANGELOG、MIGRATION、PLUGIN-DEVELOPMENT、REFACTOR-PLAN。
