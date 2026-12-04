@@ -170,7 +170,6 @@ final class WechatPay
 
     private static function defaultNotifyUrl(): string
     {
-        $base = ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-        return rtrim($base, '/') . '/v2.php?_r=platform/site/pay-notify/wechat';
+        return PaymentUrl::baseUrl() . '/v2.php?_r=platform/site/pay-notify/wechat';
     }
 }

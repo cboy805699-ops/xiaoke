@@ -405,4 +405,58 @@ test('checkout 回跳（HTTP）：已支付订单 paid=1 展示成功', function
     assert_true(str_contains($html, '支付成功'), '已付订单回跳应展示成功');
 });
 
+test('默认回调地址协议探测（D1 路径 B）：对齐旧站 buildSiteUrl', function () {
+    // 反射调用私有 defaultNotifyUrl，验证四种 https 信号 + http 回退（D1 路径 B 不写死，按请求域名动态拼）
+    $wx = new ReflectionMethod(WechatPay::class, 'defaultNotifyUrl');
+    $wx->setAccessible(true);
+    $ali = new ReflectionMethod(Alipay::class, 'defaultNotifyUrl');
+    $ali->setAccessible(true);
+
+    $keys = ['REQUEST_SCHEME', 'HTTPS', 'SERVER_PORT', 'HTTP_X_FORWARDED_PROTO', 'HTTP_HOST'];
+    $saved = [];
+    foreach ($keys as $k) {
+        $saved[$k] = $_SERVER[$k] ?? null;
+    }
+    $set = static function (array $srv) use ($keys): void {
+        foreach ($keys as $k) {
+            unset($_SERVER[$k]);
+        }
+        foreach ($srv as $k => $v) {
+            $_SERVER[$k] = $v;
+        }
+    };
+    try {
+        $httpsCases = [
+            'REQUEST_SCHEME=https' => ['REQUEST_SCHEME' => 'https', 'HTTP_HOST' => 'pay.example.com'],
+            'HTTPS=on' => ['REQUEST_SCHEME' => 'http', 'HTTPS' => 'on', 'HTTP_HOST' => 'pay.example.com'],
+            'SERVER_PORT=443' => ['REQUEST_SCHEME' => 'http', 'SERVER_PORT' => '443', 'HTTP_HOST' => 'pay.example.com'],
+            'X-Forwarded-Proto=https' => ['REQUEST_SCHEME' => 'http', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_HOST' => 'pay.example.com'],
+            'X-Forwarded-Proto=https,http' => ['REQUEST_SCHEME' => 'http', 'HTTP_X_FORWARDED_PROTO' => 'https,http', 'HTTP_HOST' => 'pay.example.com'],
+        ];
+        foreach ($httpsCases as $label => $srv) {
+            $set($srv);
+            assert_same('https://pay.example.com/v2.php?_r=platform/site/pay-notify/wechat', (string)$wx->invoke(null), "微信 https：$label");
+            assert_same('https://pay.example.com/v2.php?_r=platform/site/pay-notify/alipay', (string)$ali->invoke(null), "支付宝 https：$label");
+        }
+        // http 正常场景
+        $set(['REQUEST_SCHEME' => 'http', 'HTTP_HOST' => 'pay.example.com']);
+        assert_same('http://pay.example.com/v2.php?_r=platform/site/pay-notify/wechat', (string)$wx->invoke(null), '微信 http 保持 http');
+        assert_same('http://pay.example.com/v2.php?_r=platform/site/pay-notify/alipay', (string)$ali->invoke(null), '支付宝 http 保持 http');
+        // HTTPS=off 不强升 https
+        $set(['REQUEST_SCHEME' => 'http', 'HTTPS' => 'off', 'HTTP_HOST' => 'pay.example.com']);
+        assert_true(str_starts_with((string)$wx->invoke(null), 'http://'), 'HTTPS=off 不升 https');
+        // CLI / 无 host 回退 localhost
+        $set([]);
+        assert_same('http://localhost/v2.php?_r=platform/site/pay-notify/wechat', (string)$wx->invoke(null), '无 host 回退 localhost');
+    } finally {
+        foreach ($keys as $k) {
+            if ($saved[$k] === null) {
+                unset($_SERVER[$k]);
+            } else {
+                $_SERVER[$k] = $saved[$k];
+            }
+        }
+    }
+});
+
 exit(run());

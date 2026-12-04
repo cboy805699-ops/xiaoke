@@ -121,21 +121,24 @@ php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json
    - 两者均进入 `handleNotify` 验签逻辑并正确拒绝伪造签名，**无 500 / 404**，回调链路通。
 4. **对账基线**：`tests/pay_reconcile.php` 退出码 0，无结构性异常（详见第一节与第八节）。
 
-### ⚠️ 路径 B 协议拼装隐患（需生产确认，未改代码）
+### 路径 B 协议拼装隐患 —— 已修复（2026-12-04）
 
-新框架 `WechatPay/Alipay::defaultNotifyUrl()` **只读 `REQUEST_SCHEME`**，不读 `HTTPS` / `HTTP_X_FORWARDED_PROTO`；
-旧站 `buildSiteUrl()` 则有完整探测（`HTTPS=on` / `SERVER_PORT=443` / `X-Forwarded-Proto:https` 均识别为 https）。
-实测：当 `REQUEST_SCHEME=http` 且 `HTTPS=on`（典型 Nginx/CDN 反代场景）时，新框架仍拼出 `http://` 回调地址。
+新框架原 `WechatPay/Alipay::defaultNotifyUrl()` 只读 `REQUEST_SCHEME`，不读 `HTTPS` / `HTTP_X_FORWARDED_PROTO`，
+在反代场景（`REQUEST_SCHEME=http` + `HTTPS=on`）会拼出 `http://` 回调，可能被网关拒收。
 
-**影响**：若生产是 HTTPS 入口但 FastCGI 未透传 `REQUEST_SCHEME=https`，回调地址会变成 `http://`，
-可能被微信/支付宝拒收或降级。路径 B 依赖默认地址，故此风险必须消除后再切换。处理方式二选一（待拍板，本批不动）：
-- **a)** 在 Web 服务器/FastCGI 层确保 `REQUEST_SCHEME` 与真实协议一致（推荐，零代码改动，符合路径 B「不写死」）；
-- **b)** 把新框架 `defaultNotifyUrl()` 的协议探测对齐旧站 `buildSiteUrl()`（改框架代码，需回归 payment 用例 14 条）。
+**已按「改默认地址协议探测对齐旧站」处理**：新增 `src/Payment/PaymentUrl.php`（`baseUrl()/scheme()/host()`），
+协议探测逐字对齐旧站 `buildSiteUrl()` 四路信号——`HTTPS` 非 off、`SERVER_PORT=443`、`REQUEST_SCHEME=https`、
+`HTTP_X_FORWARDED_PROTO` 含 `https`；`WechatPay::defaultNotifyUrl` 与 `Alipay::siteBaseUrl`（含 return_url）均改走该 helper。
+仍按请求域名动态拼、**不读 SITE_URL、不写死**，符合路径 B 决策。
+
+验证：`tests/payment_test.php` 新增协议探测用例覆盖四路 https 信号 + http 保持 + HTTPS=off 不强升 + CLI 回退 localhost；
+payment 专项 15/15、全量 9 套件 **139 用例全绿**，对账通过。
 
 ## 九、待项目负责人拍板
 
 - [x] 路径选择：**路径 B（留空走默认、不写死）** —— 已定。
-- [ ] 确认生产域名与协议；**确认反代已透传 `REQUEST_SCHEME=https`**（否则按第九节 a/b 处理）。
+- [x] 协议探测对齐旧站、反代场景 https 拼装正确性 —— 已修复并回归（见上）。
+- [ ] 确认生产域名与协议（虽已支持四路探测，仍建议确认入口域名为 `xiaoke.hdbjwl.cn` 且对外 HTTPS）。
 - [ ] 确认生产商户凭证已配置（当前库全空）。
 - [ ] 确认 P11a 验收通过、指定切换窗口（路径 B 下配置零变更，主要动作是入口切流与观察）。
 - [ ] 商户平台侧回调配置若为外部操作，需你自行执行或授权；配置零变更后通常无需改动商户平台。

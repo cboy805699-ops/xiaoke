@@ -150,7 +150,7 @@ final class Alipay
 
     private static function siteBaseUrl(): string
     {
-        return ($_SERVER['REQUEST_SCHEME'] ?? 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        return PaymentUrl::baseUrl();
     }
 
     private static function defaultNotifyUrl(): string

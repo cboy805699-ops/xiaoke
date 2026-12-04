@@ -3,6 +3,12 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## D1 — 支付回调切换准备（详档 `D1-PAY-NOTIFY-CUTOVER.md`）
+
+- 路径 B 已定：两键 `wechat_pay_notify_url`/`alipay_notify_url` 留空走默认、不写死（配置零变更，现状即目标态）；新增只读对账门禁 `tests/pay_reconcile.php`（状态分布/已付字段完整性/状态机/重复/金额口径/订阅一致性，支持 `--snapshot` 基线对比，异常退出码 1）
+- 默认回调地址协议探测对齐旧站 `buildSiteUrl()`：新增 `src/Payment/PaymentUrl.php`，识别 `HTTPS` 非 off / `SERVER_PORT=443` / `REQUEST_SCHEME=https` / `X-Forwarded-Proto` 含 https 四路信号；`WechatPay::defaultNotifyUrl` 与 `Alipay::siteBaseUrl`（含 return_url）改走该 helper，仍按请求域名动态拼、不读 SITE_URL
+- payment 用例 14→15（新增协议探测用例覆盖四路 https + http 保持 + HTTPS=off 不强升 + CLI 回退）；全量 **139 用例全绿**，对账通过
+
 ## P11e — 内容运营（详档 `CHANGES-P11e.md` / 总览 `CHANGES-P11.md`）
 
 - 实迁 8 action：海报背景列表/编辑、招生海报设计器、新闻评论 AJAX（list/post/article_react 三契约）、公开视频列表/编辑、班级通知、单页富文本；`home_design` 未注册、`banner_list`/`copybook_edit` 已覆盖
