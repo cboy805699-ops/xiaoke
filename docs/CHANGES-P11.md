@@ -79,5 +79,6 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | `d4d88f6` | 管理员登录后门户顶栏仍显示“登录”按钮（旧版 `isStudent()` 判定沿用） | `PortalService::navData()` 登录态改为所有已登录角色，`user` 从会话填充；剩余课时/消息等学员专属数据仍仅 role=1 查询；头像弹窗“剩余课时”仅学员显示 | 临时管理员账号实测：登录后“登录”按钮消失、头像按钮出现，账号已删；全量 140 用例全绿、对账通过 |
 
 | `c8bc9b3` | 管理员登录后门户页看不到进入教务后台的入口（黑导航顶栏只在后台页渲染） | 门户页头对 role=2/3 增加“管理后台”按钮，直达 `student` 路由；学员角色不显示 | 临时管理员/学员账号实测：管理员显示且后台页 200，学员不显示；全量 140 用例全绿 |
+| `b72d579` | 个人中心“常用管理”里字帖生成/积分管理/商品管理点开 404（未登记 ACTION_MAP 回落旧站），“管理设置”跳的是门户首页 | `PortalPlugin::ACTION_MAP` 补 `copybook_list→copybook`、`points_list→points`、`point_product_list→points/products`；管理设置改跳 `system/settings` | 临时管理员账号逐项探测六个入口全部 200、管理设置 200；全量 140 用例全绿、对账通过（回归前清理 104 个历史遗留 pt_ 测试账号以避开人数限额） |
 
 **给开发的注意点**：`auth::login` 视图新增 `$siteName` 变量；`portal::navData()` 新增 `isStudent` 键且 `isLoggedIn` 语义放宽——任何依赖“isLoggedIn 即学生”的旧假设须改用 `isStudent`。历史阶段文档已归档至 `docs/archive/`，活跃文档仅保留本总览、D1 两份、CHANGELOG、MIGRATION、PLUGIN-DEVELOPMENT、REFACTOR-PLAN。
