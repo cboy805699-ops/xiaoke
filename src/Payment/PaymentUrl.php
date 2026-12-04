@@ -8,35 +8,31 @@
  *
  * 刻意不读 SITE_URL：新框架不依赖该配置（旧站 .env 的 SITE_URL 曾为内网地址），
  * 保持「按请求域名动态拼、不写死」，符合 D1 路径 B 决策。
+ * 实现已收敛到公共 App\Core\SiteUrl，此类保留为支付域入口，调用方无需改动。
  */
 declare(strict_types=1);
 
 namespace App\Payment;
+
+use App\Core\SiteUrl;
 
 final class PaymentUrl
 {
     /** 站点根地址（含协议与 host，不带尾斜杠），如 https://xiaoke.hdbjwl.cn */
     public static function baseUrl(): string
     {
-        return self::scheme() . '://' . self::host();
+        return SiteUrl::baseUrl();
     }
 
     /** 协议：对齐旧站 buildSiteUrl 的四路探测 */
     public static function scheme(): string
     {
-        $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
-            || (!empty($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-            || (isset($_SERVER['REQUEST_SCHEME']) && strtolower((string)$_SERVER['REQUEST_SCHEME']) === 'https')
-            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
-                && str_contains(strtolower((string)$_SERVER['HTTP_X_FORWARDED_PROTO']), 'https'));
-
-        return $https ? 'https' : 'http';
+        return SiteUrl::scheme();
     }
 
     /** 请求域名；CLI 或缺省回退 localhost */
     public static function host(): string
     {
-        $host = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
-        return $host !== '' ? $host : 'localhost';
+        return SiteUrl::host();
     }
 }

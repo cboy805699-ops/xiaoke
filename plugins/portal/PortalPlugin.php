@@ -119,6 +119,10 @@ class PortalPlugin implements PluginInterface
         'news_comment_ajax'   => 'news/comment-ajax',
         'public_video_list'   => 'portal/videos',
         'public_video_edit'   => 'portal/videos/edit',
+        'banner_list'         => 'banner',
+        'banner_edit'         => 'banner/edit/{id}',
+        'news_list'           => 'news',
+        'news_edit'           => 'news/edit/{id}',
         'notice_list'         => 'portal/notices',
         'page_content_manage' => 'portal/pages',
     ];
@@ -172,6 +176,9 @@ class PortalPlugin implements PluginInterface
         $router->get('/home', [controllers\PortalController::class, 'home']);
         // 登出：机构用户清 user 身份；mp web-view 内渲染 reLaunch 桥接页
         $router->get('/logout', [controllers\PortalController::class, 'logout']);
+        // 管理后台首页（旧 pages/index.php 宫格）：老师/管理员可见
+        $staff = Auth::requireRole(2, 3);
+        $router->get('/admin-home', [controllers\AdminHomeController::class, 'index'], [$staff]);
 
         // ---- P10c 消息域（迁移自旧 pages/message_*.php + notice_*.php） ----
         $user = [static function (\App\Core\Request $req): void { Auth::requireUser($req); }];

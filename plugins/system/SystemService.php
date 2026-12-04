@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Plugin\system;
 
 use App\Core\Db;
+use App\Core\SiteUrl;
 use App\Tenant\TenantResolver;
 
 /**
@@ -58,8 +59,8 @@ final class SystemService
             'footer_copyright' => $copyright,
             'site_logo' => $logo,
             'tenant_name' => (string)($tenant['name'] ?? $siteName),
-            'login_url' => function_exists('getCopybookLoginUrl') ? (string)getCopybookLoginUrl() : '',
-            'school_entry_url' => rtrim((string)(defined('SITE_URL') ? SITE_URL : ''), '/') . '/school.php?tenant=' . rawurlencode($slug),
+            'login_url' => self::siteLoginUrl($slug),
+            'school_entry_url' => SiteUrl::baseUrl() . TenantResolver::url('portal/home', ['tenant' => $slug]),
             'qr_login_url' => TenantResolver::url('system/qr', ['type' => 'login', 'size' => 200, 'v' => $bust]),
             'qr_mp_url' => TenantResolver::url('system/qr', ['type' => 'mp', 'v' => $bust . ($mpConfigured ? '1' : '0')]),
             'mp_path' => (string)($mp['mpPath'] ?? ('/pages/entry/entry?tenant=' . rawurlencode($slug))),
@@ -117,6 +118,12 @@ final class SystemService
         }
     }
 
+    /** 机构登录链接：按当前请求域名动态拼新框架 auth/login，不再读旧站 SITE_URL 内网地址 */
+    public static function siteLoginUrl(string $slug): string
+    {
+        return SiteUrl::baseUrl() . TenantResolver::url('auth/login', ['tenant' => $slug]);
+    }
+
     /** 旧 tenant_qr.php：PNG 字节（''=需回退公共二维码） */
     public static function qrPng(string $type, int $size): string
     {
@@ -125,13 +132,46 @@ final class SystemService
         if ($type === 'mp') {
             return function_exists('buildTenantMpQrPng') ? (string)buildTenantMpQrPng($slug) : '';
         }
-        return function_exists('buildTenantLoginQrPng') ? (string)buildTenantLoginQrPng($size) : '';
+        // 登录码必须编码新框架登录地址；旧 buildTenantLoginQrPng 编码 getCopybookLoginUrl()
+        // （旧站 SITE_URL，常为内网 IP），学员扫码会落到已下线的旧入口。
+        return self::loginQrPng($size, $slug);
     }
 
+    /** 以新框架登录链接生成 PNG，沿用旧版磁盘缓存 / LOGO 叠加口径 */
+    private static function loginQrPng(int $size, string $slug): string
+    {
+        $size = max(80, min(512, $size));
+        $loginUrl = self::siteLoginUrl($slug);
+        $logo = function_exists('loadSiteLogo') ? (string)loadSiteLogo() : '';
+        $key = 'new_t' . TenantResolver::id() . '_login_' . $size . '_' . substr(md5($loginUrl . '|' . $logo), 0, 16);
+        $cached = function_exists('readTenantQrCache') ? readTenantQrCache($key) : null;
+        if ($cached !== null && $cached !== '') {
+            return $cached;
+        }
+        $api = 'https://api.qrserver.com/v1/create-qr-code/?size=' . $size . 'x' . $size
+            . '&margin=6&data=' . rawurlencode($loginUrl);
+        $bin = function_exists('fetchBinaryUrl') ? fetchBinaryUrl($api, 4) : null;
+        if ($bin === null || $bin === '') {
+            return '';
+        }
+        if ($logo !== '' && function_exists('overlayLogoOnQrPng')) {
+            $composed = overlayLogoOnQrPng($bin, $logo, 0.34);
+            if ($composed !== null) {
+                $bin = $composed;
+            }
+        }
+        if (function_exists('writeTenantQrCache')) {
+            writeTenantQrCache($key, $bin);
+        }
+        return $bin;
+    }
+
+    /** 二维码服务不可达时的公共二维码回退，同样指向新框架登录地址 */
     public static function qrFallbackUrl(int $size): string
     {
-        self::bootLegacy();
-        return function_exists('getCopybookQrImageUrl') ? (string)getCopybookQrImageUrl($size) : '';
+        $size = max(80, min(256, $size));
+        return 'https://api.qrserver.com/v1/create-qr-code/?size=' . $size . 'x' . $size
+            . '&margin=6&data=' . rawurlencode(self::siteLoginUrl(TenantResolver::slug()));
     }
 
     // ================= 菜单管理 =================
