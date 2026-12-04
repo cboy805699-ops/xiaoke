@@ -83,32 +83,36 @@ final class PaymentService
 
     /**
      * 支付成功落账：事务内更新订单 + 续期租户订阅。
-     * 幂等：仅当订单仍为待付时才处理（重复回调第二次查不到待付订单直接返回失败响应）。
+     *
+     * 幂等（含并发）：以「带 pay_status=0 条件的 UPDATE 影响行数」做原子抢占——
+     * 只有把待付订单真正改成已付的那一方才续期；并发回调下另一方阻塞等待后
+     * 当前读重新判定条件，影响 0 行，直接返回失败，不会重复续期。
+     * 曾有的隐患：SELECT 在事务外 + UPDATE 只按 id，两个并发回调可各自读到待付而重复续期。
      *
      * @return array<string,mixed>
      */
     public static function markPaid(string $orderNo, string $tradeNo, string $payMethod): array
     {
-        $order = Db::first(
-            'SELECT * FROM orders WHERE order_no = ? AND pay_status = ?',
-            [$orderNo, self::PAY_STATUS_PENDING]
-        );
-        if (!$order) {
-            return ['success' => false, 'message' => '订单不存在或已支付'];
-        }
-
         try {
-            Db::transaction(function () use ($order, $tradeNo, $payMethod): void {
-                Db::update('orders', [
+            return Db::transaction(function () use ($orderNo, $tradeNo, $payMethod): array {
+                $affected = Db::update('orders', [
                     'pay_status' => self::PAY_STATUS_PAID,
                     'trade_no' => $tradeNo,
                     'paid_at' => date('Y-m-d H:i:s'),
                     'pay_method' => $payMethod,
-                ], 'id = ?', [(int)$order['id']]);
+                ], 'order_no = ? AND pay_status = ?', [$orderNo, self::PAY_STATUS_PENDING]);
 
-                self::activateSubscription($order);
+                if ($affected !== 1) {
+                    return ['success' => false, 'message' => '订单不存在或已支付'];
+                }
+
+                // 取更新后的订单（含 tenant_id / plan_id / period）用于续期。
+                $order = Db::first('SELECT * FROM orders WHERE order_no = ?', [$orderNo]);
+                if ($order) {
+                    self::activateSubscription($order);
+                }
+                return ['success' => true, 'order' => $order];
             });
-            return ['success' => true, 'order' => $order];
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => $e->getMessage()];
         }

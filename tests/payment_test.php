@@ -8,7 +8,7 @@
  *         否则支付宝 RSA2 两个用例因 openssl_pkey_new 失败而挂）
  * 前置：测试服务器已在 127.0.0.1:8910 常驻（回调用例走 HTTP 打到 /v2.php?_r=platform/site/pay-notify/*）。
  *
- * 覆盖：下单取价 / 模拟支付落账与订阅续期 / markPaid 幂等 / 月付年付与过期基准 /
+ * 覆盖：下单取价 / 模拟支付落账与订阅续期 / markPaid 幂等与并发抢占（两子进程真并发） / 月付年付与过期基准 /
  *       PlatformSettings 读写 / 短信发送校验（purpose=renew）/ 微信回调验签+幂等+篡改 /
  *       支付宝回调验签+非成功态+篡改 / checkout 页面渲染。
  *
@@ -194,6 +194,72 @@ test('markPaid 幂等：重复回调第二次失败，expires_at 不变', functi
     assert_false($again['success'], '重复 markPaid 应失败');
     $t2 = Db::first('SELECT expires_at FROM tenants WHERE id = ?', [$tenantId]);
     assert_same((string)$t1['expires_at'], (string)$t2['expires_at'], '重复支付不应再续期');
+});
+
+test('markPaid 并发抢占：两个回调同时落账，仅一方成功、租户只续期一次', function () {
+    [$planId, $tenantId] = ptFixture();
+    $r = ptOrder($tenantId, $planId, 'monthly', 'wechat');
+    $no = (string)$r['order_no'];
+
+    $before = Db::first('SELECT expires_at FROM tenants WHERE id = ?', [$tenantId]);
+    $base = strtotime((string)$before['expires_at']);
+
+    // 两个独立子进程共用一个 worker 脚本，等发令枪同时冲 markPaid，各自落结果文件。
+    $tmp = sys_get_temp_dir();
+    $tag = 'ptcw_' . getmypid() . '_' . mt_rand(1000, 9999);
+    $worker = $tmp . '/' . $tag . '.php';
+    $gun = $tmp . '/' . $tag . '.gun';
+    $out1 = $tmp . '/' . $tag . '.1';
+    $out2 = $tmp . '/' . $tag . '.2';
+    $root = dirname(__DIR__);
+    $code = <<<'PHP'
+<?php
+[$root, $no, $gun, $out] = array_slice($argv, 1);
+require $root . '/src/Core/Autoloader.php';
+(new App\Core\Autoloader($root))->register();
+$pdo = new PDO('mysql:host=127.0.0.1;dbname=school_hdbjwl_cn;charset=utf8mb4', 'root', '123456', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+App\Core\Db::boot($pdo);
+while (!file_exists($gun)) { usleep(500); }
+$res = App\Payment\PaymentService::markPaid($no, 'CONC_' . getmypid(), 'wechat');
+file_put_contents($out, $res['success'] ? 'OK' : 'FAIL');
+PHP;
+    file_put_contents($worker, $code);
+
+    $php = PHP_BINARY;
+    $procs = [];
+    foreach ([$out1, $out2] as $out) {
+        $cmd = escapeshellarg($php) . ' ' . escapeshellarg($worker) . ' '
+            . escapeshellarg($root) . ' ' . escapeshellarg($no) . ' '
+            . escapeshellarg($gun) . ' ' . escapeshellarg($out);
+        $procs[] = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    }
+    file_put_contents($gun, 'go'); // 同时放行
+    for ($i = 0; $i < 2000 && !(file_exists($out1) && file_exists($out2)); $i++) {
+        usleep(10000); // 最多等 20s
+    }
+    foreach ($procs as $p) {
+        if (is_resource($p)) {
+            proc_terminate($p);
+            proc_close($p);
+        }
+    }
+
+    $r1 = is_file($out1) ? trim((string)file_get_contents($out1)) : 'TIMEOUT';
+    $r2 = is_file($out2) ? trim((string)file_get_contents($out2)) : 'TIMEOUT';
+    foreach ([$worker, $gun, $out1, $out2] as $f) {
+        @unlink($f);
+    }
+
+    assert_true(
+        ($r1 === 'OK' && $r2 === 'FAIL') || ($r1 === 'FAIL' && $r2 === 'OK'),
+        "并发应恰好一方成功（实际 {$r1}/{$r2}）"
+    );
+    $after = Db::first('SELECT expires_at FROM tenants WHERE id = ?', [$tenantId]);
+    $expect = strtotime('+1 month', $base);
+    assert_true(abs(strtotime((string)$after['expires_at']) - $expect) <= 120, '并发下租户被重复续期');
+    $ord = Db::first('SELECT pay_status, trade_no FROM orders WHERE order_no = ?', [$no]);
+    assert_same(1, (int)$ord['pay_status'], '订单应已付');
+    assert_true(str_starts_with((string)$ord['trade_no'], 'CONC_'), 'trade_no 应为并发赢家写入');
 });
 
 test('activateSubscription：月付 +1 月；已过期租户以当前时间为基准', function () {

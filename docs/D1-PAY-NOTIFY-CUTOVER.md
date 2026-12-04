@@ -65,7 +65,7 @@
 
 ## 四、执行前门禁（全部满足才切）
 
-1. **验收状态**：P11a 支付域已完成回归（payment 15 用例全绿），项目负责人确认验收通过。
+1. **验收状态**：P11a 支付域已完成回归（payment 16 用例全绿，含 markPaid 并发抢占），项目负责人确认验收通过。
 2. **生产环境确认**：确认生产库地址、生产域名（`xiaoke.hdbjwl.cn`?）、协议（HTTPS?）、商户凭证已正确配置（当前库为空）。
 3. **对账基线**：在生产环境跑 `php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json`，确认退出码 0、无异常项。
 4. **切换窗口**：选低峰时段；通知相关方；保留旧站回调页面不删。
@@ -135,8 +135,8 @@ php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json
 `HTTP_X_FORWARDED_PROTO` 含 `https`；`WechatPay::defaultNotifyUrl` 与 `Alipay::siteBaseUrl`（含 return_url）均改走该 helper。
 仍按请求域名动态拼、**不读 SITE_URL、不写死**，符合路径 B 决策。
 
-验证：`tests/payment_test.php` 新增协议探测用例覆盖四路 https 信号 + http 保持 + HTTPS=off 不强升 + CLI 回退 localhost；
-payment 专项 15/15、全量 9 套件 **139 用例全绿**，对账通过。
+验证（协议探测修复当时的时点记录）：`tests/payment_test.php` 新增协议探测用例覆盖四路 https 信号 + http 保持 + HTTPS=off 不强升 + CLI 回退 localhost；
+payment 专项 15/15、全量 9 套件 139 用例全绿，对账通过。**当前基线已更新为 140 用例（payment 16，另含并发幂等用例），以 `docs/CHANGES-P11.md` 与一页说明第三节为准。**
 
 ## 九、待项目负责人拍板
 
