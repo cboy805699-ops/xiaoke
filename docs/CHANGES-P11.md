@@ -78,4 +78,6 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | `48afd04` | 登录页页头写死“销课云”，不显示当前机构名 | `LoginController::siteName()` 按旧版 `loadSiteName()` 取值：`system_settings.site_name`（租户隔离）→ 租户名 → 销课云；登录视图 title 与页头改用机构名 | 真实 HTTP：`tenant=u13785082027` 显示“字慧硬笔书法教学管理系统”、`u15333300772` 显示“百佳计算机”；r_tenant 8 / p11b 15 / payment 16 全绿 |
 | `d4d88f6` | 管理员登录后门户顶栏仍显示“登录”按钮（旧版 `isStudent()` 判定沿用） | `PortalService::navData()` 登录态改为所有已登录角色，`user` 从会话填充；剩余课时/消息等学员专属数据仍仅 role=1 查询；头像弹窗“剩余课时”仅学员显示 | 临时管理员账号实测：登录后“登录”按钮消失、头像按钮出现，账号已删；全量 140 用例全绿、对账通过 |
 
+| `c8bc9b3` | 管理员登录后门户页看不到进入教务后台的入口（黑导航顶栏只在后台页渲染） | 门户页头对 role=2/3 增加“管理后台”按钮，直达 `student` 路由；学员角色不显示 | 临时管理员/学员账号实测：管理员显示且后台页 200，学员不显示；全量 140 用例全绿 |
+
 **给开发的注意点**：`auth::login` 视图新增 `$siteName` 变量；`portal::navData()` 新增 `isStudent` 键且 `isLoggedIn` 语义放宽——任何依赖“isLoggedIn 即学生”的旧假设须改用 `isStudent`。历史阶段文档已归档至 `docs/archive/`，活跃文档仅保留本总览、D1 两份、CHANGELOG、MIGRATION、PLUGIN-DEVELOPMENT、REFACTOR-PLAN。
