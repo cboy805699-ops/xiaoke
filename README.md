@@ -66,7 +66,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/DIFF-P11e.md](docs/DIFF-P11e.md) / [docs/CHANGES-P11e.md](docs/CHANGES-P11e.md) | P11e 内容运营（F 域 8 action：海报背景/招生海报/评论 AJAX/公开视频/班级通知/单页 + F2 上传补齐，home_design 未注册）开工前 diff 与变更说明 |
 | [docs/DIFF-P11f.md](docs/DIFF-P11f.md) / [docs/CHANGES-P11f.md](docs/CHANGES-P11f.md) / [docs/CHANGES-P11.md](docs/CHANGES-P11.md) | P11f 系统设置收尾（G 域 14 action + 统一上传端点）diff 与变更说明，及 P11 总览（六批全完成、决策汇总、下线清单 G7） |
 | [docs/D1-PAY-NOTIFY-CUTOVER.md](docs/D1-PAY-NOTIFY-CUTOVER.md) | D1 支付回调切换执行方案（待验收后对账执行）：现状勘察、目标 notify_url、两种切换路径、执行前门禁、验证清单与分钟级回退；配套只读对账脚本 `tests/pay_reconcile.php` |
-| [docs/D1-ONE-PAGER.md](docs/D1-ONE-PAGER.md) | D1 一页说明：改动清单（3 次提交）、协议探测对齐旧站的修复、八场景验证表与 139 用例回归结果、当前状态与待办 |
+| [docs/D1-ONE-PAGER.md](docs/D1-ONE-PAGER.md) | D1 一页说明：改动清单（4 次提交）、协议探测对齐旧站的修复、八场景验证表与 139 用例回归结果、15 项验收总清单与当前待办；配套 `tests/d1_acceptance.php` 一键自检（自动判定 6 项、人工 9 项） |
 | [docs/CHANGES-R-TENANT.md](docs/CHANGES-R-TENANT.md) | 框架修复：`_r` 风格 URL 的租户会话恢复（TenantResolver）、platform 前缀排除决策、影响面评估与回归记录 |
 | [docs/SCHEMA-VERIFY.md](docs/SCHEMA-VERIFY.md) | 干净库脚本导入验证记录：真实空库导入结果、发现的外键顺序问题与修复 |
 | [sql/schema-clean.sql](sql/schema-clean.sql) | 新库建表脚本（70 张业务表，无历史数据） |

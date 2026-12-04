@@ -6,13 +6,14 @@
 并把默认回调地址的**协议探测对齐旧站**，消除反代场景拼出 `http://` 的风险；全量 **139 用例全绿**。
 生产切换仍待验收、凭证、域名与窗口确认后执行。
 
-## 一、改动清单（3 次提交）
+## 一、改动清单（4 次提交）
 
 | 提交 | 内容 |
 | --- | --- |
 | `f018e32` | 新增只读对账门禁 `tests/pay_reconcile.php` + 执行方案 `D1-PAY-NOTIFY-CUTOVER.md` |
 | `96d327c` | 固化路径 B 决策，补默认地址拼装 / 端点可达验证，记录协议隐患 |
-| `0c407f5` | **本次重点**：协议探测对齐旧站（新增 `PaymentUrl`，两处调用方改走 helper），payment 15 / 全量 139 全绿 |
+| `0c407f5` | **代码重点**：协议探测对齐旧站（新增 `PaymentUrl`，两处调用方改走 helper），payment 15 / 全量 139 全绿 |
+| `23716d2` | 文档一致性收口：路径 B 定案后的措辞/数字修正 + 全文档章节引用补章节名 |
 
 ## 二、本次重点改动：协议探测对齐旧站
 
@@ -29,8 +30,8 @@
 
 | 场景 | 拼装结果 |
 | --- | --- |
-| `REQUEST_SCHEME=https` / `HTTPS=on` / `SERVER_PORT=443` / `X-Forwarded-Proto:https` / `…:https,http` | `https://pay.example.com/...` ✅ |
-| `REQUEST_SCHEME=http` | `http://pay.example.com/...` ✅ |
+| `REQUEST_SCHEME=https` / `HTTPS=on` / `SERVER_PORT=443` / `X-Forwarded-Proto:https` / `…:https,http` | `https://xiaoke.hdbjwl.cn/...` ✅ |
+| `REQUEST_SCHEME=http` | `http://xiaoke.hdbjwl.cn/...` ✅ |
 | `HTTPS=off` | 保持 `http://`（不强升）✅ |
 | 无 host（CLI） | `http://localhost/...` ✅ |
 
@@ -54,6 +55,11 @@
 ## 五、验收总清单
 
 切换门禁：**下列 15 项全部通过才算可切换**，任一项不通过则不得切换。
+
+**一键自检**：`php tests/d1_acceptance.php`（只读，支持 `--host=xiaoke.hdbjwl.cn` 指定域名）。
+脚本自动判定 6 项（D-3/D-4、C-1/C-3/C-5/C-9，输出 PASS/FAIL）；其余 9 项因依赖生产环境 / 商户平台 / 真实支付，
+输出 `MANUAL` 并附检查要点——**脚本退出码 0 不代表可切换，须 MANUAL 项也逐条勾选**。
+
 D 组确认生产域名 / 协议 / 端点（库侧已验证拼装与可达，本组查生产环境侧）；
 C 组确认两家网关凭证真实、配对、可用（当前 `platform_settings` 全空 = demo 模式）。凭证属敏感信息，
 通过超管后台「系统设置 → 支付短信与备份」页录入，**勿写入仓库**。
