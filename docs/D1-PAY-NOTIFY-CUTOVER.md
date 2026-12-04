@@ -5,6 +5,10 @@
 > `docs/CHANGES-P11.md` 第 24/39/58 行（回调切换待验收后单独操作、对账优先、切换前旧回调不得下线）。
 >
 > 本文是**执行方案 + 勘察结论**，不是已执行的变更。真正的切换窗口由项目负责人确认后执行。
+>
+> **决策（2026-12-04）：路径 B——两键留空、走默认地址、不写死。** 下文第三节保留路径 A 备查，但本批不采用。
+> 路径 B 下配置层面「零变更」：`platform_settings.wechat_pay_notify_url` / `alipay_notify_url` 本就为空，
+> 现状即目标态；回调去向由**下单请求的 `HTTP_HOST`** 决定（见第五节的拼装验证与协议隐患）。
 
 ## 一、当前勘察结论（2026-12-04，库 `school_hdbjwl_cn`）
 
@@ -32,7 +36,7 @@
 这个地址是**新框架默认地址**（`WechatPay::defaultNotifyUrl()` / `Alipay::defaultNotifyUrl()` 按 `HTTP_HOST` 拼出），
 也是旧站 `PlatformSettings::get('wechat_pay_notify_url')` 留空时的对照基线。
 
-## 三、切换的两种路径（择一，推荐 A）
+## 三、切换的两种路径（本批选定 B；A 作为备选保留）
 
 ### 路径 A：系统设置页显式写入绝对地址（推荐）
 
@@ -103,10 +107,35 @@ php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json
 订单-日志引用完整性、已付订单对应租户订阅到期一致性、`recharge_records` 辅助流水。
 异常项退出码 1（可作切换门禁），结构性无异常退出码 0。
 
-## 八、待项目负责人拍板
+## 八、路径 B 验证记录（2026-12-04）
 
-- [ ] 确认生产域名与协议（默认地址按 `HTTP_HOST` 拼，域名错则回调错）。
+已选定路径 B（留空走默认、不写死），本批做了如下只读验证，**未改任何配置**：
+
+1. **配置现状**：`platform_settings` 两键均为空串 → 现状即路径 B 目标态，配置零变更。
+2. **默认地址拼装**（反射调用 `defaultNotifyUrl()`，模拟 `HTTP_HOST=xiaoke.hdbjwl.cn`）：
+   - `REQUEST_SCHEME=https` → `https://xiaoke.hdbjwl.cn/v2.php?_r=platform/site/pay-notify/wechat`（支付宝同理 `/alipay`）——正确。
+   - `REQUEST_SCHEME=http` → `http://xiaoke.hdbjwl.cn/...`——协议随请求，符合预期。
+3. **端点真实可达**（8910 本地服务器，伪造签名 POST）：
+   - 微信端点 → HTTP 200，`<return_code>FAIL</return_code><return_msg>签名错误</return_msg>`；
+   - 支付宝端点 → HTTP 200，`fail`；
+   - 两者均进入 `handleNotify` 验签逻辑并正确拒绝伪造签名，**无 500 / 404**，回调链路通。
+4. **对账基线**：`tests/pay_reconcile.php` 退出码 0，无结构性异常（详见第一节与第八节）。
+
+### ⚠️ 路径 B 协议拼装隐患（需生产确认，未改代码）
+
+新框架 `WechatPay/Alipay::defaultNotifyUrl()` **只读 `REQUEST_SCHEME`**，不读 `HTTPS` / `HTTP_X_FORWARDED_PROTO`；
+旧站 `buildSiteUrl()` 则有完整探测（`HTTPS=on` / `SERVER_PORT=443` / `X-Forwarded-Proto:https` 均识别为 https）。
+实测：当 `REQUEST_SCHEME=http` 且 `HTTPS=on`（典型 Nginx/CDN 反代场景）时，新框架仍拼出 `http://` 回调地址。
+
+**影响**：若生产是 HTTPS 入口但 FastCGI 未透传 `REQUEST_SCHEME=https`，回调地址会变成 `http://`，
+可能被微信/支付宝拒收或降级。路径 B 依赖默认地址，故此风险必须消除后再切换。处理方式二选一（待拍板，本批不动）：
+- **a)** 在 Web 服务器/FastCGI 层确保 `REQUEST_SCHEME` 与真实协议一致（推荐，零代码改动，符合路径 B「不写死」）；
+- **b)** 把新框架 `defaultNotifyUrl()` 的协议探测对齐旧站 `buildSiteUrl()`（改框架代码，需回归 payment 用例 14 条）。
+
+## 九、待项目负责人拍板
+
+- [x] 路径选择：**路径 B（留空走默认、不写死）** —— 已定。
+- [ ] 确认生产域名与协议；**确认反代已透传 `REQUEST_SCHEME=https`**（否则按第九节 a/b 处理）。
 - [ ] 确认生产商户凭证已配置（当前库全空）。
-- [ ] 确认 P11a 验收通过、指定切换窗口。
-- [ ] 选择路径 A（写绝对地址，推荐）或路径 B（留空走默认）。
-- [ ] 确认后由我执行配置写入（路径 A）并提供切换后对账复核；商户平台侧为外部操作，需你自行执行或授权。
+- [ ] 确认 P11a 验收通过、指定切换窗口（路径 B 下配置零变更，主要动作是入口切流与观察）。
+- [ ] 商户平台侧回调配置若为外部操作，需你自行执行或授权；配置零变更后通常无需改动商户平台。
