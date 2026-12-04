@@ -56,7 +56,8 @@
 
 切换门禁：**下列 15 项全部通过才算可切换**，任一项不通过则不得切换。
 
-**一键自检**：`php tests/d1_acceptance.php`（只读，支持 `--host=xiaoke.hdbjwl.cn` 指定域名）。
+**一键自检**：`php tests/d1_acceptance.php --host=https://xiaoke.hdbjwl.cn`（只读；`--host` 支持带协议前缀，
+不带协议时按 CLI 缺省 `http`，且 D-4 会降级为 `MANUAL` 提示重跑）。
 脚本自动判定 6 项（D-3/D-4、C-1/C-3/C-5/C-9，输出 PASS/FAIL）；其余 9 项因依赖生产环境 / 商户平台 / 真实支付，
 输出 `MANUAL` 并附检查要点——**脚本退出码 0 不代表可切换，须 MANUAL 项也逐条勾选**。
 

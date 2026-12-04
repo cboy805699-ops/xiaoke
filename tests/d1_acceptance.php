@@ -9,7 +9,8 @@
  *
  * 运行：
  *   php tests/d1_acceptance.php
- *   php tests/d1_acceptance.php --host=xiaoke.hdbjwl.cn     # 显式指定生产域名，覆盖 HTTP_HOST
+ *   php tests/d1_acceptance.php --host=xiaoke.hdbjwl.cn          # 指定域名（协议按 CLI 缺省 http）
+ *   php tests/d1_acceptance.php --host=https://xiaoke.hdbjwl.cn  # 域名+协议一并指定，可完整校验 D-4
  *
  * 退出码：0=无自动项失败（仍可能含 MANUAL 项）；1=存在自动项 FAIL；2=环境/DB 不可用。
  * 注意：本脚本只做只读判定，绝不修改 platform_settings / orders 等任何数据。
@@ -28,7 +29,6 @@ foreach (['APP_CONTEXT_PLATFORM' => 'platform', 'APP_CONTEXT_WEBSITE' => 'websit
 use App\Core\Db;
 use App\Payment\PaymentUrl;
 use App\Platform\PlatformSettings;
-use App\Tenant\TenantResolver;
 
 // ---- CLI 参数：--host=xxx（显式生产域名）-----------------------------------
 $cliHost = '';
@@ -37,8 +37,15 @@ foreach (array_slice($argv, 1) as $arg) {
         $cliHost = trim(substr($arg, strlen('--host=')));
     }
 }
+// --host 支持带协议前缀：https://host 时同时置 REQUEST_SCHEME，使 D-4 能校验同协议回调。
 if ($cliHost !== '') {
-    $_SERVER['HTTP_HOST'] = $cliHost;
+    if (preg_match('#^(https?)://(.+)$#i', $cliHost, $m)) {
+        $_SERVER['REQUEST_SCHEME'] = strtolower($m[1]);
+        $_SERVER['HTTPS'] = strtolower($m[1]) === 'https' ? 'on' : 'off';
+        $_SERVER['HTTP_HOST'] = $m[2];
+    } else {
+        $_SERVER['HTTP_HOST'] = $cliHost;
+    }
 }
 
 // ---- DB 启动（只读检查依赖）------------------------------------------------
@@ -50,7 +57,7 @@ try {
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
     );
     Db::boot($pdo);
-    TenantResolver::activateTenant('demo');
+    // 不激活任何租户：本脚本只查平台级配置/订单，生产库无 demo 租户时也不应中断。
 } catch (Throwable $e) {
     fwrite(STDERR, "DB 连接/启动失败：{$e->getMessage()}\n");
     exit(2);
@@ -133,9 +140,19 @@ $hasWechat = str_contains($pluginSrc, "'/site/pay-notify/wechat'");
 $hasAlipay = str_contains($pluginSrc, "'/site/pay-notify/alipay'");
 $base = PaymentUrl::baseUrl();
 $host = PaymentUrl::host();
-$results['D-4'] = ($hasWechat && $hasAlipay && $base !== '')
-    ? result('PASS', '自动', "默认基址 {$base}；两条 pay-notify 路由已注册")
-    : result('FAIL', '自动', '路由缺失或默认基址为空（wechat=' . ($hasWechat ? 'ok' : 'missing') . ' alipay=' . ($hasAlipay ? 'ok' : 'missing') . '）');
+// 把关：CLI 无 HTTP_HOST 时 baseUrl() 回退 localhost，此时判 PASS 是假阳性——
+// 路由注册虽在，但生产域名/协议并未验证。必须降级 MANUAL，强制用 --host 重跑。
+$isFallbackHost = !$cliHost && trim((string)($_SERVER['HTTP_HOST'] ?? '')) === '';
+if (!$hasWechat || !$hasAlipay || $base === '') {
+    $results['D-4'] = result('FAIL', '自动', '路由缺失或默认基址为空（wechat=' . ($hasWechat ? 'ok' : 'missing') . ' alipay=' . ($hasAlipay ? 'ok' : 'missing') . '）');
+} elseif ($isFallbackHost || $host === 'localhost') {
+    $results['D-4'] = result('MANUAL', '未验证', "CLI 域名回退为 localhost，未验证生产域名；请用 --host=<生产域名> 重跑（当前基址 {$base}）");
+} elseif (!str_starts_with($base, 'https://')) {
+    // D1 要求 HTTPS 回调：http 基址不给 PASS，避免"路由在就判绿"的假阳性。
+    $results['D-4'] = result('MANUAL', '未验证', "当前基址 {$base} 为 http，未验证 HTTPS 回调；请用 --host=https://<生产域名> 重跑");
+} else {
+    $results['D-4'] = result('PASS', '自动', "默认基址 {$base}；两条 pay-notify 路由已注册，域名与协议均符合要求");
+}
 
 // D-5 回调端点公网可达：需人工从外网 POST（脚本在 CLI 无法代表公网入口）
 $results['D-5'] = result('MANUAL', '需人工', '从外网 POST 两端点：微信应 FAIL/签名错误、支付宝应 fail，HTTP 200');
@@ -188,12 +205,17 @@ $results['C-5'] = $notEmpty === []
 
 // C-9 对账门禁：调用同目录的只读对账脚本，取退出码
 $recon = dirname(__DIR__) . '/tests/pay_reconcile.php';
-$reconOut = [];
-$reconCode = 0;
-exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($recon) . ' 2>&1', $reconOut, $reconCode);
-$results['C-9'] = $reconCode === 0
-    ? result('PASS', '自动', 'pay_reconcile.php 退出码 0，无结构性异常')
-    : result('FAIL', '自动', 'pay_reconcile.php 退出码 ' . $reconCode . '：' . mb_substr(implode(' ', $reconOut), 0, 120));
+if (!function_exists('exec') || !is_file($recon)) {
+    // 把关：exec 被 disable_functions 禁用或脚本缺失时不可判 FAIL，须转人工，避免致命错误/误拦。
+    $results['C-9'] = result('MANUAL', '未验证', '无法自动调用对账脚本（exec 不可用或文件缺失），请手动运行 php tests/pay_reconcile.php');
+} else {
+    $reconOut = [];
+    $reconCode = 0;
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($recon) . ' 2>&1', $reconOut, $reconCode);
+    $results['C-9'] = $reconCode === 0
+        ? result('PASS', '自动', 'pay_reconcile.php 退出码 0，无结构性异常')
+        : result('FAIL', '自动', 'pay_reconcile.php 退出码 ' . $reconCode . '：' . mb_substr(implode(' ', $reconOut), 0, 120));
+}
 
 // 其余人工项
 $results['C-2'] = result('MANUAL', '需人工', '在微信商户平台核对 AppID/商户号/API 密钥，并完成一笔真实扫码');
