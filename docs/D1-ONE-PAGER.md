@@ -45,9 +45,44 @@
 - [x] 路径 B 定案（两键留空、配置零变更）
 - [x] 对账门禁就位、基线跑通（7 条孤儿日志 / 5 条明细为 2025-11 历史假数据，不阻断）
 - [x] 协议探测对齐旧站、四路信号 + 端点可达已验证、全量回归通过
-- [ ] 生产域名 / HTTPS 入口确认
-- [ ] 生产商户凭证已配置（当前库全空）
+- [ ] 生产域名 / HTTPS 入口确认 → 验收标准见 [第五节](#五生产域名验收标准)
+- [ ] 生产商户凭证已配置（当前库全空）→ 验收标准见 [第六节](#六商户凭证验收标准)
 - [ ] P11a 验收通过 + 指定切换窗口
 - [ ] 商户平台侧回调配置若为外部操作，需项目负责人执行或授权（路径 B 下通常无需改动）
 
 > 路径 B 下「切换」实质是入口切流 + 观察期对账复核，配置无需改动。详见 `D1-PAY-NOTIFY-CUTOVER.md`。
+
+## 五、生产域名验收标准
+
+目标：确认下单请求从正确的生产域名 / 协议进入，使默认回调地址拼出可被支付网关访问的 URL。
+当前库侧已确认默认地址拼装正确（四路信号 + 端点可达），**本节检查的是生产环境侧**。
+
+| # | 验收项 | 检查方法 | 通过标准 |
+| --- | --- | --- | --- |
+| D-1 | 对外域名确定 | 确认 `xiaoke.hdbjwl.cn` 为生产入口；浏览器访问 `https://xiaoke.hdbjwl.cn/` | 可访问；旧 `.env` 的 `192.168.1.4` 确认已失效 / 不再对外 |
+| D-2 | HTTPS 对外 | `curl -I https://xiaoke.hdbjwl.cn/v2.php?_r=platform/site/checkout` | HTTP 200/301/302；证书有效、非自签过期 |
+| D-3 | 反代协议透传 | 在下单请求上下文查 `PaymentUrl::scheme()`，或看真实下单发起的 URL | 四路信号至少一路命中，拼出 `https://…`（不再是 `http://`） |
+| D-4 | 回调端口径一致 | 确认下单页面与回调端点同域名同协议 | 下单 `https://xiaoke.hdbjwl.cn` → 回调 `https://xiaoke.hdbjwl.cn/v2.php?_r=platform/site/pay-notify/{wechat\|alipay}` |
+| D-5 | 回调端点公网可达 | 从外网 POST 两个端点（伪造签名即可） | 微信返回 `FAIL/签名错误`、支付宝返回 `fail`，HTTP 200；不被 WAF/防火墙拦截 |
+| D-6 | 无多云 / 多域名分裂 | 确认无第二个对外域名或 CDN 回源改写 Host | 所有用户下单入口收敛到同一域名，`HTTP_HOST` 唯一 |
+
+> 任一项不通过 → 默认回调地址可能拼错或不可达，路径 B 不能切换；修正后重跑本节。
+
+## 六、商户凭证验收标准
+
+目标：确认两家网关凭证**真实、配对、可用**，使下单能发起真实支付、回调能验签落账。
+当前 `platform_settings` 中这些键**全为空**——即两家均处于 demo 模式（下单返回「未配置，请用模拟支付」）。
+
+| # | 验收项 | 检查方法 | 通过标准 |
+| --- | --- | --- | --- |
+| C-1 | 微信凭证齐全 | 查 `platform_settings` 三键；`WechatPay::isConfigured()` | `wechat_pay_appid` / `wechat_pay_mchid` / `wechat_pay_key` 均非空；`isConfigured()` 为 true |
+| C-2 | 微信凭证真实 | 在微信商户平台核对 AppID / 商户号 / API 密钥；用真实密钥可完成一笔扫码 | 凭证与商户平台一致；微信侧能查到该商户的订单 |
+| C-3 | 支付宝凭证齐全 | 查 `platform_settings` 三键；`Alipay::isConfigured()` | `alipay_app_id` / `alipay_private_key` / `alipay_public_key` 均非空；`isConfigured()` 为 true（注意：`public_key` 不参与 `isConfigured()`，但回调验签必需，须单独确认） |
+| C-4 | 支付宝密钥配对 | 用支付宝提供的签名工具验证「应用私钥 ↔ 支付宝公钥」配对；代码兼容 PKCS#1 / PKCS#8（见 `Alipay::sign()`） | 签名验签自测通过；非「私钥改了公钥没改」的错配 |
+| C-5 | 回调 URL 字段留空 | 查 `platform_settings` 两键 | 路径 B 下 `wechat_pay_notify_url` / `alipay_notify_url` 保持**空串**（写死则偏离路径 B 决策） |
+| C-6 | 真实下单通道 | 小额真实下单各一笔（微信 NATIVE / 支付宝 page.pay） | 不走 demo 模式；网关返回真实支付二维码 / 跳转链接；订单出现在商户平台 |
+| C-7 | 真实回调落账 | 完成支付后查 `orders` 与租户 | `pay_status=1`、`trade_no`/`paid_at` 有值、租户 `expires_at` 顺延；回调返回 `SUCCESS` / `success` |
+| C-8 | 幂等复核 | 用网关「重发通知」或重放一次回调 POST | 第二次返回失败响应、`expires_at` 不再变化（不重复续期） |
+| C-9 | 对账门禁 | `php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json` | 退出码 0、无异常项；仅新增的 2 笔已付订单与订阅变化 |
+
+> 任一项不通过 → 下单或回调会失败，不得切换。凭证属敏感信息，配置通过超管后台「系统设置 → 支付短信与备份」页录入，勿写入仓库。
