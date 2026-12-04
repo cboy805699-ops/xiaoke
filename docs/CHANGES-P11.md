@@ -77,10 +77,33 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | --- | --- | --- | --- |
 | `48afd04` | 登录页页头写死“销课云”，不显示当前机构名 | `LoginController::siteName()` 按旧版 `loadSiteName()` 取值：`system_settings.site_name`（租户隔离）→ 租户名 → 销课云；登录视图 title 与页头改用机构名 | 真实 HTTP：`tenant=u13785082027` 显示“字慧硬笔书法教学管理系统”、`u15333300772` 显示“百佳计算机”；r_tenant 8 / p11b 15 / payment 16 全绿 |
 | `d4d88f6` | 管理员登录后门户顶栏仍显示“登录”按钮（旧版 `isStudent()` 判定沿用） | `PortalService::navData()` 登录态改为所有已登录角色，`user` 从会话填充；剩余课时/消息等学员专属数据仍仅 role=1 查询；头像弹窗“剩余课时”仅学员显示 | 临时管理员账号实测：登录后“登录”按钮消失、头像按钮出现，账号已删；全量 140 用例全绿、对账通过 |
-
 | `c8bc9b3` | 管理员登录后门户页看不到进入教务后台的入口（黑导航顶栏只在后台页渲染） | 门户页头对 role=2/3 增加“管理后台”按钮，直达 `student` 路由；学员角色不显示 | 临时管理员/学员账号实测：管理员显示且后台页 200，学员不显示；全量 140 用例全绿 |
 | `b72d579` | 个人中心“常用管理”里字帖生成/积分管理/商品管理点开 404（未登记 ACTION_MAP 回落旧站），“管理设置”跳的是门户首页 | `PortalPlugin::ACTION_MAP` 补 `copybook_list→copybook`、`points_list→points`、`point_product_list→points/products`；管理设置改跳 `system/settings` | 临时管理员账号逐项探测六个入口全部 200、管理设置 200；全量 140 用例全绿、对账通过（回归前清理 104 个历史遗留 pt_ 测试账号以避开人数限额） |
 
 | `0593dc7` | p11e 测试每次遗留 13 个 `pt_` 用户，累积后触发 p11b 学员人数限额导致“回收站恢复”用例失败 | p11e 关闭钩子补 `DELETE FROM users WHERE id IN (...)`；历史残留 104 个已清理 | p11e 连跑 2 次残留 0；全量 140 全绿、对账通过 |
 
 **给开发的注意点**：`auth::login` 视图新增 `$siteName` 变量；`portal::navData()` 新增 `isStudent` 键且 `isLoggedIn` 语义放宽——任何依赖“isLoggedIn 即学生”的旧假设须改用 `isStudent`。历史阶段文档已归档至 `docs/archive/`，活跃文档仅保留本总览、D1 两份、CHANGELOG、MIGRATION、PLUGIN-DEVELOPMENT、REFACTOR-PLAN。
+
+## 八、旧版界面还原（用户决策：全部页面按旧版还原，分批执行）
+
+**第一批 `30061cb`（已完成）**
+
+| 页面 | 旧版问题 | 本批处理 |
+| --- | --- | --- |
+| 系统设置 `system/settings` | 机构登录地址显示旧站内网 `http://192.168.1.4/index.php?app=tenant`，二维码也编码该地址；页面缺少旧版的机构名说明、字段提示、顶部保存按钮 | 新增公共 `App\Core\SiteUrl`（协议四路探测，与支付回调同源），`PaymentUrl` 收敛为委托；登录地址/学校入口改按当前请求域名拼新框架路由；登录二维码改编码新地址（沿用旧版缓存与 LOGO 叠加）；视图补齐旧版信息结构与文案 |
+| 管理后台首页 `portal/admin-home`（新增） | 新框架没有旧 `pages/index.php` 的「基础功能 / 辅助教学 / 学校风采」宫格，管理员登录后没有对应落点 | 新增控制器 + 视图，按旧版顺序/图标/角色门槛复刻 24 个入口，全部经 `ACTION_MAP` 指向新框架；门户页头「管理后台」按钮改指此页 |
+| `ACTION_MAP` | `banner_list` / `news_list` 未登记，宫格点击回落旧站 404 | 补 `banner_list→banner`、`news_list→news` 及两条 edit 映射 |
+
+验证：临时管理员登录实测管理首页 200、24 个入口全部 200；登录地址实测为 `http://127.0.0.1:8910/v2.php?_r=auth%2Flogin&tenant=u13785082027`，二维码回退链接编码同一新地址；全量 9 套件 140 用例全绿、对账通过、临时账号已清理。
+
+**全量差异盘点（供后续分批）**
+
+旧站 `pages/*.php` 共 144 个，其中 100 个 action 已登记 `ACTION_MAP`，42 个未登记；未登记项分三类：
+
+| 类别 | 页面 | 处理建议 |
+| --- | --- | --- |
+| 小程序 API/票据端点（`mp_*` 共 11 个、`login_ajax`、`mc_ajax`） | 13 个 | 属接口而非界面，不在「页面还原」范围，保持现状 |
+| 旧站点已下线/被替代（`home_design`、`_disabled_home_design`、`course_edit/delete`、`student_destroy/restore/header`、`register`、`login`、`promoter_*`、`promotion_details`） | 15 个 | 逐项确认是否仍有业务入口，避免还原已废弃页 |
+| 真实界面缺口（`booking_form_*`、`booking_record_list`、`booking_submit`、`commission_settings`、`commission_withdraw_review`、`copybook_edit/export/upload/char_library`、`point_product_edit`、`points_presets_save`、`student_points_manage`、`upload_settings`） | 14 个 | 下一批优先，按旧版页面结构与链接逐个复刻 |
+
+另外「已登记映射」不等于视觉一致：新框架有 145 个视图，多数在迁移时改用了统一骨架和精简文案。下一步按**管理端高频页 → 学员端高频页 → 长尾页**三批推进，每批给出逐页差异表并跑全量回归。
