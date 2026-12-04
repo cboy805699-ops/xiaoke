@@ -1,0 +1,112 @@
+# D1 支付回调地址切换执行方案（待验收后对账执行）
+
+> 依据：`docs/PLAN-P11.md` 决策 D1（建议 b：代码双端并存 → 验收后单独切换 → 切换前对账）、
+> `docs/CHANGES-P11a.md` 第 6 条（notify_url 留空走默认新框架地址，商户后台已配置不受影响）、
+> `docs/CHANGES-P11.md` 第 24/39/58 行（回调切换待验收后单独操作、对账优先、切换前旧回调不得下线）。
+>
+> 本文是**执行方案 + 勘察结论**，不是已执行的变更。真正的切换窗口由项目负责人确认后执行。
+
+## 一、当前勘察结论（2026-12-04，库 `school_hdbjwl_cn`）
+
+| 项 | 现状 | 含义 |
+| --- | --- | --- |
+| 新框架回调端点 | 已就位：`POST /v2.php?_r=platform/site/pay-notify/wechat`（XML）、`/alipay`（form），无守卫/无 CSRF，验签在 `WechatPay/Alipay::handleNotify` | 代码侧已具备接收能力 |
+| 幂等与事务 | `PaymentService::markPaid` 事务内更新 `orders` + 续期订阅；仅 `pay_status=0` 才落账，重复回调直接返回失败响应 | 重复通知不会重复入账（已有 14 条 payment 用例覆盖） |
+| `platform_settings` 中的 notify_url | `wechat_pay_notify_url` = 空、`alipay_notify_url` = 空 | 处于 D1「双端并存」：新框架下单默认打新回调，旧站下单默认打旧回调 |
+| 商户凭证 | `wechat_pay_appid/mchid/key`、`alipay_app_id/private_key/public_key` **全部为空** | 当前库无法发起真实网关支付；若生产同库，须先确认凭证来源 |
+| 订单流水 | `orders` 仅 1 笔（id=11，调试订单 `XKDBG…`，`pay_status=0` 未支付）；无已支付订单 | 无可比对的成功回调流水，对账只能覆盖结构完整性 |
+| 生产域名 | 库中资源 URL 均为 `https://xiaoke.hdbjwl.cn/…`；旧站 `.env` 的 `SITE_URL=http://192.168.1.4/`（内网，陈旧）；新框架**不读 SITE_URL**，回调默认地址按请求 `HTTP_HOST` 动态拼 | 切换前必须确认生产访问域名，避免回调拼到内网/测试域名 |
+| 对账基线 | `tests/pay_reconcile.php` 已跑通，基线快照 `data/pay_reconcile_baseline.json`（已被 gitignore）；结论：无结构性异常，7 条孤儿日志 + 5 条孤儿明细均为 2025-11 历史假数据，与支付回调无关 | 切换前门禁脚本就绪 |
+
+**判断**：当前库是开发/准生产状态（凭证空、无真实流水、SITE_URL 为内网）。真正的生产切换须在**生产库 / 生产环境**执行下列步骤，并以生产环境重跑对账基线为准。
+
+## 二、目标回调地址（切换后）
+
+以生产域名 `xiaoke.hdbjwl.cn` 为例（**执行前请确认实际生产域名与协议**）：
+
+| 渠道 | 目标 notify_url |
+| --- | --- |
+| 微信支付 | `https://xiaoke.hdbjwl.cn/v2.php?_r=platform/site/pay-notify/wechat` |
+| 支付宝 | `https://xiaoke.hdbjwl.cn/v2.php?_r=platform/site/pay-notify/alipay` |
+
+这个地址是**新框架默认地址**（`WechatPay::defaultNotifyUrl()` / `Alipay::defaultNotifyUrl()` 按 `HTTP_HOST` 拼出），
+也是旧站 `PlatformSettings::get('wechat_pay_notify_url')` 留空时的对照基线。
+
+## 三、切换的两种路径（择一，推荐 A）
+
+### 路径 A：系统设置页显式写入绝对地址（推荐）
+
+在**新框架**超管后台「系统设置 → 支付短信与备份」页：
+`GET/POST /v2.php?_r=platform/settings`（超管守卫 + CSRF），把两个回调 URL 输入框填为第二节的绝对地址并保存。
+
+- 写入落点：`platform_settings.wechat_pay_notify_url` / `platform_settings.alipay_notify_url`（平台全局，无 tenant 维度）。
+- 效果：`WechatPay/Alipay` 下单时 `$cfg['*_notify_url'] !== ''` 命中，用**写死的绝对地址**，不再依赖运行时 `HTTP_HOST`；
+  即使生产走反向代理 / 多域名 / 内网回源，回调地址也稳定。
+- 与旧站关系：**新旧站共用同一 `platform_settings`**，写入后旧站下单也会把回调打到新框架地址——这正是「切换」的效果；
+  旧站旧回调页面（`saas_pay_notify_*`）保留不删，作为回退兜底（D1 要求）。
+
+### 路径 B：保持留空，依赖默认地址
+
+什么都不改，只要生产入口已全部切到新框架、访问域名正确（HTTPS + `xiaoke.hdbjwl.cn`），
+新框架下单的 notify_url 默认就是第二节目标地址。
+
+- 风险：地址随 `HTTP_HOST` 变化，反向代理 / 多域名配置不当会拼错；不做为首选。
+- 适用：确认生产只有单一入口域名且 HTTPS 正常时，可作为最小化变更方案。
+
+### 商户平台侧（微信商户平台 / 支付宝开放平台）
+
+微信/支付宝下单请求携带的 `notify_url` 参数优先于商户平台配置。因此**只要路径 A 写入了绝对地址，商户平台侧通常无需改动**。
+若历史在商户平台配置过回调地址（D1 所称「商户后台已配置的 notify_url」），请核对它与第二节目标地址一致；
+如不一致，以路径 A 的绝对地址为准，或在商户平台同步更新（外部操作，需项目负责人执行）。
+
+## 四、执行前门禁（全部满足才切）
+
+1. **验收状态**：P11a 支付域已完成回归（payment 14 用例全绿），项目负责人确认验收通过。
+2. **生产环境确认**：确认生产库地址、生产域名（`xiaoke.hdbjwl.cn`?）、协议（HTTPS?）、商户凭证已正确配置（当前库为空）。
+3. **对账基线**：在生产环境跑 `php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json`，确认退出码 0、无异常项。
+4. **切换窗口**：选低峰时段；通知相关方；保留旧站回调页面不删。
+5. **回退预案**：见第六节，分钟级可回退。
+
+## 五、切换后验证清单
+
+1. 路径 A 保存后，回读 `platform_settings` 两键确认为目标地址；或路径 B 下确认下单请求里的 notify_url 参数为目标地址。
+2. 真实小额下单各一笔（微信、支付宝），完成支付，确认：
+   - `orders.pay_status = 1`、`trade_no` 有值、`paid_at` 有值、`pay_method` 正确；
+   - 对应租户 `tenants.expires_at` 按周期顺延、`plan_id` 同步、`trial_ends_at` 清空；
+   - 日志无「重复入账」（`markPaid` 幂等应使第二次回调返回失败响应但订单不重复）。
+3. 再跑 `php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json`：
+   - 快照对比应仅显示新增的 2 笔已付订单及其订阅变化；
+   - 无异常项、退出码 0。
+4. 观察一个结算周期，确认对账无差异后再考虑下线旧站回调页面。
+
+## 六、回退（分钟级）
+
+- 路径 A：系统设置页把两个 notify_url 清空并保存（回到留空 → 各自默认地址），或直接把 `platform_settings` 两键置空。
+- 路径 B：无需改动（本就留空）。
+- 商户平台侧若改过：改回原回调地址。
+- 旧站 `saas_pay_notify_*` 页面在观察期结束前一直保留，随时可承接回退后的回调。
+
+## 七、对账脚本说明
+
+`tests/pay_reconcile.php`（只读，绝不改业务数据）：
+
+```bash
+# 首次/切换前：落盘基线
+php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json
+
+# 切换后：带基线对比，只看差异
+php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json
+```
+
+检查项：配置现状与凭证提示、订单状态分布、已付订单 `trade_no/paid_at/pay_method/金额` 完整性、
+状态机一致性（未付却有流水号）、订单号/流水号重复、`orders` vs `order_items` 金额口径、
+订单-日志引用完整性、已付订单对应租户订阅到期一致性、`recharge_records` 辅助流水。
+异常项退出码 1（可作切换门禁），结构性无异常退出码 0。
+
+## 八、待项目负责人拍板
+
+- [ ] 确认生产域名与协议（默认地址按 `HTTP_HOST` 拼，域名错则回调错）。
+- [ ] 确认生产商户凭证已配置（当前库全空）。
+- [ ] 确认 P11a 验收通过、指定切换窗口。
+- [ ] 选择路径 A（写绝对地址，推荐）或路径 B（留空走默认）。
+- [ ] 确认后由我执行配置写入（路径 A）并提供切换后对账复核；商户平台侧为外部操作，需你自行执行或授权。
