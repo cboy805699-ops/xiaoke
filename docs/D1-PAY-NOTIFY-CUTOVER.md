@@ -123,7 +123,7 @@ php tests/pay_reconcile.php --snapshot=data/pay_reconcile_baseline.json
    - 微信端点 → HTTP 200，`<return_code>FAIL</return_code><return_msg>签名错误</return_msg>`；
    - 支付宝端点 → HTTP 200，`fail`；
    - 两者均进入 `handleNotify` 验签逻辑并正确拒绝伪造签名，**无 500 / 404**，回调链路通。
-4. **对账基线**：`tests/pay_reconcile.php` 退出码 0，无结构性异常（详见第一节「当前勘察结论」与第八节「路径 B 验证记录」）。
+4. **对账基线**：`tests/pay_reconcile.php` 退出码 0，无结构性异常（详见第一节「当前勘察结论」）。
 
 ### 路径 B 协议拼装隐患 —— 已修复（2026-12-04）
 

@@ -8,6 +8,8 @@
 - 路径 B 已定：两键 `wechat_pay_notify_url`/`alipay_notify_url` 留空走默认、不写死（配置零变更，现状即目标态）；新增只读对账门禁 `tests/pay_reconcile.php`（状态分布/已付字段完整性/状态机/重复/金额口径/订阅一致性，支持 `--snapshot` 基线对比，异常退出码 1）
 - 默认回调地址协议探测对齐旧站 `buildSiteUrl()`：新增 `src/Payment/PaymentUrl.php`，识别 `HTTPS` 非 off / `SERVER_PORT=443` / `REQUEST_SCHEME=https` / `X-Forwarded-Proto` 含 https 四路信号；`WechatPay::defaultNotifyUrl` 与 `Alipay::siteBaseUrl`（含 return_url）改走该 helper，仍按请求域名动态拼、不读 SITE_URL
 - payment 用例 14→15（新增协议探测用例覆盖四路 https + http 保持 + HTTPS=off 不强升 + CLI 回退）；全量 **139 用例全绿**，对账通过
+- 验收落地：新增只读自检 `tests/d1_acceptance.php`，对 15 项总清单自动判定 6 项（D-3/D-4、C-1/C-3/C-5/C-9）、其余 9 项输出 MANUAL；`--host` 支持 https 前缀，`docs/D1-ONE-PAGER.md` 第五节为唯一验收口径
+- PM 把关修正验收脚本：消除 D-4 假阳性（localhost/http 基址降级 MANUAL）、`exec` 禁用时 C-9 降级 MANUAL、去除硬编码 demo 租户
 
 ## P11e — 内容运营（详档 `CHANGES-P11e.md` / 总览 `CHANGES-P11.md`）
 
