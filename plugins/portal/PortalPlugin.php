@@ -38,6 +38,7 @@ class PortalPlugin implements PluginInterface
         'homework_chat'       => 'homework/chat/{submission_id}',
         'homework_edit'       => 'homework/edit/{id}',
         'copybook_print_list' => 'copybook/print',
+        'copybook_list'       => 'copybook',
         'copybook_preview'    => 'copybook/preview/{id}',
         'copybook_view'       => 'copybook/view/{id}',
         'copybook_download'   => 'copybook/download/{id}',
@@ -59,6 +60,8 @@ class PortalPlugin implements PluginInterface
         'news_detail'         => 'news/view/{id}',
         'points_shop'         => 'points/shop',
         'points_record'       => 'points/mine',
+        'points_list'         => 'points',
+        'point_product_list'  => 'points/products',
         'referral_code'       => 'referral/code',
         // ---- P11b/P11c 教务侧已迁入口（本批 G6 总核对补齐） ----
         'student_list'        => 'student',

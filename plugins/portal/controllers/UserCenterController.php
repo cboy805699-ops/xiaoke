@@ -97,7 +97,7 @@ final class UserCenterController
                 'name' => '修改资料',
             ];
             $adminMore[] = [
-                'url' => $this->legacy('index'),
+                'url' => \App\Tenant\TenantResolver::url('system/settings'),
                 'icon' => 'fa-solid fa-sliders',
                 'name' => '管理设置',
             ];
