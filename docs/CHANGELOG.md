@@ -3,6 +3,14 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## P11e — 内容运营（详档 `CHANGES-P11e.md` / 总览 `CHANGES-P11.md`）
+
+- 实迁 8 action：海报背景列表/编辑、招生海报设计器、新闻评论 AJAX（list/post/article_react 三契约）、公开视频列表/编辑、班级通知、单页富文本；`home_design` 未注册、`banner_list`/`copybook_edit` 已覆盖
+- 新增 `ContentAdminService`（海报背景/设计/通知/单页/视频/上传通道全防御式复用旧函数）、`CommentService`（登录/访客身份、评论四拦截逐字、互动去重与计数回更）、`ContentAdminController` 7 action + `NewsController::commentAjax`
+- F2「两批都补」落地：news/banner/video 自带 multipart 上传（直传 URL 优先于 `$_FILES`）、KindEditor 整目录复制并改指 P11f 上传端点 `/system/upload/{kindeditor,ticket}`；F3 招生海报前端只读复用（poster_editor.js/css + canvas）；F4 旧功能码门控（cms.banner/cms.video/notice.system/cms.page）；F5 写操作等价；F6 ACTION_MAP 8 项切新路由 + dock 登记
+- 7 页统一 admin 布局「内容」分组；`Request::all()` 框架增量；无 schema 变更；`cms.video` demo 基础版未开通显示「功能未开通」与旧站等价
+- 回归 `tests/p11e_content_test.php` 19 用例（服务层 10 + HTTP 9，含 multipart 上传/CSRF/302/403/三契约 JSON）；全量 138 用例全过；路由 299 条（+20）
+
 ## P11d — 签到核销与作业教务（详档 `CHANGES-P11d.md`）
 
 - 实迁 9 action：checkin 学生记录/任务学生视图/打卡三分支/对账页 + mc 四页（人工核销）+ homework 管理补缺；`homework_grade` 自述废弃纯跳转，只登记入口不迁（D5）

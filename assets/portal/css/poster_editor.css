@@ -1,0 +1,401 @@
+/* 字段化海报画布 */
+:root {
+    --poster-a4-w: 794px;
+    --poster-a4-h: 1123px;
+}
+
+.poster-sheet {
+    position: relative;
+    width: var(--poster-a4-w);
+    height: var(--poster-a4-h);
+    overflow: hidden;
+    box-sizing: border-box;
+    background: #f5f8fc;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #0f2744;
+    transform-origin: top left;
+}
+
+.poster-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+.poster-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.poster-bg-wash {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.2) 40%, rgba(255,255,255,.45));
+}
+.poster-sheet.has-bg .poster-bg-wash {
+    background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,.08) 45%, rgba(255,255,255,.4));
+}
+.poster-deco {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.poster-layer {
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.poster-sheet.is-editable .poster-layer {
+    cursor: move;
+    outline: 1px dashed transparent;
+}
+.poster-sheet.is-editable .poster-layer:hover {
+    outline-color: rgba(30, 107, 255, 0.45);
+}
+.poster-sheet.is-editable .poster-layer.is-active {
+    outline: 2px solid #1e6bff;
+    z-index: 5;
+}
+.poster-resize-handle {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 12px;
+    height: 12px;
+    background: #1e6bff;
+    border: 2px solid #fff;
+    border-radius: 2px;
+    cursor: nwse-resize;
+    z-index: 6;
+}
+
+.poster-logo-img,
+.poster-logo-fallback {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 14px;
+}
+.poster-logo-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(30, 107, 255, 0.12);
+    color: #1e6bff;
+    font-size: 28px;
+}
+
+.poster-layer-org {
+    justify-content: flex-start;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #334155;
+}
+.poster-layer-title {
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #0b3a6e;
+}
+.poster-layer-subtitle {
+    font-weight: 650;
+    color: #475569;
+}
+.poster-layer-intro {
+    font-weight: 650;
+    color: #334155;
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.poster-courses-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-content: center;
+    justify-content: center;
+    align-items: center;
+}
+.poster-course-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 120px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(15, 39, 68, 0.08);
+    font-weight: 750;
+    color: #0b3a6e;
+}
+
+.poster-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: #1e6bff;
+    color: #fff;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    box-shadow: 0 10px 24px rgba(30, 107, 255, 0.28);
+}
+
+.poster-layer-qr {
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(255,255,255,.92);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 10px 24px rgba(15, 39, 68, 0.1);
+}
+.poster-qr-img {
+    width: 78%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 10px;
+}
+.poster-qr-placeholder {
+    width: 78%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e2e8f0;
+    color: #64748b;
+    border-radius: 10px;
+    font-size: 14px;
+}
+.poster-qr-tip {
+    font-size: 12px;
+    color: #64748b;
+    letter-spacing: 0.04em;
+}
+
+.poster-layer-code {
+    flex-direction: column;
+    gap: 4px;
+    background: rgba(255,255,255,.9);
+    border-radius: 14px;
+    border: 1.5px dashed rgba(30, 107, 255, 0.35);
+    padding: 8px 14px;
+}
+.poster-code-label { font-size: 0.7em; color: #64748b; font-weight: 650; }
+.poster-code-value { color: #1e6bff; font-weight: 900; letter-spacing: 0.08em; }
+.poster-code-ref { font-size: 0.65em; color: #64748b; }
+
+/* —— 预设风格 —— */
+.poster-style-spring {
+    background: linear-gradient(180deg, #eaf4ff 0%, #f7fbff 55%, #ffffff 100%);
+}
+.poster-style-spring .poster-deco::before {
+    content: "";
+    position: absolute;
+    left: 8%; right: 8%; top: 300px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #93c5fd, transparent);
+}
+.poster-style-spring .poster-course-chip {
+    min-width: 170px;
+    min-height: 88px;
+    flex-direction: column;
+    border-radius: 18px;
+}
+
+.poster-style-winter {
+    background: linear-gradient(180deg, #0b3a6e 0%, #14529a 45%, #1d4f91 100%);
+    color: #fff;
+}
+.poster-style-winter .poster-bg-wash {
+    background: linear-gradient(180deg, rgba(11,58,110,.35), rgba(11,58,110,.15) 50%, rgba(11,58,110,.45));
+}
+.poster-style-winter .poster-layer-org,
+.poster-style-winter .poster-layer-title,
+.poster-style-winter .poster-layer-subtitle,
+.poster-style-winter .poster-layer-intro { color: #fff; }
+.poster-style-winter .poster-course-chip {
+    width: calc(50% - 8px);
+    background: rgba(255,255,255,.95);
+    color: #0b3a6e;
+}
+.poster-style-winter .poster-cta-btn {
+    background: #f97316;
+    box-shadow: 0 10px 24px rgba(249, 115, 22, 0.35);
+}
+
+.poster-style-clean {
+    background: linear-gradient(180deg, #f7f4ec 0%, #fffdf8 100%);
+}
+.poster-style-clean .poster-deco::before {
+    content: "";
+    position: absolute;
+    inset: 36px;
+    border: 1px solid rgba(180, 140, 80, 0.35);
+    pointer-events: none;
+}
+.poster-style-clean .poster-layer-title { color: #1e3a5f; }
+.poster-style-clean .poster-courses-inner {
+    flex-direction: column;
+    gap: 18px;
+}
+.poster-style-clean .poster-course-chip {
+    width: 100%;
+    background: transparent;
+    box-shadow: none;
+    border-top: 1px solid rgba(180, 140, 80, 0.35);
+    border-bottom: 1px solid rgba(180, 140, 80, 0.35);
+    border-radius: 0;
+    color: #334155;
+}
+.poster-style-clean .poster-cta-btn {
+    background: #1e3a5f;
+    border-radius: 12px;
+}
+
+.poster-style-kids {
+    background: linear-gradient(180deg, #fff8e7 0%, #fff3d6 100%);
+    box-shadow: inset 0 0 0 14px #9ec9ff;
+}
+.poster-style-kids .poster-layer-title,
+.poster-style-kids .poster-layer-subtitle { color: #1e3a8a; }
+.poster-style-kids .poster-courses-inner { gap: 10px; }
+.poster-style-kids .poster-course-chip {
+    border-radius: 999px;
+    min-width: 110px;
+    padding: 10px 18px;
+    color: #fff;
+    box-shadow: none;
+}
+.poster-style-kids .poster-course-chip:nth-child(3n+1) { background: #3b82f6; }
+.poster-style-kids .poster-course-chip:nth-child(3n+2) { background: #22c55e; }
+.poster-style-kids .poster-course-chip:nth-child(3n) { background: #f97316; }
+.poster-style-kids .poster-cta-btn {
+    background: #1e3a8a;
+    border-radius: 14px;
+}
+
+/* 页面壳 */
+.poster-editor-page { padding: 0 14px 24px; }
+.poster-editor-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 8px 22px rgba(11, 31, 58, 0.06);
+    margin-bottom: 14px;
+}
+.poster-editor-card h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #1e293b;
+}
+.poster-field { margin-bottom: 12px; }
+.poster-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 650;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+.poster-field input,
+.poster-field textarea,
+.poster-field select {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    background: #fff;
+}
+.poster-field textarea { min-height: 72px; resize: vertical; }
+.poster-courses-edit { display: flex; flex-direction: column; gap: 8px; }
+.poster-course-row { display: flex; gap: 8px; }
+.poster-course-row input { flex: 1; }
+.poster-course-row button,
+.poster-add-course,
+.poster-actions button,
+.poster-actions a {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.poster-course-row button { background: #fee2e2; color: #b91c1c; }
+.poster-add-course { background: #eff6ff; color: #1e6bff; width: 100%; }
+.poster-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.poster-actions .btn-primary { background: #1e6bff; color: #fff; }
+.poster-actions .btn-green { background: #10b981; color: #fff; }
+.poster-actions .btn-outline {
+    background: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+.poster-preview-wrap {
+    display: flex;
+    justify-content: center;
+    overflow: auto;
+    padding: 8px 0 4px;
+    background: #eef2f7;
+    border-radius: 12px;
+}
+.poster-preview-scale { width: 100%; max-width: 360px; }
+.poster-hint {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+.poster-export-stage {
+    position: fixed;
+    left: -99999px;
+    top: 0;
+    width: 794px;
+    height: 1123px;
+    overflow: hidden;
+    pointer-events: none;
+}
+.poster-preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.poster-preset-item {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+.poster-preset-item.active {
+    border-color: #1e6bff;
+    background: #eff6ff;
+}
+.poster-preset-item strong { display: block; font-size: 13px; color: #0f172a; }
+.poster-preset-item span { display: block; margin-top: 4px; font-size: 11px; color: #64748b; }

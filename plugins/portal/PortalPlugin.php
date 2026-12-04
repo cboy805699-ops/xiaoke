@@ -109,8 +109,16 @@ class PortalPlugin implements PluginInterface
         'mc_list'             => 'mc',
         'mc_edit'             => 'mc/edit',
         'mc_view'             => 'mc/view/{id}',
+        // ---- P11e 内容运营域（F 域） ----
+        'poster_bg_list'      => 'portal/poster-bg',
+        'poster_bg_edit'      => 'portal/poster-bg/edit',
+        'campus_poster'       => 'portal/campus-poster',
+        'news_comment_ajax'   => 'news/comment-ajax',
+        'public_video_list'   => 'portal/videos',
+        'public_video_edit'   => 'portal/videos/edit',
+        'notice_list'         => 'portal/notices',
+        'page_content_manage' => 'portal/pages',
     ];
-
     /** 学生相关 action → 功能码（任一即可）；与旧 saas/routes.php 学生子集一致 */
     public const ACTION_FEATURES = [
         'course_list'          => ['course.manage'],
@@ -136,6 +144,14 @@ class PortalPlugin implements PluginInterface
         'copybook_preview'     => ['copybook.system'],
         'copybook_view'        => ['copybook.system'],
         'copybook_download'    => ['copybook.system'],
+        // ---- P11e 内容运营域（F4：旧功能码映射，供 canAccessAction/dock 过滤） ----
+        'poster_bg_list'       => ['cms.banner'],
+        'poster_bg_edit'       => ['cms.banner'],
+        'campus_poster'        => ['cms.banner'],
+        'public_video_list'    => ['cms.video'],
+        'public_video_edit'    => ['cms.video'],
+        'notice_list'          => ['notice.system'],
+        'page_content_manage'  => ['cms.page'],
     ];
 
     /** 套餐开通即可浏览（登录即可，无角色限制）——同旧 tenantBrowseActions */
@@ -187,6 +203,32 @@ class PortalPlugin implements PluginInterface
         $router->get('/public/teacher-show', [$pub, 'teacherShow']);
         $router->get('/public/page/{key}', [$pub, 'pageContent']);
         $router->get('/public/video-play/{id}', [$pub, 'publicVideoPlay']);
+
+        // ---- P11e 内容运营域（迁移自旧 poster_bg_* / campus_poster / notice_list /
+        //      page_content_manage / public_video_*；F4：旧功能码 FeatureGate + requireRole(3)）----
+        $cms = controllers\ContentAdminController::class;
+        $bg = [Auth::requireRole(3), FeatureGate::middleware('cms.banner')];
+        $videoGate = [Auth::requireRole(3), FeatureGate::middleware('cms.video')];
+        $router->get('/poster-bg', [$cms, 'posterBgList'], $bg);
+        $router->post('/poster-bg', [$cms, 'posterBgList'], [...$bg, Csrf::middleware()]);
+        $router->get('/poster-bg/edit', [$cms, 'posterBgEdit'], $bg);
+        $router->post('/poster-bg/edit', [$cms, 'posterBgEdit'], [...$bg, Csrf::middleware()]);
+        $router->get('/poster-bg/edit/{id}', [$cms, 'posterBgEdit'], $bg);
+        $router->post('/poster-bg/edit/{id}', [$cms, 'posterBgEdit'], [...$bg, Csrf::middleware()]);
+        $router->get('/campus-poster', [$cms, 'campusPoster'], $bg);
+        $router->post('/campus-poster', [$cms, 'campusPoster'], [...$bg, Csrf::middleware()]);
+        $router->get('/videos', [$cms, 'videoList'], $videoGate);
+        $router->post('/videos', [$cms, 'videoList'], [...$videoGate, Csrf::middleware()]);
+        $router->get('/videos/edit', [$cms, 'videoEdit'], $videoGate);
+        $router->post('/videos/edit', [$cms, 'videoEdit'], [...$videoGate, Csrf::middleware()]);
+        $router->get('/videos/edit/{id}', [$cms, 'videoEdit'], $videoGate);
+        $router->post('/videos/edit/{id}', [$cms, 'videoEdit'], [...$videoGate, Csrf::middleware()]);
+        $noticeGate = [Auth::requireRole(3), FeatureGate::middleware("notice.system")];
+        $router->get('/notices', [$cms, 'noticeList'], $noticeGate);
+        $router->post('/notices', [$cms, 'noticeList'], [...$noticeGate, Csrf::middleware()]);
+        $pageGate = [Auth::requireRole(3), FeatureGate::middleware("cms.page")];
+        $router->get('/pages', [$cms, 'pageContentManage'], $pageGate);
+        $router->post('/pages', [$cms, 'pageContentManage'], [...$pageGate, Csrf::middleware()]);
     }
 
     public function menu(): array

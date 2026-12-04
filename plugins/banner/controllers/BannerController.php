@@ -103,11 +103,19 @@ final class BannerController
     private function save(?array $item, Request $req): never
     {
         $v = static fn(string $key) => trim((string)$req->input($key, ''));
+        // F2（P11e）：图片上传（等价旧 banner_edit uploadFile($_FILES['image'],'banners')）——先于校验
+        $imagePath = $v('image_path');
+        if (!empty($_FILES['image']['name'])) {
+            $uploaded = \Plugin\portal\ContentAdminService::upload($_FILES['image'], 'banners');
+            if (!empty($uploaded['success'])) {
+                $imagePath = (string)$uploaded['path'];
+            }
+        }
         $errors = [];
         if ($v('title') === '') {
             $errors[] = '轮播标题不能为空';
         }
-        if ($v('image_path') === '') {
+        if ($imagePath === '') {
             $errors[] = '轮播图片不能为空';
         }
         $linkUrl = $v('link_url');
@@ -120,7 +128,7 @@ final class BannerController
         $data = [
             'title' => $v('title'),
             'description' => $v('description'),
-            'image_path' => $v('image_path'),
+            'image_path' => $imagePath,
             'link_url' => $linkUrl,
             'sort_order' => max(0, (int)$req->input('sort_order', 0)),
             'status' => (int)$req->input('status', 1) === 0 ? 0 : 1,

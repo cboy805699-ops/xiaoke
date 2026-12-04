@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Plugin\news;
 
 use App\Auth\Auth;
+use App\Core\Csrf;
 use App\Core\PluginInterface;
 use App\Core\Router;
 
@@ -31,6 +32,10 @@ final class NewsPlugin implements PluginInterface
         $router->post('/edit/{id}', [controllers\NewsController::class, 'update'], $manage);
         $router->get('/delete/{id}', [controllers\NewsController::class, 'delete'], $manage);
         $router->get('/toggle_top/{id}', [controllers\NewsController::class, 'toggleTop'], $manage);
+
+        // 评论/互动 AJAX（P11e）：公开端点，POST 受 CSRF；旧站无功能码（登录分支在契约内）
+        $router->get('/comment-ajax', [controllers\NewsController::class, 'commentAjax'], [Csrf::middleware()]);
+        $router->post('/comment-ajax', [controllers\NewsController::class, 'commentAjax'], [Csrf::middleware()]);
 
         // 学生端浏览为公开访问（旧 news_list_public.php / news_detail.php 均无登录守卫）
         $router->get('/portal', [controllers\NewsController::class, 'portal']);

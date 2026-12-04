@@ -40,6 +40,12 @@ class Request
         );
     }
 
+    /** 合并查询与表单参数（POST 同名键优先，与 input() 取值顺序一致） */
+    public function all(): array
+    {
+        return array_merge($this->get, $this->post);
+    }
+
     public function input(string $key, mixed $default = null): mixed
     {
         return $this->post[$key] ?? $this->get[$key] ?? $default;

@@ -145,6 +145,7 @@ final class P10dService
             ['key' => 'commission_settings', 'name' => '佣金设置', 'icon' => 'fa-solid fa-money-bill', 'action' => 'commission_settings', 'admin_only' => true],
             ['key' => 'commission_withdraw_review', 'name' => '提现审核', 'icon' => 'fa-solid fa-clipboard-check', 'action' => 'commission_withdraw_review', 'admin_only' => true],
             ['key' => 'campus_poster', 'name' => '招生海报', 'icon' => 'fa-solid fa-scroll', 'action' => 'campus_poster', 'admin_only' => true],
+            ['key' => 'poster_bg_list', 'name' => '海报背景', 'icon' => 'fa-solid fa-panorama', 'action' => 'poster_bg_list', 'admin_only' => true],
         ];
         $out = [];
         $i = 0;

@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 namespace Plugin\news\controllers;
 
+use App\Auth\Auth;
 use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\news\CommentService;
 
 /** 新闻管理：教务端 CRUD/置顶，学生端浏览。 */
 final class NewsController
@@ -82,9 +84,27 @@ final class NewsController
         Response::redirect($this->url());
     }
 
-    public function toggleTop(Request $req, string $id): never
+    /**
+     * 评论/互动 AJAX 三契约（P11e，等价旧 news_comment_ajax）：
+     * GET|POST action_type=list|post|article_react；统一 JSON 出口。
+     */
+    public function commentAjax(Request $req): never
     {
-        $item = $this->find($id);
+        $actionType = (string)($req->input('action_type', '') ?: $req->query('action_type', 'list'));
+        $newsId = (int)($req->input('news_id', 0) ?: $req->query('news_id', 0));
+        $user = Auth::user();
+
+        $payload = match ($actionType) {
+            'list' => CommentService::list($newsId),
+            'post' => CommentService::post($newsId, (string)$req->input('content', ''), $user),
+            'article_react' => CommentService::react($newsId, (string)$req->input('reaction_type', ''), $user),
+            default => ['success' => false, 'message' => '未知操作'],
+        };
+        Response::json($payload);
+    }
+
+    public function toggleTop(Request $req, string $id): never
+    {        $item = $this->find($id);
         if ($item !== null) {
             Db::update('news', ['is_top' => (int)$item['is_top'] ? 0 : 1], 'id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
         }
@@ -162,11 +182,25 @@ final class NewsController
         if ($errors !== []) {
             $this->form($item, $req, $errors);
         }
+        // F2（P11e）：封面图上传——直传 URL 优先，$_FILES 回退服务器中转（等价旧 news_edit）
+        $coverImage = $v('cover_image');
+        if (function_exists('validateDirectUploadUrl')) {
+            $directCover = \validateDirectUploadUrl(trim((string)$req->input('cover_image_url', '')), 'news');
+            if ($directCover !== '') {
+                $coverImage = $directCover;
+            }
+        }
+        if (!empty($_FILES['cover_image']['name'])) {
+            $uploaded = \Plugin\portal\ContentAdminService::upload($_FILES['cover_image'], 'news');
+            if (!empty($uploaded['success'])) {
+                $coverImage = (string)$uploaded['path'];
+            }
+        }
         $data = [
             'title' => $v('title'),
             'summary' => $v('summary'),
             'content' => (string)$req->input('content', ''),
-            'cover_image' => $v('cover_image'),
+            'cover_image' => $coverImage,
             'author' => $v('author'),
             'status' => $status,
         ];

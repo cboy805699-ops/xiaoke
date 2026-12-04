@@ -3,11 +3,12 @@
 <?php foreach ($errors as $msg): ?>
 <p style="color:#c00"><?= e($msg) ?></p>
 <?php endforeach; ?>
-<form method="post" action="<?= e($action) ?>">
+<form method="post" action="<?= e($action) ?>" enctype="multipart/form-data">
     <p>标题 *：<input type="text" name="title" value="<?= e($values['title']) ?>" size="60"></p>
     <p>摘要：<textarea name="summary" rows="2" cols="60"><?= e($values['summary']) ?></textarea></p>
     <p>内容 *：<textarea name="content" rows="10" cols="60"><?= e($values['content']) ?></textarea></p>
     <p>封面图 URL：<input type="text" name="cover_image" value="<?= e($values['cover_image']) ?>" size="60" placeholder="https://... 或 /uploads/..."></p>
+    <p>或上传封面图（F2，优先于 URL）：<input type="file" name="cover_image" accept="image/*"></p>
     <p>作者：<input type="text" name="author" value="<?= e($values['author']) ?>"></p>
     <p>状态：
         <select name="status">

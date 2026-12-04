@@ -25,6 +25,15 @@ function admin_layout_nav(string $group = '教务'): void
             ['订阅消息', \App\Tenant\TenantResolver::url('system/subscribe')],
             ['校区管理', \App\Tenant\TenantResolver::url('system/campus')],
         ],
+        '内容' => [
+            ['轮播管理', \App\Tenant\TenantResolver::url('banner')],
+            ['新闻管理', \App\Tenant\TenantResolver::url('news')],
+            ['海报背景', \App\Tenant\TenantResolver::url('portal/poster-bg')],
+            ['招生海报', \App\Tenant\TenantResolver::url('portal/campus-poster')],
+            ['班级通知', \App\Tenant\TenantResolver::url('portal/notices')],
+            ['单页管理', \App\Tenant\TenantResolver::url('portal/pages')],
+            ['公开课程', \App\Tenant\TenantResolver::url('portal/videos')],
+        ],
     ];
     echo '<header style="background:#111827;color:#fff;padding:10px 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:-32px -16px 20px">'
         . '<b style="color:#fff;margin-right:14px">销课云 · ' . $e($group) . '</b>';
@@ -55,6 +64,15 @@ if (!function_exists('admin_layout_header')) {
                 ['收入统计', \App\Tenant\TenantResolver::url('system/income')],
                 ['订阅消息', \App\Tenant\TenantResolver::url('system/subscribe')],
                 ['校区管理', \App\Tenant\TenantResolver::url('system/campus')],
+            ],
+            '内容' => [
+                ['轮播管理', \App\Tenant\TenantResolver::url('banner')],
+                ['新闻管理', \App\Tenant\TenantResolver::url('news')],
+                ['海报背景', \App\Tenant\TenantResolver::url('portal/poster-bg')],
+                ['招生海报', \App\Tenant\TenantResolver::url('portal/campus-poster')],
+                ['班级通知', \App\Tenant\TenantResolver::url('portal/notices')],
+                ['单页管理', \App\Tenant\TenantResolver::url('portal/pages')],
+                ['公开课程', \App\Tenant\TenantResolver::url('portal/videos')],
             ],
         ];
         echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
