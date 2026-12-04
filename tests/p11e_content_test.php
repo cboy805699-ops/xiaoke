@@ -118,6 +118,9 @@ register_shutdown_function(function (): void {
     foreach ($GLOBALS['__PT_PAGE_SNAPSHOT'] as $row) {
         Db::execute('UPDATE page_contents SET title = ?, content = ? WHERE id = ?', [$row['title'], $row['content'], (int)$row['id']]);
     }
+    if ($uids !== '0') {
+        Db::execute("DELETE FROM users WHERE id IN ({$uids})");
+    }
 });
 
 /** pt 用户工厂 */
