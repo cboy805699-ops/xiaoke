@@ -76,6 +76,7 @@ final class LoginController
 
         Response::html(view('auth::login', [
             'pageTitle' => '登录',
+            'siteName' => self::siteName(), // 旧 loadSiteName：显示当前机构名
             'error' => $error,
             'username' => $username,
             'csrfErr' => trim((string)$req->query('csrf_err', '')) !== '',
@@ -83,6 +84,32 @@ final class LoginController
             'formAction' => $formAction,
             'registerUrl' => '/v2.php?_r=platform/site/register',
         ]));
+    }
+
+    /**
+     * 旧 loadSiteName（modules/functions.php L11-34）等价：当前租户 system_settings 的 site_name
+     * → 无配置回落租户名 → 兜底「销课云」。查询失败静默回落，不影响登录页渲染。
+     */
+    private static function siteName(): string
+    {
+        try {
+            $tid = TenantResolver::id();
+            if ($tid > 0) {
+                $row = Db::first(
+                    "SELECT setting_value FROM system_settings WHERE setting_key = 'site_name' AND tenant_id = ? LIMIT 1",
+                    [$tid]
+                );
+                $v = trim((string)($row['setting_value'] ?? ''));
+                if ($v !== '') {
+                    return $v;
+                }
+            }
+        } catch (\Throwable) {
+            // 表不存在等异常时按旧版语义回落默认名
+        }
+        $tenant = TenantResolver::current();
+        $name = trim((string)($tenant['name'] ?? ''));
+        return $name !== '' ? $name : '销课云';
     }
 
     /** 登出（旧 pages/logout.php）：仅清普通用户身份，保留推广员登录态（多身份共存） */

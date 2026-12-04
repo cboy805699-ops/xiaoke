@@ -1,7 +1,7 @@
 <?php
 /**
  * 登录页（迁移自旧 pages/login.php，执行去微信登录决策：仅账号密码方式）。
- * 变量：$pageTitle, $error, $username, $csrfErr, $csrfField, $formAction, $registerUrl
+ * 变量：$pageTitle, $siteName（旧 loadSiteName：当前机构名）, $error, $username, $csrfErr, $csrfField, $formAction, $registerUrl
  */
 ?>
 <!DOCTYPE html>
@@ -9,11 +9,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><?= e($pageTitle) ?> - 销课教学管理系统</title>
+<title><?= e($pageTitle) ?> - <?= e($siteName) ?></title>
 </head>
 <body style="margin:0;font-family:'Microsoft YaHei',sans-serif;background:#f4f6f9;color:#2e3a4d;min-height:100vh;display:flex;flex-direction:column;">
 <div style="text-align:center;padding:40px 0 8px;">
-    <a href="/v2.php?_r=platform/site/home" style="font-size:26px;font-weight:bold;color:#1cc88a;text-decoration:none;">销课云</a>
+    <div style="font-size:26px;font-weight:bold;color:#1cc88a;text-decoration:none;"><?= e($siteName) ?></div>
     <div style="font-size:13px;color:#6b7a8c;margin-top:4px;">教培机构课程销售与教务管理系统</div>
 </div>
 <div style="flex:1;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;">
