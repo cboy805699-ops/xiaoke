@@ -2,18 +2,18 @@
 
 ## 一、背景
 
-P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站 tenant 业务页面全部迁入新框架，旧站仅保留 mp_* 兼容接口与安全兜底。本总览汇总六批进度、决策落地与下线清单（详细逐批文档见 `CHANGES-P11a.md` ~ `CHANGES-P11f.md`，开工前 diff 见 `DIFF-P11b/c/e/f.md`）。
+P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站 tenant 业务页面全部迁入新框架，旧站仅保留 mp_* 兼容接口与安全兜底。本总览汇总六批进度、决策落地与下线清单（详细逐批文档见 `archive/CHANGES-P11a.md` ~ `archive/CHANGES-P11f.md`，开工前 diff 见 `archive/DIFF-P11b/c/e/f.md`）。
 
 ## 二、批次进度
 
 | 批 | 范围 | 状态 | 详档 | 测试 |
 | --- | --- | --- | --- | --- |
-| P11a | 支付域：PaymentService/WechatPay/Alipay + checkout + 双回调 + 平台剩余 5 页 + expiry_notify | ✅ | `CHANGES-P11a.md` | 14 |
-| P11b | 学员管理扩展 B 域 14 action + StudentHourService | ✅ | `CHANGES-P11b.md` | 15 |
-| P11c | 课程课时 C 域 7 action + CourseRecordService + 双路由 | ✅ | `CHANGES-P11c.md` | 22 |
-| P11d | 签到核销 + 作业教务 D+E 域 9 action（PLAN 12 含勘误）+ mc 插件 | ✅ | `CHANGES-P11d.md` | 14 |
-| P11e | 内容运营 F 域 8 action（`home_design` 未注册、`banner_list`/`copybook_edit` 已覆盖）+ F2 上传补齐 | ✅ | `CHANGES-P11e.md` | 19 |
-| P11f | 系统设置与收尾 G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理 | ✅ | `CHANGES-P11f.md` | 20 |
+| P11a | 支付域：PaymentService/WechatPay/Alipay + checkout + 双回调 + 平台剩余 5 页 + expiry_notify | ✅ | `archive/CHANGES-P11a.md` | 14 |
+| P11b | 学员管理扩展 B 域 14 action + StudentHourService | ✅ | `archive/CHANGES-P11b.md` | 15 |
+| P11c | 课程课时 C 域 7 action + CourseRecordService + 双路由 | ✅ | `archive/CHANGES-P11c.md` | 22 |
+| P11d | 签到核销 + 作业教务 D+E 域 9 action（PLAN 12 含勘误）+ mc 插件 | ✅ | `archive/CHANGES-P11d.md` | 14 |
+| P11e | 内容运营 F 域 8 action（`home_design` 未注册、`banner_list`/`copybook_edit` 已覆盖）+ F2 上传补齐 | ✅ | `archive/CHANGES-P11e.md` | 19 |
+| P11f | 系统设置与收尾 G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理 | ✅ | `archive/CHANGES-P11f.md` | 20 |
 
 **当前测试基线**：140 用例全过（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11f 20 / r_tenant 8 / p11e 19；payment 新增并发抢占用例）；路由 299 条（P10 末 163 → P11a 后 201 → P11b 224 → P11c 239 → P11f 263 → P11d 279 → P11e 299）。六批全部完成；D1 已定路径 B（留空走默认、不写死），对账脚本就位、协议探测已对齐旧站，待 P11a 验收后切换。
 
@@ -61,7 +61,7 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 ## 五、遗留影响
 
 - **旧函数只读复用**：`uploadFile` / `buildQiniuUploadToken` / `getUploadSettings` / `decryptString` / `SubscribeService` / `CampusService` / `PlanLimits` / `syncClassTimesMaxStudentsFromCampus` 仍由旧站 `modules/functions.php` 提供（`MpPlugin::bootLegacyServices()` 加载）。旧站彻底归档前需先迁出这些函数，或固化一份只读副本到新框架。
-- **F2 跨批衔接已闭环**：P11e 自带 news/banner/video multipart 上传（form 直传 URL 优先），KindEditor 与 upload-helper 静态资源改指 P11f 统一端点；详见 `CHANGES-P11e.md` 第五节。
+- **F2 跨批衔接已闭环**：P11e 自带 news/banner/video multipart 上传（form 直传 URL 优先），KindEditor 与 upload-helper 静态资源改指 P11f 统一端点；详见 `archive/CHANGES-P11e.md` 第五节。
 - **布局渐进统一**：23 页保留原内联样式（仅统一导航），后续可收敛到骨架 CSS。
 - **功能码权限**：`stats.income` 等旧功能码 demo 基础版未开通时返回「功能未开通」（与旧站等价）；如需展示统计页需调整套餐功能码配置。
 - **数据**：全程无 schema 变更；测试数据 pt_ 前缀自清 + 设置值快照恢复。
@@ -70,3 +70,12 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 
 - 每批独立提交、独立可回退；P11f 建议按「业务迁移 / 收尾」两提交回退；旧站 action 双端并存，回退不中断业务。
 - 后续：P11 六批（a–f）全部完成 → 下线清单按第四节前置条件执行；D1 支付回调切换与小程序发版真机检查 7 项为 P11 外独立操作。
+
+## 七、本轮客户端修复（同步开发，2026-12-04）
+
+| 提交 | 问题 | 改动 | 验证 |
+| --- | --- | --- | --- |
+| `48afd04` | 登录页页头写死“销课云”，不显示当前机构名 | `LoginController::siteName()` 按旧版 `loadSiteName()` 取值：`system_settings.site_name`（租户隔离）→ 租户名 → 销课云；登录视图 title 与页头改用机构名 | 真实 HTTP：`tenant=u13785082027` 显示“字慧硬笔书法教学管理系统”、`u15333300772` 显示“百佳计算机”；r_tenant 8 / p11b 15 / payment 16 全绿 |
+| `d4d88f6` | 管理员登录后门户顶栏仍显示“登录”按钮（旧版 `isStudent()` 判定沿用） | `PortalService::navData()` 登录态改为所有已登录角色，`user` 从会话填充；剩余课时/消息等学员专属数据仍仅 role=1 查询；头像弹窗“剩余课时”仅学员显示 | lint 通过；改动后测试服务器已停，**未做 HTTP 实测**（待服务恢复后复验） |
+
+**给开发的注意点**：`auth::login` 视图新增 `$siteName` 变量；`portal::navData()` 新增 `isStudent` 键且 `isLoggedIn` 语义放宽——任何依赖“isLoggedIn 即学生”的旧假设须改用 `isStudent`。历史阶段文档已归档至 `docs/archive/`，活跃文档仅保留本总览、D1 两份、CHANGELOG、MIGRATION、PLUGIN-DEVELOPMENT、REFACTOR-PLAN。

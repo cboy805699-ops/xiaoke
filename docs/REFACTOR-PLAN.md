@@ -176,7 +176,7 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 | 范围：保留 | **微信支付**（`modules/payment/WechatPay.php`、`platform/pages/website/pay_notify_wechat.php`）不属于登录功能，本次决策不涉及；历史数据表（如 `wx_bind_requests`）保留不删，避免破坏历史数据，只移除功能入口与调用逻辑 |
 | 执行时机 | 编写 `auth` 登录插件、新登录页上线时同步执行；届时新登录页只保留账号密码方式，旧站与管理端相关入口一并移除 |
 | 验收标准 | 新登录页无微信登录入口；旧站与管理端不再出现微信登录/绑定功能；账号密码登录、已登录用户跨系统会话保持正常 |
-| 当前状态 | ✅ 已执行（P9 auth 插件上线：新登录页仅账号密码；mp_wx_* 等旧站微信功能不迁移、随旧站退役；`/mp/bridge/login` 为 web-view 会话桥接**保留**——2026-12-01 确认 bridge/login 先别删，web-view 页面先出完再评估下线，见 `docs/CHANGES-P9.md` 第五章） |
+| 当前状态 | ✅ 已执行（P9 auth 插件上线：新登录页仅账号密码；mp_wx_* 等旧站微信功能不迁移、随旧站退役；`/mp/bridge/login` 为 web-view 会话桥接**保留**——2026-12-01 确认 bridge/login 先别删，web-view 页面先出完再评估下线，见 `docs/archive/CHANGES-P9.md` 第五章） |
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
@@ -191,8 +191,8 @@ mysql -uroot -p xiaoke_v2 < sql/schema-clean.sql
 | P7 | 小程序统一 `/api/mp/*` 接口（两批 10 条）+ referral 佣金插件（23 条，含结算引擎/提现状态机/推广人管理） | ✅ 完成 |
 | P8 | SaaS 官网/套餐/订单/平台后台迁移（platform 插件 25 条路由 + Csrf 组件）；checkout/支付留旧站随支付域迁移 | ✅ 完成 |
 | P9 | 登录界面重写（auth 插件，执行去微信登录决策：仅账号密码 + 推广员回落 + 守卫切换） | ✅ 完成 |
-| P10 | 学生门户 H5 全量迁移（六批）：P10a mp 基座+门户首页+登出桥 ✅ → P10b 我的课程域 ✅ → P10c 消息域 ✅ → P10d 个人中心/视频/公开页 ✅ → P10e 作业对话/字帖预览 ✅ → P10f H5 落点切换+小程序切流+旧站 mp 入口下线清单 ✅ | ✅ 完成（总览见 `CHANGES-P10.md`，分批详档 `CHANGES-P10a.md` ~ `CHANGES-P10f.md`；小程序发版后学生流量全量走新框架，真机检查单见 `CHANGES-P10f.md` 第六章） |
-| P11 | 遗留域六批收口（划分见 `PLAN-P11.md`）：P11a 支付域（服务层/checkout/双回调/平台剩余 5 页/到期提醒 cron）✅ → P11b 学员管理扩展（B 域 14 action + StudentHourService）✅ → P11c 课程课时（C 域 7 action + CourseRecordService + 双路由）✅ → P11d 签到核销+作业教务（D+E 域 9 action + CheckinService/McService/HomeworkService + mc 插件 + schema 增量）✅ → P11e 内容运营（F 域 8 action + ContentAdminService/CommentService + F2 上传补齐）✅ → P11f 系统设置+收尾（G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理）✅ | ✅ 六批全部完成（总览 `CHANGES-P11.md`；详档 `CHANGES-P11a/b/c/d/e/f.md`；138 用例全过；支付回调地址切换与小程序发版真机检查待验收后单独执行，见 D1） |
+| P10 | 学生门户 H5 全量迁移（六批）：P10a mp 基座+门户首页+登出桥 ✅ → P10b 我的课程域 ✅ → P10c 消息域 ✅ → P10d 个人中心/视频/公开页 ✅ → P10e 作业对话/字帖预览 ✅ → P10f H5 落点切换+小程序切流+旧站 mp 入口下线清单 ✅ | ✅ 完成（总览见 `archive/CHANGES-P10.md`，分批详档 `archive/CHANGES-P10a.md` ~ `archive/CHANGES-P10f.md`；小程序发版后学生流量全量走新框架，真机检查单见 `archive/CHANGES-P10f.md` 第六章） |
+| P11 | 遗留域六批收口（划分见 `archive/PLAN-P11.md`）：P11a 支付域（服务层/checkout/双回调/平台剩余 5 页/到期提醒 cron）✅ → P11b 学员管理扩展（B 域 14 action + StudentHourService）✅ → P11c 课程课时（C 域 7 action + CourseRecordService + 双路由）✅ → P11d 签到核销+作业教务（D+E 域 9 action + CheckinService/McService/HomeworkService + mc 插件 + schema 增量）✅ → P11e 内容运营（F 域 8 action + ContentAdminService/CommentService + F2 上传补齐）✅ → P11f 系统设置+收尾（G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理）✅ | ✅ 六批全部完成（总览 `CHANGES-P11.md`；详档 `CHANGES-P11a/b/c/d/e/f.md`；138 用例全过；支付回调地址切换与小程序发版真机检查待验收后单独执行，见 D1） |
 
 切流方式：新旧入口并行，一个模块迁移完成并验收后再把该模块流量切到新入口，不做一次性大爆炸切换。
 
