@@ -112,15 +112,24 @@ final class PortalService
 
     public static function navData(): array
     {
+        $isLoggedIn = Auth::isUserLoggedIn();
         $data = [
-            'user' => null,
+            'user' => $isLoggedIn ? [
+                'id' => (int)Session::get('user_id'),
+                'username' => (string)Session::get('username', ''),
+                'real_name' => (string)Session::get('real_name', ''),
+                'avatar' => Session::get('avatar'),
+            ] : null,
             'unreadCount' => 0,
             'recentMessages' => [],
             'remaining' => 0,
             'points' => 0,
-            'isLoggedIn' => Auth::isUserLoggedIn() && (int)Session::get('role') === self::ROLE_STUDENT,
+            // 已登录即为登录态（学生/老师/管理员）；旧版 isStudent() 限定导致管理员门户显示"登录"按钮
+            'isLoggedIn' => $isLoggedIn,
+            'isStudent' => $isLoggedIn && (int)Session::get('role') === self::ROLE_STUDENT,
         ];
-        if (!$data['isLoggedIn']) {
+        if (!$data['isStudent']) {
+            // 剩余课时/消息是学员专属数据，非学员不查询
             return $data;
         }
         $uid = (int)Session::get('user_id');

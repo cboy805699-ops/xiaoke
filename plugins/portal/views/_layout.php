@@ -125,12 +125,14 @@ if (!function_exists('portal_layout_header')) {
                     <button type="button" class="user-popup-close" onclick="closeUserPopup()">×</button>
                 </div>
                 <div class="user-popup-body">
+                    <?php if (!empty($navData['isStudent'])): ?>
                     <div class="user-stats-row">
                         <div class="user-stat-box">
                             <div class="user-stat-value"><?= e(PortalService::formatHours((float)$remaining)) ?></div>
                             <div class="user-stat-label">剩余课时</div>
                         </div>
                     </div>
+                    <?php endif; ?>
                     <a href="<?= e(PortalPlugin::menuUrl('index.php?action=user_center')) ?>" class="user-popup-btn">
                         <i class="fa-solid fa-user"></i> 个人中心
                     </a>
