@@ -1,0 +1,232 @@
+/**
+ * 积分商城学员端页面样式（UI 重设计第三批）
+ * 复用 ui-kit.css 的 --xk-* token，只负责积分页的卡片、汇总与流水。
+ */
+.pts-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 15px;
+}
+
+.pts-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--xk-radius);
+  padding: 22px 20px;
+  color: #fff;
+  background: var(--xk-grad-hero);
+  box-shadow: var(--xk-shadow);
+}
+
+.pts-hero::after {
+  content: "";
+  position: absolute;
+  right: -34px;
+  top: -34px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+}
+
+.pts-hero-label {
+  font-size: 13px;
+  opacity: .88;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pts-hero-balance {
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+
+.pts-hero-balance small {
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: 5px;
+  opacity: .9;
+}
+
+.pts-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: #fff;
+  font-size: 13px;
+  text-decoration: none;
+  opacity: .95;
+}
+
+.pts-hero-link:hover { text-decoration: underline; }
+
+.pts-section { margin-top: 18px; }
+
+.pts-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--xk-primary);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--xk-text);
+}
+
+.pts-section-title i { color: var(--xk-primary); font-size: 15px; }
+
+.pts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.pts-card {
+  background: var(--xk-surface);
+  border: var(--xk-card-border);
+  border-radius: var(--xk-radius);
+  box-shadow: var(--xk-shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pts-card-cover {
+  height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--xk-grad-soft);
+  color: var(--xk-primary);
+  font-size: 34px;
+}
+
+.pts-card-cover img { width: 100%; height: 100%; object-fit: cover; }
+
+.pts-card-body { padding: 10px 11px 12px; display: flex; flex-direction: column; flex: 1; }
+
+.pts-card-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--xk-text);
+  line-height: 1.4;
+  min-height: 39px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.pts-card-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.pts-cost { color: var(--xk-primary); font-weight: 700; font-size: 15px; }
+.pts-stock { color: var(--xk-muted); font-size: 11px; }
+.pts-stock.is-out { color: #b91c1c; }
+
+.pts-card-tip {
+  margin-top: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--xk-bg);
+  color: var(--xk-muted);
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.pts-exchange {
+  width: 100%;
+  margin-top: 10px;
+  height: var(--xk-btn-h);
+  border: 0;
+  border-radius: 999px;
+  background: var(--xk-grad);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pts-exchange:active { transform: scale(.98); }
+
+.pts-summary,
+.pts-records {
+  background: var(--xk-surface);
+  border: var(--xk-card-border);
+  border-radius: var(--xk-radius);
+  box-shadow: var(--xk-shadow-sm);
+  overflow: hidden;
+}
+
+.pts-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--xk-bg);
+  font-size: 14px;
+}
+
+.pts-summary-row:last-child { border-bottom: none; }
+.pts-summary-row strong { font-variant-numeric: tabular-nums; }
+.is-plus { color: #16a34a; }
+.is-minus { color: #dc2626; }
+
+.pts-record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--xk-bg);
+}
+
+.pts-record:last-child { border-bottom: none; }
+.pts-record-main { min-width: 0; flex: 1; }
+
+.pts-record-title {
+  font-size: 13px;
+  color: var(--xk-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pts-record-sub { font-size: 11px; color: var(--xk-muted); margin-top: 3px; }
+.pts-record-side { text-align: right; flex-shrink: 0; }
+.pts-record-side strong { display: block; font-size: 14px; font-variant-numeric: tabular-nums; }
+.pts-record-side time { display: block; font-size: 11px; color: var(--xk-muted); margin-top: 2px; }
+
+.pts-status.status-0 { color: #b45309; }
+.pts-status.status-1 { color: #16a34a; }
+.pts-status.status-2 { color: #64748b; }
+
+.pts-empty {
+  background: var(--xk-surface);
+  border: var(--xk-card-border);
+  border-radius: var(--xk-radius);
+  padding: 26px 12px;
+  text-align: center;
+  color: var(--xk-muted);
+  font-size: 13px;
+}
+
+.pts-empty i { font-size: 28px; opacity: .6; }
+.pts-empty p { margin: 8px 0 0; }
+
+@media (max-width: 360px) {
+  .pts-grid { grid-template-columns: 1fr; }
+}

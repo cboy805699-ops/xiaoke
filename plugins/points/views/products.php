@@ -1,34 +1,47 @@
-<?php /** @var array $rows */ use App\Tenant\TenantResolver; ?>
-<h1>商品管理</h1>
-<p><a href="<?= e(TenantResolver::url('/points/products/create')) ?>">+ 新增商品</a> ｜ <a href="<?= e(TenantResolver::url('/points')) ?>">返回积分管理</a></p>
-<?php if ($rows === []): ?>
-<p>暂无商品</p>
-<?php else: ?>
-<table border="1" cellpadding="6" cellspacing="0">
-    <tr><th>ID</th><th>商品图</th><th>名称</th><th>所需积分</th><th>库存</th><th>状态</th><th>操作</th></tr>
-    <?php foreach ($rows as $p): ?>
-    <tr>
-        <td><?= (int)$p['id'] ?></td>
-        <td>
-            <?php if ((string)$p['image_path'] !== ''): ?>
-                <img src="<?= e($p['image_path']) ?>" alt="" style="max-width:60px;max-height:60px">
-            <?php else: ?>-<?php endif; ?>
-        </td>
-        <td><?= e($p['name']) ?></td>
-        <td><?= (int)$p['points'] ?></td>
-        <td><?= (int)$p['stock'] ?></td>
-        <td><?= (int)$p['status'] === 1 ? '上架' : '下架' ?></td>
-        <td>
-            <a href="<?= e(TenantResolver::url('/points/products/edit/' . $p['id'])) ?>">编辑</a>
-            <form method="post" action="<?= e(TenantResolver::url('/points/products/toggle/' . $p['id'])) ?>" style="display:inline">
-                <button type="submit"><?= (int)$p['status'] === 1 ? '下架' : '上架' ?></button>
-            </form>
-            <form method="post" action="<?= e(TenantResolver::url('/points/products/delete/' . $p['id'])) ?>" style="display:inline"
-                  onsubmit="return confirm('删除商品不可恢复，确认？')">
-                <button type="submit">删除</button>
-            </form>
-        </td>
-    </tr>
-    <?php endforeach; ?>
-</table>
-<?php endif; ?>
+<?php
+/** @var array $rows */
+use App\Tenant\TenantResolver;
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+admin_layout_header('积分商品', '教务', TenantResolver::url('/points'));
+?>
+<div class="xk-card">
+    <div class="xk-card-head">
+        <strong>商品管理</strong>
+        <a class="xk-btn xk-btn-primary xk-btn-sm" href="<?= e(TenantResolver::url('/points/products/create')) ?>">+ 新增商品</a>
+    </div>
+</div>
+
+<div class="xk-card xk-card-flush" style="margin-top:14px">
+    <?php if ($rows === []): ?>
+    <div class="xk-empty"><span class="xk-empty-icon"><i class="fa-solid fa-gift"></i></span><p>暂无商品</p></div>
+    <?php else: ?>
+    <table class="xk-table">
+        <thead><tr><th>ID</th><th>商品图</th><th>名称</th><th>所需积分</th><th>库存</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $p): ?>
+        <tr>
+            <td class="xk-num"><?= (int)$p['id'] ?></td>
+            <td>
+                <?php if ((string)$p['image_path'] !== ''): ?>
+                    <img src="<?= e($p['image_path']) ?>" alt="" style="max-width:60px;max-height:60px;border-radius:6px">
+                <?php else: ?><span class="xk-muted">-</span><?php endif; ?>
+            </td>
+            <td><?= e($p['name']) ?></td>
+            <td class="xk-num"><?= (int)$p['points'] ?></td>
+            <td class="xk-num"><?= (int)$p['stock'] ?></td>
+            <td><span class="xk-tag <?= (int)$p['status'] === 1 ? 'xk-tag-success' : 'xk-tag-muted' ?>"><?= (int)$p['status'] === 1 ? '上架' : '下架' ?></span></td>
+            <td>
+                <div class="xk-list-actions">
+                    <a class="xk-link-btn" href="<?= e(TenantResolver::url('/points/products/edit/' . $p['id'])) ?>">编辑</a>
+                    <a class="xk-link-btn" href="<?= e(TenantResolver::url('/points/products/toggle/' . $p['id'])) ?>"><?= (int)$p['status'] === 1 ? '下架' : '上架' ?></a>
+                    <a class="xk-link-btn is-danger" href="<?= e(TenantResolver::url('/points/products/delete/' . $p['id'])) ?>" onclick="return confirm('删除商品不可恢复，确认？')">删除</a>
+                </div>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+</div>
+<?php admin_layout_footer(); ?>

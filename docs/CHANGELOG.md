@@ -15,7 +15,8 @@
 - 修复隐藏缺陷：`SystemController::view()` 与 `View::render()` 的参数名 `$data` 与模板键 `data` 撞名，`EXTR_SKIP` 使订阅/校区页的 `$data` 为外层数组并在输出中途致命中断；参数改名 `$__vars` 后恢复完整渲染（底栏放页尾使该问题暴露）
 - **底栏风格统一**：新增 `assets/portal/css/footer-nav.css` 作为两端唯一视觉源，管理端与学员端共用 class 与激活态；修正学员端「我的作业/作业提交/我的打卡/打卡任务/打卡表单/编辑打卡记录」误用管理端底栏的问题（`admin_layout_nav($group, true)` 走学员菜单），新增 `PortalService::footerMenuAction()` 统一高亮判定
 - **底栏项数统一 5 项**：`PortalService::fitFooterSlots()` 固定 5 槽（租户菜单优先、不足用标准项补齐、超出截断、重名/重链去重），`buildFooterItems()` 统一两端的 URL 映射与功能码过滤；少菜单租户（如 u13785082027 学员端 4 项）自动补「打卡任务」到 5 项
-- 回归：新增 `tests/ui_sample_test.php` 12 例；全量 10 套件 **152 用例全绿**，无 `[skip]`
+- **积分域接入第三批**：学员端「积分商城 / 我的积分」接入门户布局，新增 `points-pages.css` 渐变余额卡、双列商品卡、流水列表；管理端积分列表/明细/商品/表单接入 `admin_layout` 设计系统，保留兑换、核销/退回与全部字段；商品上下架/删除改用已登记的 GET 路由
+- 回归：`tests/ui_sample_test.php` 扩至 17 例（新增积分域 5 例）；全量 10 套件 **157 用例全绿**，无 `[skip]`
 
 ## D1 — 支付回调切换准备（详档 `D1-PAY-NOTIFY-CUTOVER.md`）
 

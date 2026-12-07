@@ -40,6 +40,7 @@
 | 列表行 | `.xk-list-row` / `.xk-avatar` / `.xk-list-main` / `.xk-list-sub` / `.xk-list-side` / `.xk-list-actions` | 卡片式行；主信息、副信息、数值、操作四段式 |
 | 下拉 | `.xk-dd` / `.xk-dd-menu` / `.is-open` | 点击外部自动收起，无需额外 JS 库 |
 | 空态 / 分页 | `.xk-empty` / `.xk-pager` | 空态居中弱色；分页按钮化 |
+| 学员积分页 | `.pts-page` / `.pts-hero` / `.pts-card` / `.pts-summary` / `.pts-record` | `assets/portal/css/points-pages.css` 复用 ui-kit token：渐变余额卡、双列商品卡、流水行；底栏走统一 5 槽 |
 
 响应式：`max-width:720px` 时列表行换行、操作区占满一行；内容区预留 84px 底部空间避免被底栏遮挡；打印时隐藏身份条、底栏与 `.no-print`。
 
@@ -49,6 +50,7 @@
 - 历史页面：`admin_layout_header($title, $group)` 保持第 4 参数默认 `true`，布局继续输出旧式标题；`admin_layout_nav()` 在 body 内注入样式、身份条与底栏。
 - 底栏只在 `admin_layout_nav()`（旧简版页）或 `admin_layout_footer()`（新页）之一渲染；现有视图不会同时调用两者。
 - 学员端简版页（我的作业 / 作业提交 / 我的打卡 / 打卡任务 / 打卡表单 / 编辑打卡记录）调用 `admin_layout_nav($group, true)`，渲染 `menus.role_type=1` 的学员菜单，与管理端底栏共用同一套 class 与样式。
+- 学员端积分页（积分商城 / 我的积分）通过 `require ../../portal/views/_layout.php` → `portal_layout_header($title, 'page-points', points-pages.css)` → `portal_layout_footer('points_shop' | 'points_record')` 接入门户布局；管理端积分页（列表 / 明细 / 商品 / 商品表单）走 `admin_layout_header()` / `admin_layout_footer()`，不再输出裸表格。
 - 图标字体：`admin_layout_icon_css()` 在两个入口都加载（管理宫格与新版列表均使用 `fa-solid`）。
 
 ## 5. 样板页：学员列表
@@ -65,8 +67,8 @@
 
 ## 6. 验收门禁
 
-- 专项用例 `tests/ui_sample_test.php`：12 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，课程/老师/系统设置三页旧版字段与入口保留，以及**两端底栏共用样式/结构、学员端不误显管理菜单、菜单不足的租户自动补齐到 5 项**；并断言**无头部导航链接**、底栏恰好 5 项且含旧版菜单名。
-- 全量回归：10 套件 **152 用例**（原 140 + 新增 12）；任一 FAIL 或 `[skip]` 均不算通过。
+- 专项用例 `tests/ui_sample_test.php`：17 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，课程/老师/系统设置三页旧版字段与入口保留，以及**两端底栏共用样式/结构、学员端不误显管理菜单、菜单不足的租户自动补齐到 5 项**；并断言**无头部导航链接**、底栏恰好 5 项且含旧版菜单名。第三批新增积分域 5 例：学员端商城/我的积分接入 `portal_layout` 与 `points-pages.css`，管理端积分列表/商品管理接入 `admin_layout` 设计系统，保留余额、流水、兑换与管理入口。
+- 全量回归：10 套件 **157 用例**（原 140 + 新增 17）；任一 FAIL 或 `[skip]` 均不算通过。
 - 服务器探测统一走 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx），避免繁忙时静默跳过 HTTP 段造成假绿。
 
 ## 7. 铺开顺序

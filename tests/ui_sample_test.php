@@ -42,22 +42,25 @@ if (!TenantResolver::activateTenant('demo')) {
 
 $GLOBALS['__UI_USER_IDS'] = [];
 $GLOBALS['__UI_COOKIES'] = [];
+$GLOBALS['__UI_PRODUCT_IDS'] = [];
 register_shutdown_function(function (): void {
     $uids = implode(',', $GLOBALS['__UI_USER_IDS'] ?: [0]);
     Db::execute("DELETE FROM student_courses WHERE student_id IN ({$uids}) OR teacher_id IN ({$uids})");
     Db::execute("DELETE FROM course_records WHERE student_id IN ({$uids}) OR teacher_id IN ({$uids})");
     Db::execute("DELETE FROM messages WHERE receiver_id IN ({$uids}) OR sender_id IN ({$uids})");
     Db::execute("DELETE FROM users WHERE id IN ({$uids})");
+    $pids = implode(',', $GLOBALS['__UI_PRODUCT_IDS'] ?: [0]);
+    Db::execute("DELETE FROM point_products WHERE id IN ({$pids})");
     foreach ($GLOBALS['__UI_COOKIES'] as $file) {
         @unlink($file);
     }
 });
 
-function uiUser(int $role, string $username, string $realName): array
+function uiUser(int $role, string $username, string $realName, int $tenantId = UI_TENANT): array
 {
     Db::execute(
         'INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES (?, ?, ?, ?, ?, 1, NOW())',
-        [$username, password_hash('ui_pass123', PASSWORD_DEFAULT), $realName, $role, UI_TENANT]
+        [$username, password_hash('ui_pass123', PASSWORD_DEFAULT), $realName, $role, $tenantId]
     );
     $id = (int)Db::scalar('SELECT id FROM users WHERE username = ?', [$username]);
     $GLOBALS['__UI_USER_IDS'][] = $id;
@@ -85,11 +88,11 @@ function uiHttp(string $jar, string $method, string $url, array $post = []): arr
     return [$code, $body];
 }
 
-function uiLogin(string $jar, string $username): void
+function uiLogin(string $jar, string $username, string $tenantSlug = 'demo'): void
 {
-    [, $html] = uiHttp($jar, 'GET', UI_BASE . '/v2.php?_r=auth/login&tenant=demo');
+    [, $html] = uiHttp($jar, 'GET', UI_BASE . '/v2.php?_r=auth/login&tenant=' . $tenantSlug);
     assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
-    [$code] = uiHttp($jar, 'POST', UI_BASE . '/v2.php?_r=auth/login&tenant=demo', [
+    [$code] = uiHttp($jar, 'POST', UI_BASE . '/v2.php?_r=auth/login&tenant=' . $tenantSlug, [
         '_csrf' => $m[1], 'username' => $username, 'password' => 'ui_pass123',
     ]);
     assert_same(302, $code, '登录应 302');
@@ -118,6 +121,27 @@ $GLOBALS['__UI_COOKIES'] = [$adminJar, $teacherJar, $studentJar];
 uiLogin($adminJar, $admin['username']);
 uiLogin($teacherJar, $teacher['username']);
 uiLogin($studentJar, $linked['username']);
+
+// 积分功能在 demo 套餐（plan 1）未开通，改用已开通 points.shop 的租户
+$pointsSlug = (string)Db::scalar(
+    'SELECT t.slug FROM tenants t JOIN plan_features pf ON pf.plan_id = t.plan_id '
+    . 'JOIN features f ON f.id = pf.feature_id WHERE f.code = ? ORDER BY t.id LIMIT 1',
+    ['points.shop']
+);
+$pointsTenantId = (int)Db::scalar('SELECT id FROM tenants WHERE slug = ?', [$pointsSlug]);
+$pointsAdmin = uiUser(3, 'ui_padmin_' . $uniq, 'UI积分管理员', $pointsTenantId);
+$pointsStudent = uiUser(1, 'ui_pstudent_' . $uniq, 'UI积分学员', $pointsTenantId);
+$pointsAdminJar = tempnam(sys_get_temp_dir(), 'uipadmin');
+$pointsStudentJar = tempnam(sys_get_temp_dir(), 'uipstudent');
+$GLOBALS['__UI_COOKIES'][] = $pointsAdminJar;
+$GLOBALS['__UI_COOKIES'][] = $pointsStudentJar;
+uiLogin($pointsAdminJar, $pointsAdmin['username'], $pointsSlug);
+uiLogin($pointsStudentJar, $pointsStudent['username'], $pointsSlug);
+Db::execute(
+    'INSERT INTO point_products (name, image_path, points, stock, status, tenant_id) VALUES (?, ?, 10, 5, 1, ?)',
+    ['UI测试商品' . $uniq, '', $pointsTenantId]
+);
+$GLOBALS['__UI_PRODUCT_IDS'][] = (int)Db::scalar('SELECT LAST_INSERT_ID()');
 
 test('样板页：单一页头 + 图标库 + 用户名可见', function () use ($adminJar, $linked) {
     [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo');
@@ -238,6 +262,58 @@ test('底栏固定 5 槽：菜单不足的租户自动补齐', function () {
     } finally {
         TenantResolver::activateTenant('demo');
     }
+});
+
+test('积分商城：学员端布局、5 项底栏与兑换入口保留', function () use ($pointsStudentJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsStudentJar, 'GET', UI_BASE . '/v2.php?_r=points/shop&tenant=' . $pointsSlug);
+    assert_same(200, $code, '积分商城应 200');
+    assert_true(str_contains($html, '/assets/portal/css/footer-nav.css'), '应加载统一底栏样式');
+    assert_true(str_contains($html, '/assets/portal/css/points-pages.css'), '应加载积分页样式');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '学员端底栏应恰好 5 项');
+    foreach (['我的积分', '查看积分明细', '可兑换商品'] as $needle) {
+        assert_true(str_contains($html, $needle), "积分商城应保留「{$needle}」");
+    }
+    assert_false_ui(str_contains($html, 'border="1"'), '不应保留旧版裸表格');
+});
+
+test('我的积分：学员端布局与流水字段保留', function () use ($pointsStudentJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsStudentJar, 'GET', UI_BASE . '/v2.php?_r=points/mine&tenant=' . $pointsSlug);
+    assert_same(200, $code, '我的积分应 200');
+    assert_true(str_contains($html, 'class="pts-hero-balance"'), '应展示新版余额卡');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '学员端底栏应恰好 5 项');
+    foreach (['当前余额', '去商城兑换', '积分来源汇总', '积分流水（最近 100 条）'] as $needle) {
+        assert_true(str_contains($html, $needle), "我的积分应保留「{$needle}」");
+    }
+});
+
+test('积分管理：管理端布局与字段保留', function () use ($pointsAdminJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points&tenant=' . $pointsSlug);
+    assert_same(200, $code, '积分管理应 200');
+    assert_true(str_contains($html, 'class="xk-card'), '应接入管理端设计系统');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '管理端底栏应恰好 5 项');
+    foreach (['商品管理', '姓名', '用户名', '手机号', '当前积分', '积分明细 / 调整'] as $needle) {
+        assert_true(str_contains($html, $needle), "积分管理应保留「{$needle}」");
+    }
+});
+
+test('积分商品：管理端布局与增删改入口保留', function () use ($pointsAdminJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points/products&tenant=' . $pointsSlug);
+    assert_same(200, $code, '商品管理应 200');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '管理端底栏应恰好 5 项');
+    foreach (['新增商品', '商品图', '所需积分', '库存', '上架', '下架', '删除'] as $needle) {
+        assert_true(str_contains($html, $needle), "商品管理应保留「{$needle}」");
+    }
+});
+
+test('积分商品：上下架与删除入口走已登记路由', function () use ($pointsAdminJar, $pointsSlug) {
+    $pid = (int)Db::scalar('SELECT id FROM point_products WHERE name LIKE ? ORDER BY id DESC LIMIT 1', ['UI测试商品%']);
+    assert_true($pid > 0, '应找到测试商品');
+    [$code] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points/products/toggle/' . $pid . '&tenant=' . $pointsSlug);
+    assert_same(302, $code, '下架请求应 302');
+    assert_same(0, (int)Db::scalar('SELECT status FROM point_products WHERE id = ?', [$pid]), '商品应下架');
+    [$code] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points/products/delete/' . $pid . '&tenant=' . $pointsSlug);
+    assert_same(302, $code, '删除请求应 302');
+    assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM point_products WHERE id = ?', [$pid]), '商品应删除');
 });
 
 function assert_false_ui(bool $cond, string $msg): void
