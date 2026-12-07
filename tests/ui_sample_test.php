@@ -166,6 +166,34 @@ test('样板页：老师批量删除返回 403', function () use ($teacherJar, $
     assert_same(1, (int)Db::scalar('SELECT status FROM users WHERE id = ?', [$linked['id']]), '学员状态不应改变');
 });
 
+test('课程页：单一页头 + 旧版字段与入口保留', function () use ($adminJar) {
+    [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=course&tenant=demo');
+    assert_same(200, $code, '课程页应 200');
+    assert_same(1, substr_count($html, 'class="xk-page-head"'), '课程页页头应唯一');
+    foreach (['新增课程', '新增续费包', '消课记录', '消课录入', '学生充值', '上课时间', '课时备份', '课程名称', '老师', '学员数'] as $needle) {
+        assert_true(str_contains($html, $needle), "课程页应保留「{$needle}」");
+    }
+});
+
+test('老师页：单一页头 + 旧版字段与分页链接保留', function () use ($adminJar) {
+    [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=system/teachers&tenant=demo');
+    assert_same(200, $code, '老师页应 200');
+    assert_same(1, substr_count($html, 'class="xk-page-head"'), '老师页页头应唯一');
+    foreach (['添加老师', '姓名', '用户名', '手机号', '邮箱', '入职时间'] as $needle) {
+        assert_true(str_contains($html, $needle), "老师页应保留「{$needle}」");
+    }
+    assert_true(str_contains($html, '共 ') && str_contains($html, '页'), '应保留分页信息');
+});
+
+test('系统设置页：单一页头 + 旧版信息结构保留', function () use ($adminJar) {
+    [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=system/settings&tenant=demo');
+    assert_same(200, $code, '系统设置页应 200');
+    assert_same(1, substr_count($html, 'class="xk-page-head"'), '设置页页头应唯一');
+    foreach (['基础设置', '网站名称', '页尾版权', '站点 LOGO', '机构登录地址', '学校入口', '小程序机构入口', '保存设置'] as $needle) {
+        assert_true(str_contains($html, $needle), "设置页应保留「{$needle}」");
+    }
+});
+
 function assert_false_ui(bool $cond, string $msg): void
 {
     \MiniT\assert_true(!$cond, $msg);

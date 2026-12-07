@@ -10,7 +10,8 @@
 - 学员列表按旧版功能重写：排序/搜索/分页、会员管理下拉、批量软删、新生标、课时预警、提醒与更多菜单；老师仅见关联学员，`wx_` 访客过滤，用户名回补到副行
 - 新增 `POST /student/batch-delete`（adminOnly + CSRF，软删 `status=-1` + `deleted_at`）
 - 测试治理：`MiniT\http_ready()` 3 次 × 5 秒探测替换四处单次 3 秒探测，消除 HTTP 段静默跳过假绿；p11f 导航断言改认 `.xk-nav` 结构锚点
-- 回归：新增 `tests/ui_sample_test.php` 6 例；全量 10 套件 **146 用例全绿**，无 `[skip]`
+- 同批铺开管理端高频三页：课程管理去内联样式并保留续费包/全部字段；老师管理改卡片式行并补分页链接；系统设置改 xk-card 结构，旧版文案与信息结构保留
+- 回归：新增 `tests/ui_sample_test.php` 9 例；全量 10 套件 **149 用例全绿**，无 `[skip]`
 
 ## D1 — 支付回调切换准备（详档 `D1-PAY-NOTIFY-CUTOVER.md`）
 

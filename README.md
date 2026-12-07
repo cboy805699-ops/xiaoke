@@ -44,7 +44,7 @@ http://127.0.0.1:8099/v2.php?_r=demo
 | [docs/REFACTOR-PLAN.md](docs/REFACTOR-PLAN.md) | 重构总说明：为什么改、改成什么样、数据库方案、阶段计划、团队规范（**新成员先读这个**） |
 | [docs/PLUGIN-DEVELOPMENT.md](docs/PLUGIN-DEVELOPMENT.md) | 插件开发手册：从零写一个插件的完整步骤和代码模板 |
 | [docs/UI-DESIGN-SYSTEM.md](docs/UI-DESIGN-SYSTEM.md) | 管理端 UI 设计系统：token / 组件规范 / 布局接入 / 学员列表样板 / 铺开顺序与验收门禁 |
-| [docs/CHANGES-P11.md](docs/CHANGES-P11.md) | P11 总览（当前基线）：六批进度、决策汇总、下线清单、测试基线 146 用例 |
+| [docs/CHANGES-P11.md](docs/CHANGES-P11.md) | P11 总览（当前基线）：六批进度、决策汇总、下线清单、测试基线 149 用例 |
 | [docs/D1-PAY-NOTIFY-CUTOVER.md](docs/D1-PAY-NOTIFY-CUTOVER.md) | D1 支付回调切换执行方案（待验收后对账执行）：现状勘察、目标 notify_url、两种切换路径、执行前门禁、验证清单与分钟级回退；配套只读对账脚本 `tests/pay_reconcile.php` |
 | [docs/D1-ONE-PAGER.md](docs/D1-ONE-PAGER.md) | D1 一页说明：改动清单（11 次提交）、协议探测对齐旧站的修复、八场景验证表与当时 140 用例回归结果、15 项验收总清单与当前待办；配套 `tests/d1_acceptance.php` 一键自检（自动判定 6 项、人工 9 项） |
 | `docs/archive/`（30 份） | 已完结阶段的历史文档：P2–P11f 逐批 CHANGES、DIFF-P11b–f、PLAN-P10f/P11、CHANGES-R-TENANT、SCHEMA-VERIFY。内容原样保留，仅移出活跃目录；按需检索，不再更新 |

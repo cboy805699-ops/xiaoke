@@ -15,7 +15,7 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | P11e | 内容运营 F 域 8 action（`home_design` 未注册、`banner_list`/`copybook_edit` 已覆盖）+ F2 上传补齐 | ✅ | `archive/CHANGES-P11e.md` | 19 |
 | P11f | 系统设置与收尾 G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理 | ✅ | `archive/CHANGES-P11f.md` | 20 |
 
-**当前测试基线**：146 用例全过（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11f 20 / r_tenant 8 / p11e 19 / ui_sample 6；payment 新增并发抢占用例，ui_sample 为 UI 重设计样板专项）；路由 299 条（P10 末 163 → P11a 后 201 → P11b 224 → P11c 239 → P11f 263 → P11d 279 → P11e 299）。六批全部完成；D1 已定路径 B（留空走默认、不写死），对账脚本就位、协议探测已对齐旧站，待 P11a 验收后切换。
+**当前测试基线**：149 用例全过（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11f 20 / r_tenant 8 / p11e 19 / ui_sample 9；payment 新增并发抢占用例，ui_sample 为 UI 重设计样板专项）；路由 299 条（P10 末 163 → P11a 后 201 → P11b 224 → P11c 239 → P11f 263 → P11d 279 → P11e 299）。六批全部完成；D1 已定路径 B（留空走默认、不写死），对账脚本就位、协议探测已对齐旧站，待 P11a 验收后切换。
 
 ## 三、决策落地汇总
 
@@ -118,4 +118,6 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | 服务端 | `POST /student/batch-delete`（`adminOnly` + CSRF），软删写 `status=-1` + `deleted_at`；列表查询补齐 `new_viewed` 字段与老师过滤参数 |
 | 测试治理 | 新增 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx）替换 p11b/p11c/p11f/r_tenant 的单次 3 秒探测，解决繁忙时 HTTP 段静默跳过造成「9/15 也全过」的假绿；p11f 导航断言由旧文案改认 `.xk-nav` 结构锚点 |
 
-验证：`tests/ui_sample_test.php` 6/6（页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删、403 守卫）；全量 10 套件 146 用例全绿且无 `[skip]`。详见 [docs/UI-DESIGN-SYSTEM.md](UI-DESIGN-SYSTEM.md)。
+**同批铺开（管理端高频三页）**：课程管理 `course/list.php` 去掉内联样式、接入设计系统，保留续费包表格与全部字段/入口；老师管理 `system/teachers.php` 改卡片式行并补分页链接，保留姓名/用户名/手机号/邮箱/入职时间；系统设置 `system/settings.php` 改 xk-card/xk-form-row 结构，保留基础设置、机构登录地址、小程序入口与全部文案。
+
+验证：`tests/ui_sample_test.php` 9/9（页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删、403 守卫，以及课程/老师/设置三页旧版字段与入口保留）；全量 10 套件 149 用例全绿且无 `[skip]`。详见 [docs/UI-DESIGN-SYSTEM.md](UI-DESIGN-SYSTEM.md)。
