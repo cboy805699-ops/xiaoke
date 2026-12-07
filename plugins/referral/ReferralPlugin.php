@@ -54,13 +54,18 @@ final class ReferralPlugin implements PluginInterface
         $router->post('/withdraw', [$c, 'withdraw'], $user);
         $router->get('/withdraw-list', [$c, 'withdrawList'], $user);
 
-        // 教务端（referral.system + ROLE_ADMIN）
-        $manage = [Auth::requireRole(3), FeatureGate::middleware('referral.system')];
+        // 教务端（R1-D4：旧版 commission_settings / commission_withdraw_review 仅
+        // requireRole(ADMIN)、无功能码——路由守卫对齐旧版不收紧；referral.system
+        // 功能码由门户菜单/入口层（PortalPlugin::canAccessAction）表达，
+        // 与 copybook.system 的 P10e 处理先例一致）
+        $manage = [Auth::requireRole(3)];
         $router->get('/withdraw-review', [$c, 'withdrawReview'], $manage);
         $router->post('/withdraw-review', [$c, 'withdrawReview'], $manage);
         $router->get('/settings', [$c, 'settings'], $manage);
         $router->post('/settings', [$c, 'settings'], $manage);
-        $router->get('/details', [$c, 'details'], $manage);
+        // 推广明细不在 R1 台账范围，维持原 referral.system 守卫
+        $manageDetails = [Auth::requireRole(3), FeatureGate::middleware('referral.system')];
+        $router->get('/details', [$c, 'details'], $manageDetails);
 
         // 推广人端（独立会话；门控语义与旧版一致：只校验租户套餐是否开通 promoter.system，
         // 不走角色/用户组——旧版 getUserFeatures 对非 user 会话直接返回套餐全部功能）

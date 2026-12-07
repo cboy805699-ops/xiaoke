@@ -63,6 +63,9 @@ class PortalPlugin implements PluginInterface
         'points_list'         => 'points',
         'point_product_list'  => 'points/products',
         'referral_code'       => 'referral/code',
+        // ---- R1 批次 A：真实界面缺口补登（旧版仅角色守卫，无功能码，故不进 ACTION_FEATURES） ----
+        'commission_settings' => 'referral/settings',
+        'commission_withdraw_review' => 'referral/withdraw-review',
         // ---- P11b/P11c 教务侧已迁入口（本批 G6 总核对补齐） ----
         'student_list'        => 'student',
         'student_detail'      => 'student/detail/{id}',

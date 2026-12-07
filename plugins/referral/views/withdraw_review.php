@@ -4,10 +4,17 @@ use App\Tenant\TenantResolver;
 use Plugin\referral\services\WithdrawService;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
-admin_layout_header('提现审核', '教务', TenantResolver::url('/referral/settings'));
+admin_layout_header('提现审核', '教务', '', false);
 $reviewUrl = TenantResolver::url('/referral/withdraw-review');
 $tabs = ['pending' => '待审核(' . $counts['pending'] . ')', 'approved' => '待打款(' . $counts['approved'] . ')', 'done' => '已处理', 'all' => '全部'];
 ?>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-clipboard-check" style="color:var(--xk-primary)"></i>提现审核</h1>
+  <div class="xk-page-actions">
+    <a class="xk-btn xk-btn-ghost xk-btn-sm" href="<?= e(TenantResolver::url('portal/admin-home')) ?>">返回</a>
+    <a class="xk-btn xk-btn-ghost xk-btn-sm" href="<?= e(TenantResolver::url('/referral/settings')) ?>"><i class="fa-solid fa-cog"></i> 佣金设置</a>
+  </div>
+</div>
 <?php if ($error !== ''): ?><div class="xk-flash error"><?= e($error) ?></div><?php endif; ?>
 
 <div class="xk-form-row">

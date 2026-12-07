@@ -318,6 +318,8 @@ final class ReferralController
                     $this->saveSetting(1, $studentType, $studentMoneyValue, $studentLessonsValue, $tenantId);
                     $this->saveSetting(2, $teacherType, $teacherValue, 0, $tenantId);
                 });
+                // 旧版 setFlashMessage('success', '佣金设置已保存')，同 session 键
+                \App\Auth\Session::set('flash', ['type' => 'success', 'message' => '佣金设置已保存']);
                 Response::redirect($this->url('/settings'));
             }
         }
