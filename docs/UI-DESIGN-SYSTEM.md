@@ -29,7 +29,7 @@
 | 组件 | class | 规则 |
 | --- | --- | --- |
 | 顶部身份条 | `.xk-topbar` | 深底、品牌 + 当前用户；**不放任何导航链接**，对齐旧 `admin_header` |
-| 底部导航 | `.xk-footer-nav` / `.xk-footer-item` | 固定底部 60px、均分 5 项、图标 + 文案，激活态绿色；菜单来自 `menus.role_type=2`，与旧 `templates/admin_footer.php` 同源；消息项有未读红点 |
+| 底部导航 | `.xk-footer-nav` / `.xk-footer-item`，兼容别名 `.footer-nav` / `.footer-item` | 两端共用 `assets/portal/css/footer-nav.css`：固定底部 60px、等宽均分、20px 图标 + 11px 文案、激活态绿、消息未读红点。管理端菜单来自 `menus.role_type=2`（与旧 `admin_footer.php` 同源），学员端来自 `menus.role_type=1`（与旧 `student_footer.php` 同源）；仅菜单数据不同，视觉完全一致 |
 | 页头 | `.xk-page-head` | 标题 + 状态标签 + 右侧操作区 `.xk-page-actions`；**每页只渲染一次** |
 | 卡片 | `.xk-card` / `.xk-card-flush` / `.xk-card-head` | 白底 1px 描边 + 微阴影；表格类页面用 flush 去内边距 |
 | 按钮 | `.xk-btn` / `-primary` / `-danger` / `-ghost` / `-sm` | 主操作唯一绿色；危险操作红色；小按钮用于行内 |
@@ -48,6 +48,7 @@
 - 新页面：`require_once _admin_layout.php` → `admin_layout_header($title, $group, $backUrl, false)` 自行渲染带操作的页头 → `admin_layout_flash(...)` → 内容 → `admin_layout_footer()`。
 - 历史页面：`admin_layout_header($title, $group)` 保持第 4 参数默认 `true`，布局继续输出旧式标题；`admin_layout_nav()` 在 body 内注入样式、身份条与底栏。
 - 底栏只在 `admin_layout_nav()`（旧简版页）或 `admin_layout_footer()`（新页）之一渲染；现有视图不会同时调用两者。
+- 学员端简版页（我的作业 / 作业提交 / 我的打卡 / 打卡任务 / 打卡表单 / 编辑打卡记录）调用 `admin_layout_nav($group, true)`，渲染 `menus.role_type=1` 的学员菜单，与管理端底栏共用同一套 class 与样式。
 - 图标字体：`admin_layout_icon_css()` 在两个入口都加载（管理宫格与新版列表均使用 `fa-solid`）。
 
 ## 5. 样板页：学员列表
@@ -64,8 +65,8 @@
 
 ## 6. 验收门禁
 
-- 专项用例 `tests/ui_sample_test.php`：9 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，以及课程/老师/系统设置三页旧版字段与入口保留；并断言**无头部导航链接**、底栏至少 5 项且含旧版菜单名。
-- 全量回归：10 套件 **149 用例**（原 140 + 新增 9）；任一 FAIL 或 `[skip]` 均不算通过。
+- 专项用例 `tests/ui_sample_test.php`：11 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，课程/老师/系统设置三页旧版字段与入口保留，以及**两端底栏共用样式/结构、学员端不误显管理菜单**；并断言**无头部导航链接**、底栏至少 5 项且含旧版菜单名。
+- 全量回归：10 套件 **151 用例**（原 140 + 新增 11）；任一 FAIL 或 `[skip]` 均不算通过。
 - 服务器探测统一走 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx），避免繁忙时静默跳过 HTTP 段造成假绿。
 
 ## 7. 铺开顺序

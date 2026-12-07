@@ -211,6 +211,23 @@ final class PortalService
         return $out;
     }
 
+    /** 从底栏菜单 URL 提取旧 action（新路由经 ACTION_MAP 反查），供两端高亮共用 */
+    public static function footerMenuAction(string $url): string
+    {
+        if (preg_match('/[?&]action=([^&]+)/', $url, $m)) {
+            return urldecode($m[1]);
+        }
+        if (preg_match('~_r=([a-z0-9/-]+)~i', $url, $m)) {
+            $route = rtrim(urldecode($m[1]), '/');
+            foreach (PortalPlugin::ACTION_MAP as $action => $path) {
+                if (rtrim(str_replace('{id}', '', $path), '/') === $route) {
+                    return $action;
+                }
+            }
+        }
+        return '';
+    }
+
     /** 管理员/老师底栏（旧 getAdminFooterMenus：menus.role_type=2 + 功能码过滤） */
     public static function adminFooterMenus(): array
     {

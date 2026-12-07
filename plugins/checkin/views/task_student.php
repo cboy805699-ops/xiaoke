@@ -2,7 +2,7 @@
 /** @var array $active @var array $history */
 use App\Tenant\TenantResolver;
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务', true); ?>
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>我的打卡任务 · 销课云 v2</title>
 <style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:900px;margin:32px auto;padding:0 16px}h1{font-size:22px}h2{font-size:17px;margin-top:24px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee}.row:last-child{border-bottom:none}a{color:#2563eb;text-decoration:none}.tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px}.empty{padding:28px;text-align:center;color:#888}.progress{height:6px;background:#e5e7eb;border-radius:3px;margin-top:6px;max-width:220px}.progress i{display:block;height:100%;background:#22c55e;border-radius:3px}</style></head><body>
 <div class="wrap">

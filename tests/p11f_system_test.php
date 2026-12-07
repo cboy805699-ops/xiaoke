@@ -295,7 +295,7 @@ if ($alive) {
                 continue;
             }
             // 导航改为旧版形态：固定底部 5 宫格，头部只保留身份条、无导航链接
-            assert_true(str_contains($html, 'class="xk-footer-nav"') && str_contains($html, '销课云'), "system/{$p} 应含底部导航");
+            assert_true(str_contains($html, 'class="xk-footer-nav footer-nav') && str_contains($html, '销课云'), "system/{$p} 应含底部导航");
         }
     });
 

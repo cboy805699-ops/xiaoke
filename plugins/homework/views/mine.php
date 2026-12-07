@@ -2,7 +2,7 @@
 /** @var array $rows */
 use App\Tenant\TenantResolver;
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务', true); ?>
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>我的作业</title>
 <link rel="stylesheet" href="/assets/portal/css/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="/assets/portal/css/style.css?v=layout-v12">

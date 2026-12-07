@@ -64,6 +64,7 @@ if (!function_exists('portal_layout_header')) {
     <link rel="stylesheet" href="/assets/portal/css/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/portal/css/style.css?v=layout-v12">
     <link rel="stylesheet" href="/assets/portal/css/ui-kit.css?v=layout-v7">
+    <link rel="stylesheet" href="/assets/portal/css/footer-nav.css?v=20261207">
     <?php if ($extraCssFile !== ''): ?>
     <link rel="stylesheet" href="<?= e($extraCssFile) ?>">
     <?php endif; ?>
@@ -178,24 +179,14 @@ if (!function_exists('portal_layout_header')) {
 </main>
 
 <?php if ($footerMenus): ?>
-<nav class="footer-nav">
+<nav class="xk-footer-nav footer-nav">
     <?php foreach ($footerMenus as $menu): ?>
     <?php
     // active 判定：菜单原始 action 与当前 action 比对（等价旧 strpos(menuUrl,'action='.action)）
-    $menuAction = '';
-    if (preg_match('/[?&]action=([^&]+)/', (string)$menu['url'], $mm)) {
-        $menuAction = urldecode($mm[1]);
-    } elseif (preg_match('~_r=([a-z0-9/-]+)~i', (string)$menu['url'], $mm)) {
-        foreach (PortalPlugin::ACTION_MAP as $a => $p) {
-            if (rtrim(str_replace('{id}', '', $p), '/') === rtrim(urldecode($mm[1]), '/')) {
-                $menuAction = $a;
-                break;
-            }
-        }
-    }
+    $menuAction = PortalService::footerMenuAction((string)$menu['url']);
     $isActive = $menuAction !== '' && $activePage !== '' && $menuAction === $currentAction;
     ?>
-    <a href="<?= e($menu['url']) ?>" class="footer-item <?= $isActive ? 'active' : '' ?>">
+    <a href="<?= e($menu['url']) ?>" class="xk-footer-item footer-item <?= $isActive ? 'is-active active' : '' ?>">
         <i class="<?= e($menu['icon']) ?>"></i>
         <span><?= e($menu['name']) ?></span>
     </a>

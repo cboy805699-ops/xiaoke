@@ -13,7 +13,8 @@
 - 同批铺开管理端高频三页：课程管理去内联样式并保留续费包/全部字段；老师管理改卡片式行并补分页链接；系统设置改 xk-card 结构，旧版文案与信息结构保留
 - **导航改为旧版形态**：移除头部导航链接，顶部只保留身份条；新增固定底部 5 宫格（首页/学生/课程/消息/我的），菜单取自 `menus.role_type=2` 并做功能码过滤，与旧 `templates/admin_footer.php` 同源；新增 `PortalService::adminFooterMenus()` 与 `PortalPlugin::adminFooterActive()`
 - 修复隐藏缺陷：`SystemController::view()` 与 `View::render()` 的参数名 `$data` 与模板键 `data` 撞名，`EXTR_SKIP` 使订阅/校区页的 `$data` 为外层数组并在输出中途致命中断；参数改名 `$__vars` 后恢复完整渲染（底栏放页尾使该问题暴露）
-- 回归：新增 `tests/ui_sample_test.php` 9 例；全量 10 套件 **149 用例全绿**，无 `[skip]`
+- **底栏风格统一**：新增 `assets/portal/css/footer-nav.css` 作为两端唯一视觉源，管理端与学员端共用 class 与激活态；修正学员端「我的作业/作业提交/我的打卡/打卡任务/打卡表单/编辑打卡记录」误用管理端底栏的问题（`admin_layout_nav($group, true)` 走学员菜单），新增 `PortalService::footerMenuAction()` 统一高亮判定
+- 回归：新增 `tests/ui_sample_test.php` 11 例；全量 10 套件 **151 用例全绿**，无 `[skip]`
 
 ## D1 — 支付回调切换准备（详档 `D1-PAY-NOTIFY-CUTOVER.md`）
 

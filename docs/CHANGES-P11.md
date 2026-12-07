@@ -15,7 +15,7 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | P11e | 内容运营 F 域 8 action（`home_design` 未注册、`banner_list`/`copybook_edit` 已覆盖）+ F2 上传补齐 | ✅ | `archive/CHANGES-P11e.md` | 19 |
 | P11f | 系统设置与收尾 G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理 | ✅ | `archive/CHANGES-P11f.md` | 20 |
 
-**当前测试基线**：149 用例全过（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11f 20 / r_tenant 8 / p11e 19 / ui_sample 9；payment 新增并发抢占用例，ui_sample 为 UI 重设计样板专项）；路由 299 条（P10 末 163 → P11a 后 201 → P11b 224 → P11c 239 → P11f 263 → P11d 279 → P11e 299）。六批全部完成；D1 已定路径 B（留空走默认、不写死），对账脚本就位、协议探测已对齐旧站，待 P11a 验收后切换。
+**当前测试基线**：151 用例全过（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11f 20 / r_tenant 8 / p11e 19 / ui_sample 11；payment 新增并发抢占用例，ui_sample 为 UI 重设计样板专项）；路由 299 条（P10 末 163 → P11a 后 201 → P11b 224 → P11c 239 → P11f 263 → P11d 279 → P11e 299）。六批全部完成；D1 已定路径 B（留空走默认、不写死），对账脚本就位、协议探测已对齐旧站，待 P11a 验收后切换。
 
 ## 三、决策落地汇总
 
@@ -120,8 +120,10 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 
 **同批铺开（管理端高频三页）**：课程管理 `course/list.php` 去掉内联样式、接入设计系统，保留续费包表格与全部字段/入口；老师管理 `system/teachers.php` 改卡片式行并补分页链接，保留姓名/用户名/手机号/邮箱/入职时间；系统设置 `system/settings.php` 改 xk-card/xk-form-row 结构，保留基础设置、机构登录地址、小程序入口与全部文案。
 
-**导航形态回退（按用户要求与旧版一致）**：删除头部导航链接，顶部仅保留身份条；新增固定底部 5 宫格，数据来自 `menus.role_type=2`（demo 库当前为功能管理/销课录入/课程管理/学生管理/消息），按 `action` 映射新路由并保留功能码过滤，当前页高亮与消息未读红点对齐旧版。旧简版页通过 `admin_layout_nav()`、新页通过 `admin_layout_footer()` 注入，二者不会重复渲染。
+**导航形态回退（按用户要求与旧版一致）**：删除头部导航链接，顶部仅保留身份条；新增固定底部宫格，数据来自 `menus.role_type=2`（demo 库当前为功能管理/销课录入/课程管理/学生管理/消息），按 `action` 映射新路由并保留功能码过滤，当前页高亮与消息未读红点对齐旧版。旧简版页通过 `admin_layout_nav()`、新页通过 `admin_layout_footer()` 注入，二者不会重复渲染。
+
+**底栏风格统一**：管理端与学员端改用同一份 `assets/portal/css/footer-nav.css` 与同一组 class（`.xk-footer-nav` / `.xk-footer-item`，兼容 `.footer-nav` / `.footer-item`），高度、图标字号、文案字号、激活绿与红点完全一致；仅菜单数据按角色取自 `menus.role_type=2` / `role_type=1`。修正学员端「我的作业 / 作业提交 / 我的打卡 / 打卡任务 / 打卡表单 / 编辑打卡记录」误用管理端宫格的问题：`admin_layout_nav($group, true)` 现渲染学员菜单，与消息页一致；新增 `PortalService::footerMenuAction()` 作为两端高亮判定单一来源。
 
 同时修复被页尾渲染暴露的隐藏缺陷：`SystemController::view()` 与内核 `View::render()` 的形参 `$data` 与模板键 `data` 撞名，`EXTR_SKIP` 导致订阅消息/校区管理页的 `$data` 是外层数组，输出中途 `count(null)` 致命中断；形参改名 `$__vars` 后两页恢复完整渲染。
 
-验证：`tests/ui_sample_test.php` 9/9（页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删、403 守卫，课程/老师/设置三页字段与入口保留，无头部导航链接、底栏 5 项与旧版菜单名）；全量 10 套件 149 用例全绿且无 `[skip]`。详见 [docs/UI-DESIGN-SYSTEM.md](UI-DESIGN-SYSTEM.md)。
+验证：`tests/ui_sample_test.php` 11/11（页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删、403 守卫，课程/老师/设置三页字段与入口保留，无头部导航链接、底栏 5 项与旧版菜单名，两端底栏共用样式与结构且学员页不误显管理菜单）；全量 10 套件 151 用例全绿且无 `[skip]`。详见 [docs/UI-DESIGN-SYSTEM.md](UI-DESIGN-SYSTEM.md)。

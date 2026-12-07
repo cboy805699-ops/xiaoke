@@ -113,9 +113,11 @@ Db::execute(
 
 $adminJar = tempnam(sys_get_temp_dir(), 'uiadmin');
 $teacherJar = tempnam(sys_get_temp_dir(), 'uiteacher');
-$GLOBALS['__UI_COOKIES'] = [$adminJar, $teacherJar];
+$studentJar = tempnam(sys_get_temp_dir(), 'uistudent');
+$GLOBALS['__UI_COOKIES'] = [$adminJar, $teacherJar, $studentJar];
 uiLogin($adminJar, $admin['username']);
 uiLogin($teacherJar, $teacher['username']);
+uiLogin($studentJar, $linked['username']);
 
 test('样板页：单一页头 + 图标库 + 用户名可见', function () use ($adminJar, $linked) {
     [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo');
@@ -123,7 +125,7 @@ test('样板页：单一页头 + 图标库 + 用户名可见', function () use (
     assert_same(1, substr_count($html, 'class="xk-page-head"'), '页头只能渲染一次');
     assert_true(str_contains($html, '/assets/portal/css/fontawesome/css/all.min.css'), '应加载图标字体');
     assert_true(str_contains($html, $linked['username']), '用户名应保留在副行');
-    assert_true(str_contains($html, 'class="xk-footer-nav"'), '应含旧版形态的底部导航');
+    assert_true(str_contains($html, 'class="xk-footer-nav footer-nav'), '应含统一形态的底部导航');
     assert_false_ui(str_contains($html, 'class="xk-nav-link"'), '不应再有头部导航链接');
     // 菜单来自 menus.role_type=2（与旧版同源），demo 库当前为 5 项
     assert_true(substr_count($html, 'class="xk-footer-item') >= 5, '底栏应至少 5 项');
@@ -198,6 +200,26 @@ test('系统设置页：单一页头 + 旧版信息结构保留', function () us
     foreach (['基础设置', '网站名称', '页尾版权', '站点 LOGO', '机构登录地址', '学校入口', '小程序机构入口', '保存设置'] as $needle) {
         assert_true(str_contains($html, $needle), "设置页应保留「{$needle}」");
     }
+});
+
+test('底栏统一：管理端与学员端共用同一份样式和结构', function () use ($adminJar, $studentJar) {
+    [, $adminHtml] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo');
+    [, $studentHtml] = uiHttp($studentJar, 'GET', UI_BASE . '/v2.php?_r=portal/message/list&tenant=demo');
+    foreach (['管理端' => $adminHtml, '学员端' => $studentHtml] as $side => $html) {
+        assert_true(str_contains($html, '/assets/portal/css/footer-nav.css'), "{$side}应加载统一底栏样式");
+        assert_true(str_contains($html, 'class="xk-footer-nav footer-nav'), "{$side}底栏应使用统一 class");
+        assert_true(str_contains($html, 'class="xk-footer-item footer-item'), "{$side}底栏项应使用统一 class");
+    }
+    assert_true(str_contains($studentHtml, '>作业提交</span>'), '学员端底栏应显示学员菜单');
+    assert_false_ui(str_contains($studentHtml, '>学生管理</span>'), '学员端不应显示管理端菜单');
+});
+
+test('底栏统一：学员端我的作业页不再误用管理端底栏', function () use ($studentJar) {
+    [$code, $html] = uiHttp($studentJar, 'GET', UI_BASE . '/v2.php?_r=homework/mine&tenant=demo');
+    assert_same(200, $code, '我的作业页应 200');
+    assert_true(str_contains($html, '/assets/portal/css/footer-nav.css'), '应加载统一底栏样式');
+    assert_true(str_contains($html, '>作业提交</span>'), '应显示学员端「作业提交」');
+    assert_false_ui(str_contains($html, '>学生管理</span>'), '不应显示管理端「学生管理」');
 });
 
 function assert_false_ui(bool $cond, string $msg): void

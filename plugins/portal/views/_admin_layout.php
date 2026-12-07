@@ -10,13 +10,19 @@
 /** 设计系统样式表地址（带时间戳防缓存） */
 function admin_layout_css(): string
 {
-    return '/assets/portal/css/admin.css?v=20261207b';
+    return '/assets/portal/css/admin.css?v=20261207c';
 }
 
 /** 图标字体（管理宫格与新版列表均使用 fa-solid 图标） */
 function admin_layout_icon_css(): string
 {
     return '/assets/portal/css/fontawesome/css/all.min.css';
+}
+
+/** 两端共用的底部导航样式（管理端 / 学员端唯一视觉源） */
+function admin_layout_footer_css(): string
+{
+    return '/assets/portal/css/footer-nav.css?v=20261207';
 }
 
 /** 当前登录用户展示名（导航右侧；未登录返回空串） */
@@ -54,14 +60,14 @@ function admin_layout_footer_nav(): void
             break;
         }
     }
-    echo '<nav class="xk-footer-nav">';
+    echo '<nav class="xk-footer-nav footer-nav admin-footer-nav">';
     foreach ($menus as $m) {
         $key = (string)($m['key'] ?? '');
         $isActive = $key !== '' && $key === $activeKey;
         echo '<a href="' . htmlspecialchars((string)$m['url'], ENT_QUOTES, 'UTF-8') . '"'
-            . ' class="xk-footer-item' . ($isActive ? ' is-active' : '') . '">';
+            . ' class="xk-footer-item footer-item' . ($isActive ? ' is-active active' : '') . '">';
         if ($key === 'messages' && $unread > 0) {
-            echo '<span class="xk-footer-dot"></span>';
+            echo '<span class="xk-footer-dot footer-msg-dot"></span>';
         }
         echo '<i class="' . htmlspecialchars((string)$m['icon'], ENT_QUOTES, 'UTF-8') . '"></i>'
             . '<span>' . htmlspecialchars((string)$m['name'], ENT_QUOTES, 'UTF-8') . '</span></a>';
@@ -69,13 +75,42 @@ function admin_layout_footer_nav(): void
     echo '</nav>';
 }
 
+/**
+ * 学员端菜单底栏（旧 useStudentNav 分支）：与学员门户共用菜单数据和高亮规则，
+ * 供仍是简版骨架的学员页（我的作业 / 打卡等）使用，避免误显管理端 5 宫格。
+ * 视觉由 footer-nav.css 统一，与管理端底栏完全一致。
+ */
+function admin_layout_student_footer_nav(): void
+{
+    $menus = \Plugin\portal\PortalService::footerMenus();
+    if ($menus === []) {
+        return;
+    }
+    $currentAction = \Plugin\portal\PortalPlugin::currentAction();
+    echo '<nav class="xk-footer-nav footer-nav">';
+    foreach ($menus as $m) {
+        $action = \Plugin\portal\PortalService::footerMenuAction((string)$m['url']);
+        $isActive = $action !== '' && $action === $currentAction;
+        echo '<a href="' . htmlspecialchars((string)$m['url'], ENT_QUOTES, 'UTF-8') . '"'
+            . ' class="xk-footer-item footer-item' . ($isActive ? ' is-active active' : '') . '">'
+            . '<i class="' . htmlspecialchars((string)$m['icon'], ENT_QUOTES, 'UTF-8') . '"></i>'
+            . '<span>' . htmlspecialchars((string)$m['name'], ENT_QUOTES, 'UTF-8') . '</span></a>';
+    }
+    echo '</nav>';
+}
+
 /** 旧简版页在 body 内调用：注入样式、身份条与底部导航 */
-function admin_layout_nav(string $group = '教务'): void
+function admin_layout_nav(string $group = '教务', bool $studentNav = false): void
 {
     echo '<link rel="stylesheet" href="' . admin_layout_css() . '">'
-        . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">';
+        . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'
+        . '<link rel="stylesheet" href="' . admin_layout_footer_css() . '">';
     admin_layout_topbar();
-    admin_layout_footer_nav();
+    if ($studentNav) {
+        admin_layout_student_footer_nav();
+    } else {
+        admin_layout_footer_nav();
+    }
 }
 
 if (!function_exists('admin_layout_header')) {
@@ -91,6 +126,7 @@ if (!function_exists('admin_layout_header')) {
             . '<title>' . $e($title) . ' · 销课云 v2</title>'
             . '<link rel="stylesheet" href="' . admin_layout_css() . '">'
             . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'
+            . '<link rel="stylesheet" href="' . admin_layout_footer_css() . '">'
             . '</head><body>';
         admin_layout_topbar();
         echo '<div class="xk-wrap">';

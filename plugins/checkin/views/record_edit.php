@@ -2,7 +2,7 @@
 /** @var array $record @var array $errors */
 use App\Tenant\TenantResolver;
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
+<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务', true); ?>
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>编辑打卡 · 销课云 v2</title>
 <style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:720px;margin:32px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:18px;margin-bottom:16px}label{display:block;margin:10px 0 4px;color:#475569;font-weight:600}input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box}button{padding:9px 18px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer}a{color:#2563eb;text-decoration:none}.err{background:#fef2f2;color:#b91c1c;padding:8px 12px;border-radius:6px;margin-bottom:10px}</style></head><body>
 <div class="wrap">
