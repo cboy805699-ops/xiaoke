@@ -43,6 +43,7 @@ if (!TenantResolver::activateTenant('demo')) {
 $GLOBALS['__UI_USER_IDS'] = [];
 $GLOBALS['__UI_COOKIES'] = [];
 $GLOBALS['__UI_PRODUCT_IDS'] = [];
+$GLOBALS['__UI_PROMOTER_IDS'] = [];
 register_shutdown_function(function (): void {
     $uids = implode(',', $GLOBALS['__UI_USER_IDS'] ?: [0]);
     Db::execute("DELETE FROM student_courses WHERE student_id IN ({$uids}) OR teacher_id IN ({$uids})");
@@ -51,6 +52,8 @@ register_shutdown_function(function (): void {
     Db::execute("DELETE FROM users WHERE id IN ({$uids})");
     $pids = implode(',', $GLOBALS['__UI_PRODUCT_IDS'] ?: [0]);
     Db::execute("DELETE FROM point_products WHERE id IN ({$pids})");
+    $promoterIds = implode(',', $GLOBALS['__UI_PROMOTER_IDS'] ?: [0]);
+    Db::execute("DELETE FROM promoters WHERE id IN ({$promoterIds})");
     foreach ($GLOBALS['__UI_COOKIES'] as $file) {
         @unlink($file);
     }
@@ -142,6 +145,12 @@ Db::execute(
     ['UI测试商品' . $uniq, '', $pointsTenantId]
 );
 $GLOBALS['__UI_PRODUCT_IDS'][] = (int)Db::scalar('SELECT LAST_INSERT_ID()');
+Db::execute(
+    'INSERT INTO promoters (name, phone, username, password, code, commission_type, commission_value, status, tenant_id) '
+    . 'VALUES (?, ?, ?, ?, ?, 1, 10.00, 1, ?)',
+    ['UI推广人' . $uniq, '13800000000', 'ui_promoter_' . $uniq, password_hash('ui_pass123', PASSWORD_DEFAULT), 'UIP' . strtoupper(substr($uniq, -5)), $pointsTenantId]
+);
+$GLOBALS['__UI_PROMOTER_IDS'][] = (int)Db::scalar('SELECT LAST_INSERT_ID()');
 
 test('样板页：单一页头 + 图标库 + 用户名可见', function () use ($adminJar, $linked) {
     [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo');
@@ -352,6 +361,41 @@ test('推广学员端：提现申请与提现记录保留字段', function () us
     assert_same(200, $code, '提现记录应 200');
     assert_true(str_contains($html, '我的提现'), '提现记录标题应保留');
     assert_true(str_contains($html, '申请提现'), '提现记录入口应保留');
+});
+
+test('推广管理端：推广明细与佣金设置接入设计系统', function () use ($pointsAdminJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=referral/details&tenant=' . $pointsSlug);
+    assert_same(200, $code, '推广明细应 200');
+    assert_true(str_contains($html, 'class="xk-card'), '应接入管理端设计系统');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '底栏应恰好 5 项');
+    foreach (['推荐关系', '用户佣金', '推广人佣金', '推荐记录'] as $needle) {
+        assert_true(str_contains($html, $needle), "推广明细应保留「{$needle}」");
+    }
+    [$code, $html] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=referral/settings&tenant=' . $pointsSlug);
+    assert_same(200, $code, '佣金设置应 200');
+    foreach (['学生推荐奖励', '老师推荐佣金', '保存设置', '佣金规则说明'] as $needle) {
+        assert_true(str_contains($html, $needle), "佣金设置应保留「{$needle}」");
+    }
+});
+
+test('推广管理端：提现审核与推广人管理保留操作入口', function () use ($pointsAdminJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=referral/withdraw-review&tenant=' . $pointsSlug);
+    assert_same(200, $code, '提现审核应 200');
+    foreach (['待审核', '待打款', '已处理', '返回'] as $needle) {
+        assert_true(str_contains($html, $needle), "提现审核应保留「{$needle}」");
+    }
+    assert_true(str_contains($html, '_r=referral%2Fsettings') || str_contains($html, '_r=referral/settings'), '提现审核应保留佣金设置入口');
+    [$code, $html] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=referral/promoters&tenant=' . $pointsSlug);
+    assert_same(200, $code, '推广人管理应 200');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '底栏应恰好 5 项');
+    foreach (['添加推广人', '推荐码', '推荐人数', '待核销佣金', '核销', '删除'] as $needle) {
+        assert_true(str_contains($html, $needle), "推广人管理应保留「{$needle}」");
+    }
+    [$code, $html] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=referral/promoters/add&tenant=' . $pointsSlug);
+    assert_same(200, $code, '添加推广人应 200');
+    foreach (['账号信息', '佣金类型', '课时奖励', '保存'] as $needle) {
+        assert_true(str_contains($html, $needle), "推广人表单应保留「{$needle}」");
+    }
 });
 
 function assert_false_ui(bool $cond, string $msg): void
