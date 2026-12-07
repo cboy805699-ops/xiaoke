@@ -197,16 +197,71 @@ final class PortalService
         if (!$menus) {
             $menus = $fallback;
         }
+        $items = self::buildFooterItems($menus, false, true);
+        return self::fitFooterSlots($items, $fallback, false);
+    }
+
+    /**
+     * 底栏菜单项统一转换：URL 映射、功能码过滤、管理端 key/icon 修正。
+     * $checkGate=false 用于补齐标准项——导航本身不执行功能，权限由目标页守卫。
+     */
+    private static function buildFooterItems(array $menus, bool $admin, bool $checkGate = true): array
+    {
         $out = [];
         foreach ($menus as $m) {
             $url = PortalPlugin::menuUrl((string)($m['url'] ?? ''));
+            $action = '';
             if (preg_match('/[?&]action=([^&]+)/', $url, $mm)) {
                 $action = urldecode($mm[1]);
-                if (!PortalPlugin::canAccessAction($action)) {
-                    continue;
-                }
             }
-            $out[] = ['name' => (string)$m['name'], 'icon' => (string)($m['icon'] ?: 'fa-solid fa-circle'), 'url' => $url];
+            if ($checkGate && $action !== '' && !PortalPlugin::canAccessAction($action)) {
+                continue;
+            }
+            $name = (string)($m['name'] ?? '');
+            $key = (string)($m['key'] ?? '');
+            $icon = trim((string)($m['icon'] ?: 'fa-solid fa-circle'));
+            // 旧库存 fa4 写法（fa fa-home），FA6 需换成 fa-solid 别名
+            if (str_starts_with($icon, 'fa ')) {
+                $icon = 'fa-solid ' . substr($icon, 3);
+            }
+            if ($admin) {
+                if ($key === 'home' || $name === '首页') {
+                    $url = \App\Tenant\TenantResolver::url('portal/home');
+                    $key = 'home';
+                } elseif ($action === 'index') {
+                    // 旧 menus 里「功能管理」指向 index（管理首页），新框架落 portal/admin-home
+                    $url = \App\Tenant\TenantResolver::url('portal/admin-home');
+                    $key = 'home';
+                }
+                $out[] = ['name' => $name, 'icon' => $icon, 'url' => $url, 'key' => $key];
+            } else {
+                $out[] = ['name' => $name, 'icon' => $icon, 'url' => $url];
+            }
+        }
+        return $out;
+    }
+
+    /** 固定 5 槽位：租户菜单优先，不足按标准项补齐，超出截断；重名/重链去重 */
+    private static function fitFooterSlots(array $items, array $fallback, bool $admin): array
+    {
+        $seenName = [];
+        $seenUrl = [];
+        $out = [];
+        $add = static function (array $item) use (&$seenName, &$seenUrl, &$out): void {
+            if (count($out) >= 5 || isset($seenName[$item['name']]) || isset($seenUrl[$item['url']])) {
+                return;
+            }
+            $seenName[$item['name']] = true;
+            $seenUrl[$item['url']] = true;
+            $out[] = $item;
+        };
+        foreach ($items as $item) {
+            $add($item);
+        }
+        if (count($out) < 5) {
+            foreach (self::buildFooterItems($fallback, $admin, false) as $item) {
+                $add($item);
+            }
         }
         return $out;
     }
@@ -248,39 +303,8 @@ final class PortalService
         if (!$menus) {
             $menus = $fallback;
         }
-        $out = [];
-        foreach ($menus as $m) {
-            $url = PortalPlugin::menuUrl((string)($m['url'] ?? ''));
-            $action = '';
-            if (preg_match('/[?&]action=([^&]+)/', $url, $mm)) {
-                $action = urldecode($mm[1]);
-            }
-            if ($action !== '' && !PortalPlugin::canAccessAction($action)) {
-                continue;
-            }
-            $key = (string)($m['key'] ?? '');
-            $name = (string)($m['name'] ?? '');
-            if ($key === 'home' || $name === '首页') {
-                $url = \App\Tenant\TenantResolver::url('portal/home');
-                $key = 'home';
-            } elseif ($action === 'index') {
-                // 旧 menus 里「功能管理」指向 index（管理首页），新框架落 portal/admin-home
-                $url = \App\Tenant\TenantResolver::url('portal/admin-home');
-                $key = 'home';
-            }
-            $icon = trim((string)($m['icon'] ?: 'fa-solid fa-circle'));
-            // 旧库存 fa4 写法（fa fa-home），FA6 需换成 fa-solid 别名
-            if (str_starts_with($icon, 'fa ')) {
-                $icon = 'fa-solid ' . substr($icon, 3);
-            }
-            $out[] = [
-                'name' => $name,
-                'icon' => $icon,
-                'url' => $url,
-                'key' => $key,
-            ];
-        }
-        return $out;
+        $items = self::buildFooterItems($menus, true, true);
+        return self::fitFooterSlots($items, $fallback, true);
     }
 
     // ---- 展示 helper（旧 formatDate / formatHours / renderUserAvatar 等价） ----

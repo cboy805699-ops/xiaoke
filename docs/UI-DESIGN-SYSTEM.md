@@ -29,7 +29,7 @@
 | 组件 | class | 规则 |
 | --- | --- | --- |
 | 顶部身份条 | `.xk-topbar` | 深底、品牌 + 当前用户；**不放任何导航链接**，对齐旧 `admin_header` |
-| 底部导航 | `.xk-footer-nav` / `.xk-footer-item`，兼容别名 `.footer-nav` / `.footer-item` | 两端共用 `assets/portal/css/footer-nav.css`：固定底部 60px、等宽均分、20px 图标 + 11px 文案、激活态绿、消息未读红点。管理端菜单来自 `menus.role_type=2`（与旧 `admin_footer.php` 同源），学员端来自 `menus.role_type=1`（与旧 `student_footer.php` 同源）；仅菜单数据不同，视觉完全一致 |
+| 底部导航 | `.xk-footer-nav` / `.xk-footer-item`，兼容别名 `.footer-nav` / `.footer-item` | 两端共用 `assets/portal/css/footer-nav.css`：固定底部 60px、**等宽均分 5 项**、20px 图标 + 11px 文案、激活态绿、消息未读红点。管理端菜单来自 `menus.role_type=2`（与旧 `admin_footer.php` 同源），学员端来自 `menus.role_type=1`（与旧 `student_footer.php` 同源）；`fitFooterSlots()` 固定 5 槽：租户菜单优先、不足用标准项补齐、超出截断、重名/重链去重，任何租户下都恰好 5 格；仅菜单数据不同，视觉完全一致 |
 | 页头 | `.xk-page-head` | 标题 + 状态标签 + 右侧操作区 `.xk-page-actions`；**每页只渲染一次** |
 | 卡片 | `.xk-card` / `.xk-card-flush` / `.xk-card-head` | 白底 1px 描边 + 微阴影；表格类页面用 flush 去内边距 |
 | 按钮 | `.xk-btn` / `-primary` / `-danger` / `-ghost` / `-sm` | 主操作唯一绿色；危险操作红色；小按钮用于行内 |
@@ -65,8 +65,8 @@
 
 ## 6. 验收门禁
 
-- 专项用例 `tests/ui_sample_test.php`：11 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，课程/老师/系统设置三页旧版字段与入口保留，以及**两端底栏共用样式/结构、学员端不误显管理菜单**；并断言**无头部导航链接**、底栏至少 5 项且含旧版菜单名。
-- 全量回归：10 套件 **151 用例**（原 140 + 新增 11）；任一 FAIL 或 `[skip]` 均不算通过。
+- 专项用例 `tests/ui_sample_test.php`：12 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，课程/老师/系统设置三页旧版字段与入口保留，以及**两端底栏共用样式/结构、学员端不误显管理菜单、菜单不足的租户自动补齐到 5 项**；并断言**无头部导航链接**、底栏恰好 5 项且含旧版菜单名。
+- 全量回归：10 套件 **152 用例**（原 140 + 新增 12）；任一 FAIL 或 `[skip]` 均不算通过。
 - 服务器探测统一走 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx），避免繁忙时静默跳过 HTTP 段造成假绿。
 
 ## 7. 铺开顺序

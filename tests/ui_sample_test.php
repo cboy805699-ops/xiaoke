@@ -127,8 +127,8 @@ test('样板页：单一页头 + 图标库 + 用户名可见', function () use (
     assert_true(str_contains($html, $linked['username']), '用户名应保留在副行');
     assert_true(str_contains($html, 'class="xk-footer-nav footer-nav'), '应含统一形态的底部导航');
     assert_false_ui(str_contains($html, 'class="xk-nav-link"'), '不应再有头部导航链接');
-    // 菜单来自 menus.role_type=2（与旧版同源），demo 库当前为 5 项
-    assert_true(substr_count($html, 'class="xk-footer-item') >= 5, '底栏应至少 5 项');
+    // 菜单来自 menus.role_type=2（与旧版同源）；固定 5 槽，任何租户都恰好 5 项
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '底栏应恰好 5 项');
     foreach (['学生管理', '课程管理', '消息'] as $label) {
         assert_true(str_contains($html, '>' . $label . '</span>'), "底栏应含菜单「{$label}」");
     }
@@ -209,6 +209,7 @@ test('底栏统一：管理端与学员端共用同一份样式和结构', funct
         assert_true(str_contains($html, '/assets/portal/css/footer-nav.css'), "{$side}应加载统一底栏样式");
         assert_true(str_contains($html, 'class="xk-footer-nav footer-nav'), "{$side}底栏应使用统一 class");
         assert_true(str_contains($html, 'class="xk-footer-item footer-item'), "{$side}底栏项应使用统一 class");
+        assert_same(5, substr_count($html, 'class="xk-footer-item'), "{$side}底栏应恰好 5 项");
     }
     assert_true(str_contains($studentHtml, '>作业提交</span>'), '学员端底栏应显示学员菜单');
     assert_false_ui(str_contains($studentHtml, '>学生管理</span>'), '学员端不应显示管理端菜单');
@@ -220,6 +221,23 @@ test('底栏统一：学员端我的作业页不再误用管理端底栏', funct
     assert_true(str_contains($html, '/assets/portal/css/footer-nav.css'), '应加载统一底栏样式');
     assert_true(str_contains($html, '>作业提交</span>'), '应显示学员端「作业提交」');
     assert_false_ui(str_contains($html, '>学生管理</span>'), '不应显示管理端「学生管理」');
+});
+
+test('底栏固定 5 槽：菜单不足的租户自动补齐', function () {
+    $slug = (string)Db::scalar(
+        'SELECT slug FROM tenants WHERE id <> ? AND slug <> ? ORDER BY id LIMIT 1',
+        [UI_TENANT, 'demo']
+    );
+    if ($slug === '') {
+        return;
+    }
+    assert_true(TenantResolver::activateTenant($slug), '应能激活备用租户 ' . $slug);
+    try {
+        assert_same(5, count(\Plugin\portal\PortalService::footerMenus()), '学员端应补齐到 5 项');
+        assert_same(5, count(\Plugin\portal\PortalService::adminFooterMenus()), '管理端应 5 项');
+    } finally {
+        TenantResolver::activateTenant('demo');
+    }
 });
 
 function assert_false_ui(bool $cond, string $msg): void
