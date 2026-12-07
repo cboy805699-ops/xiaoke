@@ -66,6 +66,11 @@ class PortalPlugin implements PluginInterface
         // ---- R1 批次 A：真实界面缺口补登（旧版仅角色守卫，无功能码，故不进 ACTION_FEATURES） ----
         'commission_settings' => 'referral/settings',
         'commission_withdraw_review' => 'referral/withdraw-review',
+        // ---- R1 批次 B：积分域补登（student_points_manage / point_product_edit 页对照；
+        //      points_presets_save 为 AJAX JSON 端点，仅 POST 使用） ----
+        'student_points_manage' => 'points/manage/{id}',
+        'point_product_edit'    => 'points/products/edit/{id}',
+        'points_presets_save'   => 'points/presets/save',
         // ---- P11b/P11c 教务侧已迁入口（本批 G6 总核对补齐） ----
         'student_list'        => 'student',
         'student_detail'      => 'student/detail/{id}',
@@ -145,6 +150,11 @@ class PortalPlugin implements PluginInterface
         'checkin_record'       => ['checkin.student'],
         'points_shop'          => ['points.shop'],
         'points_record'        => ['points.shop'],
+        // ---- R1-D5（批次 B）：积分管理域守卫补登（旧版 saas routes.php:20/46/47/50/51 挂 points.manage；
+        //      三者非宫格项，不影响 AdminHomeController） ----
+        'student_points_manage' => ['points.manage'],
+        'point_product_edit'    => ['points.manage'],
+        'points_presets_save'   => ['points.manage'],
         'message_list'         => ['message.system'],
         'message_detail'       => ['message.system'],
         'notice_student'       => ['notice.system'],

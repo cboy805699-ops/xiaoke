@@ -105,25 +105,26 @@
 
 ## 4. 积分域（points，3 项）
 
-### 4.1 student_points_manage（学员积分管理）— 状态：待核对（功能已在）
+### 4.1 student_points_manage（学员积分管理）— 状态：已通过（2026-12-07，批次 B）
 - 旧版：`D:/xiaoke/pages/student_points_manage.php`（367 行）
 - 结构：页头（学员名徽标）→ 积分总卡（姓名的积分/总积分）→ 待核销兑换卡（红框，计数；每条：描述/时间/积分 + 核销 confirm + 退回 confirm）→ 商品兑换卡（右上「管理商品」链接；商品网格：图/缺货标/名称/积分/库存；可兑换出表单 confirm「确定兑换…将扣除 N 积分」，积分不足/缺货置灰标）→ 积分调整卡（增加/扣减两块，数量 1-9999/max=当前积分 + 备注 + confirm）→ 积分明细卡（最近 50 条：描述+待核销/已核销/已退回徽标+时间+±分值）。
 - 状态机：exchange_status 0 待核销→1 已核销 / 2 已退回；核销/退回发 messages 站内信（MSG_TYPE_EXCHANGE）；退回恢复库存（按 description 正则提取商品名匹配，L124-134）。
-- 守卫：ROLE_ADMIN；入口 points_list 行内「管理」`points_list.php:104`。
+- 守卫：ROLE_ADMIN + 功能码 `points.manage`（`modules/saas/routes.php:20`，分发层 `saas/index.php:86` requireActionFeature）；入口 points_list 行内「管理」`points_list.php:104`。
 - 新版：`/points/manage/{studentId}` + POST operate（PointsController L70-126 注释与旧版五动作一一对应，含站内信 msg_type=8、按商品名恢复库存）。
 - 复刻风险：低。逐卡对照（缺货/不足置灰、confirm 文案、徽标三态）。
 
-### 4.2 point_product_edit（商品添加/编辑）— 状态：待核对（功能已在）
+### 4.2 point_product_edit（商品添加/编辑）— 状态：已通过（2026-12-07，批次 B）
 - 旧版：`D:/xiaoke/pages/point_product_edit.php`（163 行）
 - 结构：页头（返回按钮）→ 商品信息卡：名称*、商品图片（现有图预览 + 点击上传 accept=image/*，uploadFile('products')）、所需积分*（min 1）、库存数量*（min 0）、状态下拉（上架/下架）→ 取消/保存按钮（「保存修改/立即添加」）。
 - 校验：名称非空、积分>0；上传失败页内报错。
-- 守卫：ROLE_ADMIN；入口 point_product_list 右上「+」L95 与行内编辑 L140。
+- 守卫：ROLE_ADMIN + 功能码 `points.manage`（`modules/saas/routes.php:51`）；入口 point_product_list 右上「+」L95 与行内编辑 L140。
 - 新版：`/points/products/create`、`/points/products/edit/{id}`（product_form.php）。
 - 复刻风险：低。对照图片预览/上传文案与两按钮文案。
 
-### 4.3 points_presets_save（自定义积分档位保存端点）— 状态：待复刻（新版端点缺失）
+### 4.3 points_presets_save（自定义积分档位保存端点）— 状态：已通过（2026-12-07，批次 B）
 - 旧版：`D:/xiaoke/pages/points_presets_save.php`（35 行）
 - 行为：AJAX JSON 端点。守卫 requireLogin+isAdmin（JSON 错误体）；仅 POST；接受 JSON body 或 form；`setPointsPresets()` 写 `system_settings['points_presets']`（JSON 数组，见 `modules/functions.php:275-309`，去重/整数化后落库）；返回 `{success, presets}`。
+- 守卫补充：分发层功能码 `points.manage`（`modules/saas/routes.php:47`）+ 页内 requireLogin+isAdmin。
 - 调用方：积分管理列表页 `points_list.php:207` 与作业对话页 `homework_chat.php:921`（积分点评档位自定义）。
 - 新版：**读侧已有**（`CourseRecordService::getPointsPresets` L94-97，homework/views/chat.php:149 消费），**写侧无端点、points 列表页无档位编辑 UI**。
 - 复刻风险：低（单端点 + 列表页编辑入口），但涉及 system_settings 写操作，注意租户隔离与快照测试约定。
@@ -143,6 +144,7 @@
 | R1-D3 | booking_form_list 行内启停/保存排序、字库「清空」、points_presets_save 端点 | 属「删入口/删功能」类缺失，必须补回（不是简化） | 功能等价优先原则 |
 | R1-D4 | commission_settings 守卫挂 referral.system 与否 | 旧版仅 requireRole(ADMIN)、无功能码；新版若加 FeatureGate 需确认基础版租户不被 403 挡（同 copybook.system 的 P10e 处理先例） | 守卫不因视觉调整放宽，也不因迁移收紧 |
 | R1-D4a | R1-D4 落地（ui-dev，批次 A 执行记录，待 pm 复核）→ **验收通过（2026-12-07，批次 A 终验）**：实际 git diff 与本条执行记录一致（`ReferralPlugin.php` /settings、/withdraw-review GET+POST 仅 `Auth::requireRole(3)`，/details 单独保留 referral.system；`PortalPlugin.php` ACTION_MAP 补两映射且未进 ACTION_FEATURES；`ReferralController.php:321` 补 flash 同旧版 session 键）。qa 独立验证 18 项对照一致、ACTION_MAP 落新路由、清残留后全量 162/162、探针 44/44（详见 QA-R1.md 批次 A）。复核时发现台账 2.1/5.1 引用行号 `functions.php:2957/3017` 实为 3116/3176（漂移，不影响决策，已核实功能存在） | 实测 demo（基础版）管理员访问 `/referral/settings` 返回「功能未开通 referral.system」提示页，坐实「迁移收紧」；已将 `ReferralPlugin` 中 `/settings` 与 `/withdraw-review` 路由守卫改为仅 `Auth::requireRole(3)`（referral.system 功能码交由 `PortalPlugin::canAccessAction` 入口层表达，同 copybook.system P10e 先例）；`/details` 不在台账范围维持原守卫；`ACTION_MAP` 补登两项且不进 `ACTION_FEATURES`（旧版无功能码）。老师角色实测 403，管理页功能码过滤语义不变 | 实测 + 台账 2.1/2.2 守卫记录 |
+| R1-D5 | 批次 B 积分域守卫码漂移裁定：新版管理侧路由统一挂 `points.shop` 且三 action 未进 `ACTION_FEATURES`，旧版挂 `points.manage`（`routes.php:20/46/47/50/51`） | **裁定：需补丁，改挂 `points.manage` 并将三 action 补进 `ACTION_FEATURES`（`['points.manage']`）。** → **验收通过（2026-12-07，批次 B 终验）**：git diff 复核与本条裁定一致（`PointsPlugin.php` $manage 改挂 points.manage、$presetsGate 同码覆盖 /presets/save GET+POST；`PortalPlugin.php` ACTION_MAP 补三映射、ACTION_FEATURES 三项挂 `['points.manage']`；学生侧 /shop、/shop/exchange 守卫未动，ACTION_FEATURES 中 points_shop/points_record 保持 `['points.shop']`）。qa 独立验证 19 项对照一致（详见 QA-R1.md 批次 B）、R1-D5 专项实测坐实码独立性（demo 管理员被 points.manage HTML 挡、临时单授 points.shop 后 manage 仍挡且 canAccessAction 两码互不牵连、学生侧 shop 200/manage 403）、写操作 69/69（msg_type=8、库存守恒）、全量 162/162 exit 0。3 条记录性偏差（404 措辞/reference_id 增益/UPDATE 附 tenant 收紧）经 pm 复核定性为「错误路径/纯增益/等价收紧」，均不破坏旧版正常行为，不驳回 | 依据（2026-12-07 只读核实）：① 旧版证据——`modules/saas/routes.php:20`（student_points_manage）、`:47`（points_presets_save）、`:50/:51`（point_product_list/edit）、`:46`（points_list）均挂 `points.manage`，分发层 `modules/saas/index.php:86` requireActionFeature 强制校验，菜单层 `modules/functions.php:358` 经 canAccessAction 按码过滤；仅 `points_shop`/`points_record` 挂 `points.shop`（`:48/:49`）。② 库内实况（features 表 id10/11 两码并存）——basic 套餐（demo 租户所在）两码皆无，pro/enterprise 两码皆有：现网套餐下两码恰好共 grant/共缺席，行为碰巧等价，但 `features.php:15-16` 中两码是独立可勾选项，平台侧单勾任一码即出现「旧版放行新版拒绝（收紧）」或「旧版拒绝新版放行（放宽）」，等价性是种子数据巧合而非语义保证。③ 角色层：旧版页内 `requireRole([ROLE_ADMIN])`（student_points_manage.php:2 等）+ 分发层 points.manage；新版路由 `requireRole(3)+FeatureGate('points.shop')`，管理员取套餐全量功能，student 默认角色含 points.shop 不含 points.manage（旧版靠 points.manage 拒绝、新版靠 requireRole(3) 拒绝，结果一致）；自定义用户组场景下（tenant_group_features 可单授 points.manage）新挂 points.shop 会误拒 → 收紧。④ 菜单入口层：三 action 不进 `ACTION_FEATURES` 时 `PortalPlugin::canAccessAction`（PortalPlugin.php:372-389）无码放行，旧版基础版租户下经 `functions.php:358` 隐藏的入口（自定义菜单/footer 指向 student_points_manage 等的项）新版会露出 → 放宽；补 `['points.manage']` 后恢复旧版过滤语义（三 action 非管理宫格项，不影响 AdminHomeController 宫格）。⑤ 与 R1-D4a 方向相反但原则同源：R1-D4a 是新版多挂了旧版没有的码（收紧→去除）；本项是新版挂错了旧版已有的码（码漂移→改回旧码）。**附随发现（不属本批、另立决策 R1-D6 建议项）**：`AdminHomeController::GROUPS` 中 points_list/point_product_list 及 copybook_list、income_stats、teacher_list、system_settings 等管理宫格项均不在 `ACTION_FEATURES`（该表自述仅覆盖学生侧子集），基础版租户管理宫格会显示旧版因无 `points.manage`/`stats.income`/`system.settings` 等码而隐藏的入口（旧版过滤链 `pages/index.php` → `functions.php:358` canAccessAction）——此为批次 B 之前的既有漂移，跨域影响，待 pm 单独裁定是否统一补登 | 旧版 routes.php/functions.php 行号证据 + 库内 plan_features 只读查询 + R1-D4a 同源原则「守卫不因迁移收紧，也不放宽」 |
 
 ## 7. 建议复刻批次（每批 1~3 个同类页，供 ui-dev 任务 #2 排序）
 

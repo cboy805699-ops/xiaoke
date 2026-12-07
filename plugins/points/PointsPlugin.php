@@ -18,12 +18,19 @@ final class PointsPlugin implements PluginInterface
 
     public function register(Router $router): void
     {
-        $manage = [Auth::requireRole(3), FeatureGate::middleware('points.shop')];
+        $manage = [Auth::requireRole(3), FeatureGate::middleware('points.manage')];
 
         // 积分管理（按学生）
         $router->get('/', [controllers\PointsController::class, 'index'], $manage);
         $router->get('/manage/{studentId}', [controllers\PointsController::class, 'manage'], $manage);
         $router->post('/manage/{studentId}', [controllers\PointsController::class, 'operate'], $manage);
+
+        // 自定义积分档位保存（旧 points_presets_save AJAX JSON 端点 · R1 §4.3）：
+        // 守卫语义同旧版 —— 分发层仅功能门（登录由 FeatureGate 处理），
+        // 登录/管理员/方法/参数校验在控制器内以 JSON 错误体返回
+        $presetsGate = [FeatureGate::middleware('points.manage')];
+        $router->post('/presets/save', [controllers\PointsController::class, 'presetsSave'], $presetsGate);
+        $router->get('/presets/save', [controllers\PointsController::class, 'presetsSave'], $presetsGate);
 
         // 商品管理
         $router->get('/products', [controllers\PointsController::class, 'products'], $manage);

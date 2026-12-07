@@ -102,3 +102,67 @@
 **通过。** 依据：① 新旧逐项对照 18 项全部一致（唯一行为差异为 R1-D4 预期放宽，已认可）；② ACTION_MAP 两项落新路由不回落；③ 清理外来残留后全量 162/162 绿；④ 探针 44/44、写操作含 floor/flash/退回余额均实测复现；⑤ 数据自建自清，残留归零。交付 5 文件 diff 与清单一致，未发现驳回项。
 
 **移交事项（非驳回，供 pm/ui-dev 参考）**：人工实测产生的 demo 租户 commission_settings 行（id 318/319）未清理并导致 referral 套件 4 例假失败；建议后续人工验证一律用 pt_ 前缀租户/数据或验证后即清（备份可复原，见 qa_probe/backup_commission_settings_20261207.json）。
+
+---
+
+## 批次 B（2026-12-07，积分域 manage/product_form/list/presets + R1-D5 守卫补丁）
+
+### 环境与探针
+
+- 服务器：qa 自起 `php8.2.9nts -S 127.0.0.1:8910 -t D:/xiaoke1`（及 8099 探针实例）；`OPENSSL_CONF` 已 export。
+- **qa 独立复测探针**（非复用 ui-dev 版，qa 亲写）：工作区 `qa_probe/batchB_qa_probe.php` + 子进程门检 `batchB_qa_gatecheck.php`，**69/69 断言全过**；只读盘点 `batchB_qa_inspect.php`。qab_ 前缀自建自清，残留终核 users/student_points/messages/point_products 全 0。
+- ui-dev 探针遗留清点：① `system_settings` id=129（tid=8 points_presets=''，2026-12-07 11:02:27 由 ui-dev 探针创建，值空行为等同未自定义，无功能影响）——已备份至 `qa_probe/backup_points_presets_tid8_20261207.json` 后删除，还原探针前状态；② `uploads/8/products/` 空目录遗留（其上传文件已自清，目录保留不判残留）。**定性：探针清尾疏漏，非代码缺陷。**
+
+### 1. 新旧逐项对照结论（批次 B 四页/端点）
+
+| 对照项 | 旧版（D:/xiaoke） | 新版实测 | 结论 |
+| --- | --- | --- | --- |
+| 页头学员名徽标 | student_points_manage.php:185 | manage.php:68 `xk-tag` | 一致 |
+| 积分总卡（姓名 的积分/数值/总积分） | L199-203 | manage.php:76-80 | 一致 |
+| 待核销红框卡+计数+双 confirm 文案 | L207/210/226/231 | manage.php:85-107，「确定核销该兑换吗？」「确定退回该兑换吗？积分和库存将恢复」逐字一致 | 一致 |
+| 商品兑换卡：右上「管理商品」、缺货标、积分不足置灰、confirm「确定兑换「…」吗？将扣除 N 积分」 | L249/261/271-282 | manage.php:112-153 逐字一致（实测含缺货/不足分支） | 一致 |
+| 积分调整卡：增加 max=9999 / 扣减 max=当前积分 / placeholder 原文 / 扣减 confirm | L299/315/303/319/311 | manage.php:166/181/170/185/177 逐字一致；实测 max 随余额 0→30→20 刷新 | 一致 |
+| 明细卡：最近 50 条、徽标三态（待核销/已核销/已退回）、±分值、空态文案 | L164-167/332-363 | manage.php:194-221；实测核销/退回后徽标真实渲染 | 一致 |
+| operate 五动作 flash 文案 8 条 | L49/53/62/73/88/105/107/144/146/149 | PointsController.php:108/116/122/142/144/174/176/183 逐字一致；实测超额扣减/兑换不足文案逐字复现 | 一致 |
+| 兑换校验顺序（商品→库存→余额）+ 原子扣库存 | L64-89（旧无事务） | PointsController.php:192-231（事务 + `stock>0` 条件更新，更强） | 等价偏强，认可 |
+| 退回恢复库存按 description 正则提商品名 | L125-134（先查 id 再更新） | PointsController.php:161-166（按 name 直接 UPDATE，等价） | 一致 |
+| 商品表单：名称*/图片预览+「点击上传商品图片」accept=image/* multipart/积分* min1/库存* min0/状态下拉/取消+「保存修改/立即添加」 | point_product_edit.php:118-159 | product_form.php:44-84 逐项一致（实测 multipart 真实上传落盘） | 一致 |
+| 商品校验文案「请输入商品名称」「积分必须大于0」+ 失败回显保留已传图 | L47-50/82-88 | PointsController.php:465-485；实测页内回显两条 | 一致（新版两错同显，旧版逐条，回显形态差异不判驳） |
+| 商品上传走旧 uploadFile('products') | L54-61 | PointsController.php:472-482 经 MpPlugin::bootLegacyServices 复用旧函数，实测落 `uploads/8/products/` 且 image_path 入库 | 一致 |
+| 档位卡/弹窗/JS：chips「N 分」、设置、弹窗标题、placeholder「积分值（1-100）」、tip 原文、JS alert 6 条文案 | points_list.php:61-73/110-127/180-225 | list.php:46-107/109-203 逐字一致 | 一致 |
+| presets 端点：仅 POST→「请求方法错误」/非数组→「参数错误」/清洗 intval·1-100·去重·升序·≤12 / 写 system_settings 租户隔离 / 返回 {success,presets} | points_presets_save.php 全文 + functions.php:289-302 | PointsController.php:512-538 + CourseRecordService::setSetting；实测 [20,"5",5,120,3,0,-7]→[3,5,20] 落库 tid=8，tid=9 未波及 | 一致 |
+| manage 记录查询 LIMIT 50 / 仅上架商品进网格 / 待核销单独列出 | L157-170 | PointsController.php:68-79 | 一致 |
+
+记录性偏差（均不驳回）：① 学员不存在：旧版 flash「学生不存在」+redirect，新版 `Response::notFound('学员不存在')` 404 页（措辞+响应形态差异，错误路径）；② 管理端代兑换流水新版写 `reference_id=商品id`，旧版缺省 0（无读取路径依赖，纯增益）；③ verify/return 的 UPDATE 附带 tenant_id 条件（比旧版更严，等价）。
+
+### 2. R1-D5 守卫专项（实测）
+
+- demo（basic，两码皆无，库内核实）管理员访问 `/points/manage/{id}`、`/points`、`/points/products` 均 200 HTML「功能未开通…points.manage」，与旧版分发层 requireActionFeature（saas/index.php:86 → FeatureGate HTML 挡）一致；POST `/presets/save` 同为 HTML 挡、未写任何档位（旧版同为分发层 HTML 挡，非 JSON 放行）。
+- **码独立性判据**：临时向 demo 套餐单授 `points.shop` 后——manage 仍被挡（门确为 points.manage 非误挂 points.shop）；子进程 canAccessAction：`student_points_manage=false`、`points_shop=true`（入口层过滤恢复旧版 functions.php:358 语义，两码互不牵连）。临时授权行已删。
+- 学生侧不受影响：tid=8（enterprise）学生 GET `/points/shop` 200、GET `/points/manage/{id}` 403（角色层，同旧版 requireRole([ROLE_ADMIN])）；`points_shop`/`points_record` ACTION_FEATURES 保持 `['points.shop']`。
+- 未登录 POST `/presets/save` → 302 去登录（同旧版 FeatureGate 未登录重定向）。
+
+### 3. ACTION_MAP / ACTION_FEATURES 断言
+
+- `menuUrl('index.php?action=student_points_manage&id=42')` → `/v2.php?_r=points%2Fmanage%2F42`；`point_product_edit&id=7` → `points%2Fproducts%2Fedit%2F7`；`points_presets_save` → `points%2Fpresets%2Fsave`，均落新路由不回落旧站，`{id}` 占位符正确填充。
+- `ACTION_FEATURES` 三项均 `['points.manage']`（PortalPlugin.php:155-157）；tid=8 下 canAccessAction(三项)=true，demo 下=false（宫格项不含此三项，不影响 AdminHomeController）。
+
+### 4. 写操作实测记录（qab_ 自建自清，tid=8）
+
+- add 30（默认备注「管理员手动添加积分」）→ 余额 30；超额扣减 50 → flash「扣减失败，当前积分只有 30 分」未落库；扣减 10（自定义备注）→ 余额 20。
+- 商品创建 multipart 真实 PNG 上传 → 落 `uploads/8/products/`、image_path 入库、编辑改名/库存/下架均落库、空名/0 分页内报错。
+- 代兑换：不足（需 9999）flash 逐字一致未动库存；成功 → 负流水 exchange_status=0 + 库存 5→4；核销 → 状态 1 + 站内信 msg_type=8「兑换核销通知」；第二笔兑换（4→3）退回 → 状态 2 + 正流水「商品兑换退回：…」+ 库存恢复 3→4 + msg_type=8「兑换退回通知」；余额守恒 30-10-2-2+2=18。
+- presets：JSON 成功体/清洗/form 编码「参数错误」/GET「请求方法错误」/学生 HTML 挡/未登录 302 全复现；tid 隔离实测。
+
+### 5. 全量回归门禁
+
+干净串行环境（qa 自起 8910 实例）：**10 套件 162/162 全过，exit 全 0，无 FAIL、无 [skip]**（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22；日志存 qa_probe/qa_run_*.log）。
+
+### 6. 数据清理核对
+
+qab_/pt_/rt_/ui_ 用户 0、student_points 0、messages 0、point_products 0；system_settings points_presets 仅余 tid=9 真实行 [1,2,3,4,5]（未波及）；ui-dev 遗留行 id=129 已备份删除。**自产数据归零，未触碰真实数据。**
+
+### 批次 B 结论
+
+**通过。** 依据：① 四页/端点逐项对照一致（3 条记录性偏差均为错误路径/增益字段/等价收紧，不判驳）；② R1-D5 守卫经「临时单授 points.shop」码独立性判据实测坐实，demo 基础版管理入口被挡、学生侧 shop 不受影响，与旧版分发层语义一致；③ ACTION_MAP 三项落新路由、ACTION_FEATURES 三项挂 points.manage；④ 写操作全链路（含真实上传、msg_type=8、库存恢复、余额守恒）实测复现；⑤ 全量 162/162 绿；⑥ 数据自建自清归零（含 ui-dev 探针遗留 1 行已备份清理）。交付 7 文件 diff 与清单一致，未发现驳回项。
+
