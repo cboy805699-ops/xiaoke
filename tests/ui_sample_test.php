@@ -316,6 +316,44 @@ test('积分商品：上下架与删除入口走已登记路由', function () us
     assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM point_products WHERE id = ?', [$pid]), '商品应删除');
 });
 
+test('推广学员端：分销中心接入门户布局与统一底栏', function () use ($pointsStudentJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsStudentJar, 'GET', UI_BASE . '/v2.php?_r=referral/code&tenant=' . $pointsSlug);
+    assert_same(200, $code, '分销中心应 200');
+    assert_true(str_contains($html, '/assets/portal/css/referral-pages.css'), '应加载推广页样式');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '底栏应恰好 5 项');
+    foreach (['分销中心', '我的推荐码', '复制推荐码', '推荐记录'] as $needle) {
+        assert_true(str_contains($html, $needle), "分销中心应保留「{$needle}」");
+    }
+    assert_false_ui(str_contains($html, 'style="border:1px solid #ddd'), '不应保留旧版内联边框');
+});
+
+test('推广学员端：奖励明细与推荐列表保留字段', function () use ($pointsStudentJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsStudentJar, 'GET', UI_BASE . '/v2.php?_r=referral/commissions&tenant=' . $pointsSlug);
+    assert_same(200, $code, '奖励明细应 200');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '底栏应恰好 5 项');
+    foreach (['奖励明细', '佣金余额', '奖励记录'] as $needle) {
+        assert_true(str_contains($html, $needle), "奖励明细应保留「{$needle}」");
+    }
+    [$code, $html] = uiHttp($pointsStudentJar, 'GET', UI_BASE . '/v2.php?_r=referral/list&tenant=' . $pointsSlug);
+    assert_same(200, $code, '推荐列表应 200');
+    foreach (['推荐记录', '返回分销中心'] as $needle) {
+        assert_true(str_contains($html, $needle), "推荐列表应保留「{$needle}」");
+    }
+});
+
+test('推广学员端：提现申请与提现记录保留字段', function () use ($pointsStudentJar, $pointsSlug) {
+    [$code, $html] = uiHttp($pointsStudentJar, 'GET', UI_BASE . '/v2.php?_r=referral/withdraw&tenant=' . $pointsSlug);
+    assert_same(200, $code, '提现申请应 200');
+    assert_same(5, substr_count($html, 'class="xk-footer-item'), '底栏应恰好 5 项');
+    foreach (['申请提现', '可提现余额', '我的提现', '奖励明细'] as $needle) {
+        assert_true(str_contains($html, $needle), "提现申请应保留「{$needle}」");
+    }
+    [$code, $html] = uiHttp($pointsStudentJar, 'GET', UI_BASE . '/v2.php?_r=referral/withdraw-list&tenant=' . $pointsSlug);
+    assert_same(200, $code, '提现记录应 200');
+    assert_true(str_contains($html, '我的提现'), '提现记录标题应保留');
+    assert_true(str_contains($html, '申请提现'), '提现记录入口应保留');
+});
+
 function assert_false_ui(bool $cond, string $msg): void
 {
     \MiniT\assert_true(!$cond, $msg);

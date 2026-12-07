@@ -1,0 +1,276 @@
+/**
+ * 推广/分销学员端页面样式（UI 重设计第四批）
+ * 复用 ui-kit.css 的 --xk-* token；只负责推广页的卡片、列表行与表单。
+ */
+.rf-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 15px;
+}
+
+.rf-hero {
+  border-radius: var(--xk-radius);
+  padding: 20px;
+  color: #fff;
+  background: var(--xk-grad-hero);
+  box-shadow: var(--xk-shadow);
+}
+
+.rf-hero-label {
+  font-size: 13px;
+  opacity: .88;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rf-hero-value {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+
+.rf-hero-value small { font-size: 14px; margin-left: 4px; font-weight: 500; }
+
+.rf-hero-sub {
+  font-size: 12px;
+  line-height: 1.6;
+  opacity: .9;
+  margin-top: 2px;
+}
+
+.rf-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  opacity: .95;
+}
+
+.rf-hero-stats b { font-size: 14px; }
+
+.rf-section { margin-top: 18px; }
+
+.rf-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--xk-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rf-section-title i { color: var(--xk-primary); font-size: 15px; }
+
+.rf-card {
+  background: var(--xk-surface);
+  border: var(--xk-card-border);
+  border-radius: var(--xk-radius);
+  box-shadow: var(--xk-shadow-sm);
+  padding: 14px;
+}
+
+.rf-card.rf-flush { padding: 0; overflow: hidden; }
+
+.rf-code-card { text-align: center; }
+
+.rf-code {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--xk-primary);
+  word-break: break-all;
+}
+
+.rf-link {
+  font-size: 12px;
+  color: var(--xk-muted);
+  word-break: break-all;
+  margin-top: 6px;
+}
+
+.rf-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  justify-content: center;
+}
+
+.rf-btn {
+  display: inline-block;
+  min-height: var(--xk-btn-h);
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--xk-grad);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rf-btn:hover { color: #fff; text-decoration: none; opacity: .92; }
+
+.rf-btn-ghost {
+  background: var(--xk-grad-soft);
+  color: var(--xk-primary);
+  border: 1px solid rgba(30, 107, 255, .2);
+}
+
+.rf-btn-ghost:hover { color: var(--xk-primary-deep); }
+
+.rf-btn-block { width: 100%; margin-top: 6px; }
+
+.rf-qr-label {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--xk-muted);
+}
+
+.rf-qr {
+  display: block;
+  max-width: 200px;
+  margin: 8px auto 0;
+  border: 1px solid var(--xk-bg);
+  border-radius: 8px;
+}
+
+.rf-links {
+  margin-top: 18px;
+  background: var(--xk-surface);
+  border: var(--xk-card-border);
+  border-radius: var(--xk-radius);
+  box-shadow: var(--xk-shadow-sm);
+  overflow: hidden;
+}
+
+.rf-links a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--xk-bg);
+  color: var(--xk-text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.rf-links a:last-child { border-bottom: none; }
+.rf-links a i { color: var(--xk-muted); font-size: 12px; }
+
+.rf-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--xk-bg);
+  font-size: 12px;
+  color: var(--xk-text);
+}
+
+.rf-row:last-child { border-bottom: none; }
+.rf-row-head { background: var(--xk-grad-soft); color: var(--xk-muted); font-weight: 600; }
+
+.rf-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rf-row-main small { color: var(--xk-muted); font-size: 11px; }
+.rf-amount { color: var(--xk-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.rf-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--xk-bg);
+  color: var(--xk-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.rf-tag.is-ok { background: #ecfdf5; color: #047857; }
+
+.rf-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  color: var(--xk-primary);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.rf-more-top { float: right; margin-top: -30px; margin-bottom: 10px; }
+
+.rf-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--xk-muted);
+}
+
+.rf-pager a { color: var(--xk-primary); text-decoration: none; }
+
+.rf-empty {
+  padding: 26px 12px;
+  text-align: center;
+  color: var(--xk-muted);
+  font-size: 13px;
+}
+
+.rf-empty i { font-size: 28px; opacity: .6; }
+.rf-empty p { margin: 8px 0; }
+.rf-empty a { color: var(--xk-primary); }
+
+.rf-alert {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--xk-radius-sm);
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.rf-form { display: flex; flex-direction: column; gap: 12px; }
+.rf-field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--xk-text); }
+.rf-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--xk-bg);
+  border-radius: var(--xk-radius-sm);
+  background: #fff;
+  font-size: 14px;
+}
+
+.rf-input:focus { outline: none; border-color: var(--xk-primary); }
+
+.rf-withdraw { padding: 13px 14px; border-bottom: 1px solid var(--xk-bg); }
+.rf-withdraw:last-child { border-bottom: none; }
+
+.rf-withdraw-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-withdraw-meta { margin-top: 5px; font-size: 12px; color: var(--xk-text); }
+.rf-withdraw-time { margin-top: 3px; font-size: 11px; color: var(--xk-muted); }
+.rf-withdraw-note { margin-top: 5px; font-size: 12px; color: var(--xk-muted); }
+.rf-withdraw-note.is-danger { color: #b91c1c; }
+.rf-withdraw-voucher { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--xk-primary); }
+
+@media (max-width: 460px) {
+  .rf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rf-row-head { display: none; }
+}

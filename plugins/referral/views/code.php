@@ -1,38 +1,42 @@
-<?php /** @var string $code @var string $referralLink @var string $qrUrl @var int $referralCount @var int $paidCount @var int $totalLessons @var float $balance @var bool $isLessonsMode */
+<?php
+/** @var string $code @var string $referralLink @var string $qrUrl @var int $referralCount @var int $paidCount @var int $totalLessons @var float $balance @var bool $isLessonsMode */
 use App\Tenant\TenantResolver;
+
+require __DIR__ . '/../../portal/views/_layout.php';
+portal_layout_header('分销中心', 'page-referral', '/assets/portal/css/referral-pages.css?v=20261207');
 ?>
-<h1>分销中心</h1>
-<div style="border:1px solid #ddd;padding:16px;margin-bottom:16px;">
-    <?php if ($isLessonsMode): ?>
-        <div style="font-size:28px;font-weight:700;"><?= (int)$totalLessons ?><span style="font-size:14px;"> 节</span></div>
-        <div style="color:#666;">累计课时奖励</div>
-    <?php else: ?>
-        <div style="font-size:28px;font-weight:700;color:#1cc88a;">¥<?= number_format($balance, 2) ?></div>
-        <div style="color:#666;">佣金余额</div>
-    <?php endif; ?>
-    <p style="margin:12px 0 0;">
-        推荐人数 <b><?= (int)$referralCount ?></b> ｜ 已缴费 <b><?= (int)$paidCount ?></b>
-        <?php if (!$isLessonsMode): ?> ｜ 累计课时 <b><?= (int)$totalLessons ?></b><?php endif; ?>
-    </p>
-</div>
+<div class="rf-page">
+    <section class="rf-hero">
+        <div class="rf-hero-label"><i class="fa-solid fa-bullhorn"></i> 推广收益</div>
+        <div class="rf-hero-value"><?php if ($isLessonsMode): ?><?= (int)$totalLessons ?><small>节</small><?php else: ?>¥<?= number_format($balance, 2) ?><?php endif; ?></div>
+        <div class="rf-hero-sub"><?= $isLessonsMode ? '累计课时奖励' : '佣金余额' ?></div>
+        <div class="rf-hero-stats">
+            <span>推荐人数 <b><?= (int)$referralCount ?></b></span>
+            <span>已缴费 <b><?= (int)$paidCount ?></b></span>
+            <?php if (!$isLessonsMode): ?><span>累计课时 <b><?= (int)$totalLessons ?></b></span><?php endif; ?>
+        </div>
+    </section>
 
-<div style="border:1px solid #ddd;padding:16px;margin-bottom:16px;">
-    <h3 style="margin-top:0;">我的推荐码</h3>
-    <p style="font-size:24px;font-weight:700;letter-spacing:2px;" id="referral_code"><?= e($code) ?></p>
-    <p id="referral_link_text"><?= e($referralLink) ?></p>
-    <p>
-        <button type="button" onclick="copyText('referral_code','推荐码已复制')">复制推荐码</button>
-        <button type="button" onclick="copyText('referral_link_text','推荐链接已复制')">复制链接</button>
-    </p>
-    <p>推荐二维码（保存图片后分享）：</p>
-    <img src="<?= e($qrUrl) ?>" alt="推荐二维码" width="200" height="200">
-</div>
+    <section class="rf-section">
+        <h2 class="rf-section-title"><i class="fa-solid fa-ticket"></i> 我的推荐码</h2>
+        <div class="rf-card rf-code-card">
+            <div class="rf-code" id="referral_code"><?= e($code) ?></div>
+            <div class="rf-link" id="referral_link_text"><?= e($referralLink) ?></div>
+            <div class="rf-actions">
+                <button class="rf-btn" type="button" onclick="copyText('referral_code','推荐码已复制')">复制推荐码</button>
+                <button class="rf-btn rf-btn-ghost" type="button" onclick="copyText('referral_link_text','推荐链接已复制')">复制链接</button>
+            </div>
+            <div class="rf-qr-label">推荐二维码（保存图片后分享）：</div>
+            <img class="rf-qr" src="<?= e($qrUrl) ?>" alt="推荐二维码" width="200" height="200">
+        </div>
+    </section>
 
-<p>
-    <a href="<?= e(TenantResolver::url('/referral/commissions')) ?>">查看奖励明细</a> ｜
-    <a href="<?= e(TenantResolver::url('/referral/withdraw')) ?>">申请提现</a> ｜
-    <a href="<?= e(TenantResolver::url('/referral/list')) ?>">推荐记录</a>
-</p>
+    <nav class="rf-links">
+        <a href="<?= e(TenantResolver::url('/referral/commissions')) ?>">查看奖励明细 <i class="fa-solid fa-chevron-right"></i></a>
+        <a href="<?= e(TenantResolver::url('/referral/withdraw')) ?>">申请提现 <i class="fa-solid fa-chevron-right"></i></a>
+        <a href="<?= e(TenantResolver::url('/referral/list')) ?>">推荐记录 <i class="fa-solid fa-chevron-right"></i></a>
+    </nav>
+</div>
 
 <script>
 function copyText(id, tip) {
@@ -46,3 +50,4 @@ function copyText(id, tip) {
     alert(tip);
 }
 </script>
+<?php portal_layout_footer('referral'); ?>
