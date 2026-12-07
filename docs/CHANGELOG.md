@@ -3,6 +3,15 @@
 > 汇总 v2 重构各阶段的变更要点；单次变更的详细说明（改动清单 / 业务规则 / 验证记录 / 回滚方式）见对应 `docs/CHANGES-Px.md`。
 > 提交均在 `D:/xiaoke1` 独立 git 仓库；旧项目 `D:/xiaoke` 自 P0 基线后零改动。
 
+## UI 重设计 — 设计系统 + 学员列表样板（详档 `UI-DESIGN-SYSTEM.md`）
+
+- 新增 `assets/portal/css/admin.css` 设计系统：统一 token / 导航 / 卡片 / 按钮 / 表单 / 表格 / 标签 / flash / 列表行 / 下拉 / 空态 / 分页 / 响应式 / 打印；旧 class 同名保留，历史视图零改动换肤
+- `_admin_layout.php` 统一导航与图标字体接入；`admin_layout_header()` 增 `$showHead` 参数，避免新版自带操作区页头时双重渲染
+- 学员列表按旧版功能重写：排序/搜索/分页、会员管理下拉、批量软删、新生标、课时预警、提醒与更多菜单；老师仅见关联学员，`wx_` 访客过滤，用户名回补到副行
+- 新增 `POST /student/batch-delete`（adminOnly + CSRF，软删 `status=-1` + `deleted_at`）
+- 测试治理：`MiniT\http_ready()` 3 次 × 5 秒探测替换四处单次 3 秒探测，消除 HTTP 段静默跳过假绿；p11f 导航断言改认 `.xk-nav` 结构锚点
+- 回归：新增 `tests/ui_sample_test.php` 6 例；全量 10 套件 **146 用例全绿**，无 `[skip]`
+
 ## D1 — 支付回调切换准备（详档 `D1-PAY-NOTIFY-CUTOVER.md`）
 
 - 路径 B 已定：两键 `wechat_pay_notify_url`/`alipay_notify_url` 留空走默认、不写死（配置零变更，现状即目标态）；新增只读对账门禁 `tests/pay_reconcile.php`（状态分布/已付字段完整性/状态机/重复/金额口径/订阅一致性，支持 `--snapshot` 基线对比，异常退出码 1）

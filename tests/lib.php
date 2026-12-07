@@ -29,6 +29,28 @@ function test(string $name, callable $fn): void
     $GLOBALS['__MINIT_TESTS'][] = [$name, $fn];
 }
 
+/**
+ * 测试服务器就绪探测：3 次重试 × 5 秒超时，仅接受 2xx/3xx。
+ * 旧版 3 秒单次探测在机器繁忙时会把 HTTP 段静默跳过，造成「9/15 也显示全过」的假绿。
+ */
+function http_ready(string $url): bool
+{
+    for ($i = 0; $i < 3; $i++) {
+        $ch = @curl_init($url);
+        if ($ch === false) {
+            continue;
+        }
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5]);
+        @curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        if ($code >= 200 && $code < 400) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /** 前置准备（每个用例执行前调用，失败计为该用例失败） */
 function beforeEach(callable $fn): void
 {

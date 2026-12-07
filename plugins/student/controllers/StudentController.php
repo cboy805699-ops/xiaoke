@@ -26,21 +26,37 @@ final class StudentController
     {
         $tenantId = TenantResolver::id();
         $search = trim((string)$req->query('search', ''));
+        $sort = (string)$req->query('sort', '');
+        // 排序（旧 student_list：入学 / 课时↑ / 课时↓；remaining 为 SELECT 别名，MySQL 支持按别名排序）
+        $orderBy = match ($sort) {
+            'remaining_asc' => 'remaining ASC',
+            'remaining_desc' => 'remaining DESC',
+            default => 'u.created_at DESC',
+        };
         $page = max(1, (int)$req->query('page', 1));
         $perPage = 15;
         $offset = ($page - 1) * $perPage;
 
         $where = 'u.role = 1 AND u.status != -1 AND u.tenant_id = ?';
-        $params = [$tenantId];
+        // 微信访客（wx_ 前缀）不进正式学员列表（旧 sqlExcludeWxGuest）
+        $where .= " AND (u.username IS NULL OR u.username = '' OR LEFT(u.username, 3) <> 'wx_')";
+        $whereArgs = [$tenantId];
+        // 老师只看自己关联的学生（旧 isTeacher 过滤）
+        $user = Auth::user();
+        $isTeacher = $user !== null && (int)($user['role'] ?? 0) === 2;
+        if ($isTeacher) {
+            $where .= ' AND EXISTS (SELECT 1 FROM student_courses sc WHERE sc.student_id = u.id AND sc.teacher_id = ?)';
+            $whereArgs[] = (int)($user['id'] ?? 0);
+        }
         if ($search !== '') {
             $where .= ' AND (u.real_name LIKE ? OR u.phone LIKE ? OR u.username LIKE ?)';
             $like = '%' . $search . '%';
-            array_push($params, $like, $like, $like);
+            array_push($whereArgs, $like, $like, $like);
         }
 
-        $total = (int)Db::scalar("SELECT COUNT(*) FROM users u WHERE {$where}", $params);
+        $total = (int)Db::scalar("SELECT COUNT(*) FROM users u WHERE {$where}", $whereArgs);
         $rows = Db::select(
-            "SELECT u.id, u.username, u.real_name, u.phone, u.status, u.created_at,
+            "SELECT u.id, u.username, u.real_name, u.phone, u.status, u.created_at, u.new_viewed,
                     COALESCE(r.total, 0) - COALESCE(d.total, 0) AS remaining
              FROM users u
              LEFT JOIN (SELECT student_id, SUM(hours) AS total FROM course_records
@@ -48,9 +64,9 @@ final class StudentController
              LEFT JOIN (SELECT student_id, SUM(hours) AS total FROM course_records
                         WHERE record_type = 1 AND tenant_id = ? GROUP BY student_id) d ON d.student_id = u.id
              WHERE {$where}
-             ORDER BY u.created_at DESC
+             ORDER BY {$orderBy}
              LIMIT {$offset}, {$perPage}",
-            array_merge([$tenantId, $tenantId], $params)
+            array_merge([$tenantId, $tenantId], $whereArgs)
         );
 
         // 一次性查出关联老师/课程，避免列表页 N+1 查询
@@ -78,7 +94,24 @@ final class StudentController
             'page'    => $page,
             'pages'   => max(1, (int)ceil($total / $perPage)),
             'search'  => $search,
+            'sort'    => $sort,
+            'isTeacher' => $isTeacher,
         ]));
+    }
+
+    /** 批量软删（旧 student_list batch_delete：status=-1 + deleted_at，进回收站） */
+    public function batchDelete(Request $req): never
+    {
+        $ids = array_values(array_filter(array_map('intval', (array)$req->input('student_ids', [])), static fn ($v) => $v > 0));
+        if ($ids !== []) {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            Db::execute(
+                "UPDATE users SET status = -1, deleted_at = ? WHERE id IN ({$ph}) AND role = 1 AND tenant_id = ? AND status != -1",
+                array_merge([date('Y-m-d H:i:s')], $ids, [TenantResolver::id()])
+            );
+            StudentHourService::flashSet('success', '已删除 ' . count($ids) . ' 名学员');
+        }
+        Response::redirect($this->url());
     }
 
     public function create(Request $req): never

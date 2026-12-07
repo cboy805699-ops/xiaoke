@@ -264,15 +264,7 @@ test('上传：空文件应报错', function (): void {
 
 // ================= HTTP 段（服务器未启动自动跳过） =================
 
-$ch = @curl_init(BASE . '/v2.php?_r=system/settings&tenant=demo');
-if ($ch) {
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 2]);
-    @curl_exec($ch);
-    $alive = curl_getinfo($ch, CURLINFO_RESPONSE_CODE) > 0;
-    curl_close($ch);
-} else {
-    $alive = false;
-}
+$alive = \MiniT\http_ready(BASE . '/v2.php?_r=system/settings&tenant=demo');
 
 if ($alive) {
     test('HTTP：建 pt 管理员并登录', function (): void {
@@ -302,7 +294,8 @@ if ($alive) {
                 assert_true(str_contains($html, 'stats.income'), '基础版 income 应提示功能未开通（G3 权限等价）');
                 continue;
             }
-            assert_true(str_contains($html, '销课云 ·'), "system/{$p} 应含统一导航");
+            // 设计系统导航以 .xk-nav 为稳定锚点（旧文案「销课云 ·」已随视觉重构移除）
+            assert_true(str_contains($html, 'class="xk-nav"') && str_contains($html, '销课云'), "system/{$p} 应含统一导航");
         }
     });
 

@@ -40,6 +40,8 @@ final class StudentPlugin implements PluginInterface
         $router->post('/trash/empty', [controllers\StudentController::class, 'trashEmpty'], [...$guard, $csrf]);
         $router->post('/restore/{id}', [controllers\StudentController::class, 'restore'], [...$guard, $csrf]);
         $router->post('/destroy/{id}', [controllers\StudentController::class, 'destroy'], [...$adminOnly, $csrf]);
+        // 批量软删（旧 student_list batch_delete；仅管理员，与旧版 isAdmin() 包裹一致）
+        $router->post('/batch-delete', [controllers\StudentController::class, 'batchDelete'], [...$adminOnly, $csrf]);
 
         $router->get('/select-course', [controllers\StudentHoursController::class, 'selectCourse'], $adminOnly);
         $router->post('/select-course', [controllers\StudentHoursController::class, 'selectCourse'], [...$adminOnly, $csrf]);

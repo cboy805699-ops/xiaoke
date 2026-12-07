@@ -15,7 +15,7 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | P11e | 内容运营 F 域 8 action（`home_design` 未注册、`banner_list`/`copybook_edit` 已覆盖）+ F2 上传补齐 | ✅ | `archive/CHANGES-P11e.md` | 19 |
 | P11f | 系统设置与收尾 G 域 14 action + 统一上传端点 + admin 布局翻新 + ACTION_MAP 清理 | ✅ | `archive/CHANGES-P11f.md` | 20 |
 
-**当前测试基线**：140 用例全过（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11f 20 / r_tenant 8 / p11e 19；payment 新增并发抢占用例）；路由 299 条（P10 末 163 → P11a 后 201 → P11b 224 → P11c 239 → P11f 263 → P11d 279 → P11e 299）。六批全部完成；D1 已定路径 B（留空走默认、不写死），对账脚本就位、协议探测已对齐旧站，待 P11a 验收后切换。
+**当前测试基线**：146 用例全过（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11f 20 / r_tenant 8 / p11e 19 / ui_sample 6；payment 新增并发抢占用例，ui_sample 为 UI 重设计样板专项）；路由 299 条（P10 末 163 → P11a 后 201 → P11b 224 → P11c 239 → P11f 263 → P11d 279 → P11e 299）。六批全部完成；D1 已定路径 B（留空走默认、不写死），对账脚本就位、协议探测已对齐旧站，待 P11a 验收后切换。
 
 ## 三、决策落地汇总
 
@@ -107,3 +107,15 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | 真实界面缺口（`booking_form_*`、`booking_record_list`、`booking_submit`、`commission_settings`、`commission_withdraw_review`、`copybook_edit/export/upload/char_library`、`point_product_edit`、`points_presets_save`、`student_points_manage`、`upload_settings`） | 14 个 | 下一批优先，按旧版页面结构与链接逐个复刻 |
 
 另外「已登记映射」不等于视觉一致：新框架有 145 个视图，多数在迁移时改用了统一骨架和精简文案。下一步按**管理端高频页 → 学员端高频页 → 长尾页**三批推进，每批给出逐页差异表并跑全量回归。
+
+**第二批 · UI 设计系统 + 学员列表样板（已完成，待提交）**
+
+| 项 | 内容 |
+| --- | --- |
+| 设计系统 | 新增 `assets/portal/css/admin.css`（token、导航、卡片、按钮、表单、表格、标签、flash、列表行、下拉、空态、分页、响应式、打印）；历史 class 保留同名规则，旧页零改动换肤 |
+| 布局接入 | `_admin_layout.php` 统一导航数据与样式/图标字体接入；`admin_layout_header()` 增第 4 参数 `$showHead`，新版页面自带操作区页头时传 `false`，避免双重标题 |
+| 样板页 | `plugins/student/views/list.php` 按旧 `student_list.php` 功能重写：排序/搜索/分页、会员管理下拉、批量软删、新生标、课时预警、提醒、更多菜单；老师仅见关联学员，`wx_` 访客过滤；用户名保留在副行（回归捕获的缺失） |
+| 服务端 | `POST /student/batch-delete`（`adminOnly` + CSRF），软删写 `status=-1` + `deleted_at`；列表查询补齐 `new_viewed` 字段与老师过滤参数 |
+| 测试治理 | 新增 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx）替换 p11b/p11c/p11f/r_tenant 的单次 3 秒探测，解决繁忙时 HTTP 段静默跳过造成「9/15 也全过」的假绿；p11f 导航断言由旧文案改认 `.xk-nav` 结构锚点 |
+
+验证：`tests/ui_sample_test.php` 6/6（页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删、403 守卫）；全量 10 套件 146 用例全绿且无 `[skip]`。详见 [docs/UI-DESIGN-SYSTEM.md](UI-DESIGN-SYSTEM.md)。

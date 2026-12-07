@@ -1,0 +1,174 @@
+<?php
+/**
+ * UI 重设计样板页回归（学员列表）。
+ *
+ * 覆盖：页头唯一 / 图标库接入 / 用户名保留 / 排序选中 / wx_ 访客过滤 /
+ *       老师仅见关联学员 / 管理员批量软删 / 老师批量删除 403。
+ *
+ * 运行（先起 8910 与 MySQL）：
+ *   D:/phpstudy_pro/Extensions/php/php8.2.9nts/php.exe tests/ui_sample_test.php
+ */
+declare(strict_types=1);
+
+require __DIR__ . '/lib.php';
+require dirname(__DIR__) . '/src/Core/Autoloader.php';
+(new App\Core\Autoloader(dirname(__DIR__)))->register();
+
+use App\Core\Db;
+use App\Tenant\TenantResolver;
+use function MiniT\assert_same;
+use function MiniT\assert_true;
+use function MiniT\http_ready;
+use function MiniT\run;
+use function MiniT\test;
+
+const UI_TENANT = 1;
+const UI_BASE = 'http://127.0.0.1:8910';
+
+foreach (['APP_CONTEXT_PLATFORM' => 'platform', 'APP_CONTEXT_WEBSITE' => 'website', 'APP_CONTEXT_TENANT' => 'tenant'] as $k => $v) {
+    if (!defined($k)) {
+        define($k, $v);
+    }
+}
+
+$pdo = new PDO('mysql:host=127.0.0.1;dbname=school_hdbjwl_cn;charset=utf8mb4', 'root', '123456', [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+Db::boot($pdo);
+if (!TenantResolver::activateTenant('demo')) {
+    fwrite(STDERR, "无法激活 demo 租户，终止\n");
+    exit(1);
+}
+
+$GLOBALS['__UI_USER_IDS'] = [];
+$GLOBALS['__UI_COOKIES'] = [];
+register_shutdown_function(function (): void {
+    $uids = implode(',', $GLOBALS['__UI_USER_IDS'] ?: [0]);
+    Db::execute("DELETE FROM student_courses WHERE student_id IN ({$uids}) OR teacher_id IN ({$uids})");
+    Db::execute("DELETE FROM course_records WHERE student_id IN ({$uids}) OR teacher_id IN ({$uids})");
+    Db::execute("DELETE FROM messages WHERE receiver_id IN ({$uids}) OR sender_id IN ({$uids})");
+    Db::execute("DELETE FROM users WHERE id IN ({$uids})");
+    foreach ($GLOBALS['__UI_COOKIES'] as $file) {
+        @unlink($file);
+    }
+});
+
+function uiUser(int $role, string $username, string $realName): array
+{
+    Db::execute(
+        'INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES (?, ?, ?, ?, ?, 1, NOW())',
+        [$username, password_hash('ui_pass123', PASSWORD_DEFAULT), $realName, $role, UI_TENANT]
+    );
+    $id = (int)Db::scalar('SELECT id FROM users WHERE username = ?', [$username]);
+    $GLOBALS['__UI_USER_IDS'][] = $id;
+    return ['id' => $id, 'username' => $username];
+}
+
+function uiHttp(string $jar, string $method, string $url, array $post = []): array
+{
+    $ch = curl_init($url);
+    $opts = [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_COOKIEFILE => $jar,
+        CURLOPT_COOKIEJAR => $jar,
+        CURLOPT_FOLLOWLOCATION => false,
+    ];
+    if ($method === 'POST') {
+        $opts[CURLOPT_POST] = true;
+        $opts[CURLOPT_POSTFIELDS] = http_build_query($post);
+    }
+    curl_setopt_array($ch, $opts);
+    $body = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    return [$code, $body];
+}
+
+function uiLogin(string $jar, string $username): void
+{
+    [, $html] = uiHttp($jar, 'GET', UI_BASE . '/v2.php?_r=auth/login&tenant=demo');
+    assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
+    [$code] = uiHttp($jar, 'POST', UI_BASE . '/v2.php?_r=auth/login&tenant=demo', [
+        '_csrf' => $m[1], 'username' => $username, 'password' => 'ui_pass123',
+    ]);
+    assert_same(302, $code, '登录应 302');
+}
+
+if (!http_ready(UI_BASE . '/v2.php?_r=portal/home')) {
+    fwrite(STDERR, "测试服务器未就绪（8910），本套件需要 HTTP，终止\n");
+    exit(1);
+}
+
+$uniq = substr((string)microtime(true), -6);
+$admin = uiUser(3, 'ui_admin_' . $uniq, 'UI管理员');
+$teacher = uiUser(2, 'ui_teacher_' . $uniq, 'UI老师');
+$linked = uiUser(1, 'ui_linked_' . $uniq, 'UI关联学员');
+$other = uiUser(1, 'ui_other_' . $uniq, 'UI其他学员');
+$guest = uiUser(1, 'wx_ui_guest_' . $uniq, 'UI访客');
+Db::execute(
+    'INSERT INTO student_courses (student_id, course_id, teacher_id, tenant_id) VALUES (?, 1, ?, ?)',
+    [$linked['id'], $teacher['id'], UI_TENANT]
+);
+
+$adminJar = tempnam(sys_get_temp_dir(), 'uiadmin');
+$teacherJar = tempnam(sys_get_temp_dir(), 'uiteacher');
+$GLOBALS['__UI_COOKIES'] = [$adminJar, $teacherJar];
+uiLogin($adminJar, $admin['username']);
+uiLogin($teacherJar, $teacher['username']);
+
+test('样板页：单一页头 + 图标库 + 用户名可见', function () use ($adminJar, $linked) {
+    [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo');
+    assert_same(200, $code, '学员列表应 200');
+    assert_same(1, substr_count($html, 'class="xk-page-head"'), '页头只能渲染一次');
+    assert_true(str_contains($html, '/assets/portal/css/fontawesome/css/all.min.css'), '应加载图标字体');
+    assert_true(str_contains($html, $linked['username']), '用户名应保留在副行');
+    assert_true(str_contains($html, 'class="xk-nav"'), '应含统一导航');
+});
+
+test('样板页：排序与搜索参数回显', function () use ($adminJar) {
+    [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo&sort=remaining_asc&search=UI');
+    assert_same(200, $code, '排序列表应 200');
+    assert_true(str_contains($html, 'value="remaining_asc" selected'), '课时升序应选中');
+    assert_true(str_contains($html, 'value="UI"'), '搜索词应回显');
+});
+
+test('样板页：管理员可见全部正式学员，排除 wx_ 访客', function () use ($adminJar, $other, $guest) {
+    [, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo&search=ui_');
+    assert_true(str_contains($html, $other['username']), '管理员应见其他学员');
+    assert_false_ui(str_contains($html, $guest['username']), 'wx_ 访客不应出现在正式学员列表');
+});
+
+test('样板页：老师仅见自己关联学员且无批量操作', function () use ($teacherJar, $linked, $other) {
+    [, $html] = uiHttp($teacherJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo&search=ui_');
+    assert_true(str_contains($html, $linked['username']), '老师应见关联学员');
+    assert_false_ui(str_contains($html, $other['username']), '老师不应见非关联学员');
+    assert_false_ui(str_contains($html, 'id="batchForm"'), '老师不应看到批量删除表单');
+});
+
+test('样板页：管理员批量软删（进入回收站）', function () use ($adminJar, $other) {
+    [, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo');
+    assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '列表应含 csrf');
+    [$code] = uiHttp($adminJar, 'POST', UI_BASE . '/v2.php?_r=student/batch-delete&tenant=demo', [
+        '_csrf' => $m[1], 'student_ids' => [$other['id']],
+    ]);
+    assert_same(302, $code, '批量删除应 302');
+    assert_same(-1, (int)Db::scalar('SELECT status FROM users WHERE id = ?', [$other['id']]), '应软删为 status=-1');
+    assert_true((string)Db::scalar('SELECT deleted_at FROM users WHERE id = ?', [$other['id']]) !== '', '应写 deleted_at');
+});
+
+test('样板页：老师批量删除返回 403', function () use ($teacherJar, $linked) {
+    // 老师列表不渲染批量表单（本身即权限收敛），直接从 Teacher 角色 POST 验证服务端守卫
+    [$code] = uiHttp($teacherJar, 'POST', UI_BASE . '/v2.php?_r=student/batch-delete&tenant=demo', [
+        'student_ids' => [$linked['id']],
+    ]);
+    assert_same(403, $code, '老师批量删除应由 adminOnly 守卫拒绝');
+    assert_same(1, (int)Db::scalar('SELECT status FROM users WHERE id = ?', [$linked['id']]), '学员状态不应改变');
+});
+
+function assert_false_ui(bool $cond, string $msg): void
+{
+    \MiniT\assert_true(!$cond, $msg);
+}
+
+exit(run());

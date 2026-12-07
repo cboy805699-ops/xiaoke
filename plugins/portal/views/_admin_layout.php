@@ -1,16 +1,35 @@
 <?php
 /**
- * 教务后台统一布局骨架（P11f · 决策 G5）。
+ * 教务后台统一布局骨架（P11f · 决策 G5；UI 重设计 2026-12 接入设计系统）。
  * 新页直接调用 admin_layout_header/footer/flash；旧 P3–P6 简版页通过
  * student_admin_* 兼容别名（见 plugins/student/views/_layout.php）平滑接入。
- * 仅统一视觉与导航，页面行为契约不变。
+ * 仅统一视觉与导航，页面行为契约不变；旧 class（.panel/.flash/.tag 等）
+ * 在 admin.css 中保留同名规则，历史视图零改动即获新视觉。
  */
 
-/** 统一导航条（供保留原内联样式的旧简版页注入；不输出 html/head/body） */
-function admin_layout_nav(string $group = '教务'): void
+/** 设计系统样式表地址（带时间戳防缓存） */
+function admin_layout_css(): string
 {
-    $e = 'htmlspecialchars';
-    $nav = [
+    return '/assets/portal/css/admin.css?v=20261207';
+}
+
+/** 图标字体（管理宫格与新版列表均使用 fa-solid 图标） */
+function admin_layout_icon_css(): string
+{
+    return '/assets/portal/css/fontawesome/css/all.min.css';
+}
+
+/** 当前登录用户展示名（导航右侧；未登录返回空串） */
+function admin_layout_user(): string
+{
+    $u = \App\Auth\Auth::user();
+    return $u !== null ? (string)($u['real_name'] ?: $u['username'] ?? '') : '';
+}
+
+/** 后台导航数据（单一来源，header 与 nav 共用） */
+function admin_layout_nav_data(): array
+{
+    return [
         '教务' => [
             ['学生管理', \App\Tenant\TenantResolver::url('student')],
             ['课程管理', \App\Tenant\TenantResolver::url('course')],
@@ -35,83 +54,59 @@ function admin_layout_nav(string $group = '教务'): void
             ['公开课程', \App\Tenant\TenantResolver::url('portal/videos')],
         ],
     ];
-    echo '<header style="background:#111827;color:#fff;padding:10px 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:-32px -16px 20px">'
-        . '<b style="color:#fff;margin-right:14px">销课云 · ' . $e($group) . '</b>';
-    foreach ($nav as $g => $items) {
-        echo '<span style="color:#9ca3af">' . $e($g) . '：</span>';
+}
+
+/** 渲染导航条（旧简版页在 body 内调用；自动注入设计系统样式表） */
+function admin_layout_nav(string $group = '教务'): void
+{
+    $e = 'htmlspecialchars';
+    echo '<link rel="stylesheet" href="' . admin_layout_css() . '">'
+        . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">';
+    echo '<header class="xk-nav"><span class="xk-nav-brand"><span class="xk-nav-logo">销</span>销课云</span>';
+    foreach (admin_layout_nav_data() as $g => $items) {
+        echo '<span class="xk-nav-group">' . $e($g) . '</span>';
         foreach ($items as $item) {
-            echo '<a href="' . $e($item[1]) . '" style="color:#d1d5db;text-decoration:none;font-size:13px;margin-right:12px">' . $e($item[0]) . '</a>';
+            echo '<a class="xk-nav-link" href="' . $e($item[1]) . '">' . $e($item[0]) . '</a>';
         }
+    }
+    $user = admin_layout_user();
+    if ($user !== '') {
+        echo '<span class="xk-nav-right"><span class="xk-nav-user">' . $e($user) . '</span></span>';
     }
     echo '</header>';
 }
 
 if (!function_exists('admin_layout_header')) {
-    function admin_layout_header(string $title, string $group = '教务', string $backUrl = ''): void
+    /**
+     * @param bool $showHead 新版页面自带操作区页头时传 false，避免双重标题；
+     *                       历史页面保持默认 true。
+     */
+    function admin_layout_header(string $title, string $group = '教务', string $backUrl = '', bool $showHead = true): void
     {
         $e = 'htmlspecialchars';
-        $nav = [
-            '教务' => [
-                ['学生管理', \App\Tenant\TenantResolver::url('student')],
-                ['课程管理', \App\Tenant\TenantResolver::url('course')],
-                ['消课记录', \App\Tenant\TenantResolver::url('course/records')],
-                ['上课时间', \App\Tenant\TenantResolver::url('course/class-times')],
-            ],
-            '系统' => [
-                ['系统设置', \App\Tenant\TenantResolver::url('system/settings')],
-                ['菜单管理', \App\Tenant\TenantResolver::url('system/menus')],
-                ['老师管理', \App\Tenant\TenantResolver::url('system/teachers')],
-                ['收入统计', \App\Tenant\TenantResolver::url('system/income')],
-                ['订阅消息', \App\Tenant\TenantResolver::url('system/subscribe')],
-                ['校区管理', \App\Tenant\TenantResolver::url('system/campus')],
-            ],
-            '内容' => [
-                ['轮播管理', \App\Tenant\TenantResolver::url('banner')],
-                ['新闻管理', \App\Tenant\TenantResolver::url('news')],
-                ['海报背景', \App\Tenant\TenantResolver::url('portal/poster-bg')],
-                ['招生海报', \App\Tenant\TenantResolver::url('portal/campus-poster')],
-                ['班级通知', \App\Tenant\TenantResolver::url('portal/notices')],
-                ['单页管理', \App\Tenant\TenantResolver::url('portal/pages')],
-                ['公开课程', \App\Tenant\TenantResolver::url('portal/videos')],
-            ],
-        ];
         echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>' . $e($title) . ' · 销课云 v2</title>'
-            . '<style>'
-            . '*{box-sizing:border-box}body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}'
-            . 'header{background:#111827;color:#fff;padding:10px 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}'
-            . 'header a{color:#d1d5db;text-decoration:none;font-size:13px;margin-right:12px}header a:hover{color:#fff}'
-            . 'header b{color:#fff;margin-right:14px}.wrap{max-width:1120px;margin:26px auto;padding:0 16px}'
-            . 'h1{font-size:22px;margin:0 0 18px;display:flex;align-items:center;gap:12px}'
-            . '.tag{display:inline-block;padding:1px 7px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:12px}'
-            . '.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}'
-            . 'table{width:100%;border-collapse:collapse;background:#fff}'
-            . 'th,td{padding:9px 10px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}'
-            . 'th{background:#fafafa;color:#555}'
-            . 'input,select,textarea,button{font:inherit;padding:6px 10px;border:1px solid #d1d5db;border-radius:5px;background:#fff}'
-            . 'textarea{min-height:90px;width:100%}'
-            . 'button{cursor:pointer;background:#2563eb;border-color:#2563eb;color:#fff}'
-            . 'button.gray{background:#6b7280;border-color:#6b7280}button.danger{background:#dc2626;border-color:#dc2626}'
-            . 'a{color:#2563eb;text-decoration:none}.flash{padding:10px 14px;border-radius:6px;margin-bottom:14px}'
-            . '.flash.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}'
-            . '.flash.error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}'
-            . '.muted{color:#888}.num{font-variant-numeric:tabular-nums}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}'
-            . '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}'
-            . '.stat{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px}.stat b{font-size:20px;display:block}'
-            . '@media print{header,.no-print{display:none}.wrap{margin:0;padding:0}}'
-            . '</style></head><body>'
-            . '<header><b>销课云 · ' . $e($group) . '</b>';
-        foreach ($nav as $g => $items) {
-            echo '<span>' . $e($g) . '：</span>';
+            . '<link rel="stylesheet" href="' . admin_layout_css() . '">'
+            . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'
+            . '</head><body>';
+        echo '<header class="xk-nav"><span class="xk-nav-brand"><span class="xk-nav-logo">销</span>销课云</span>';
+        foreach (admin_layout_nav_data() as $g => $items) {
+            echo '<span class="xk-nav-group">' . $e($g) . '</span>';
             foreach ($items as $item) {
-                echo '<a href="' . $e($item[1]) . '">' . $e($item[0]) . '</a>';
+                echo '<a class="xk-nav-link" href="' . $e($item[1]) . '">' . $e($item[0]) . '</a>';
             }
         }
-        echo '</header><div class="wrap">'
-            . '<h1>' . $e($title) . ' <span class="tag">' . $e($group) . '</span>'
-            . ($backUrl !== '' ? '<a href="' . $e($backUrl) . '" style="font-size:13px;font-weight:400">← 返回</a>' : '')
-            . '</h1>';
+        $user = admin_layout_user();
+        if ($user !== '') {
+            echo '<span class="xk-nav-right"><span class="xk-nav-user">' . $e($user) . '</span></span>';
+        }
+        echo '</header><div class="xk-wrap">';
+        if ($showHead) {
+            echo '<div class="xk-page-head"><h1>' . $e($title) . ' <span class="xk-tag">' . $e($group) . '</span>'
+                . ($backUrl !== '' ? '<a class="xk-link-btn" href="' . $e($backUrl) . '">← 返回</a>' : '')
+                . '</h1></div>';
+        }
     }
 
     function admin_layout_footer(): void
@@ -126,7 +121,7 @@ if (!function_exists('admin_layout_header')) {
             return;
         }
         $cls = ($flash['type'] ?? '') === 'success' ? 'success' : 'error';
-        echo '<div class="flash ' . $cls . '">'
+        echo '<div class="xk-flash ' . $cls . '">'
             . htmlspecialchars((string)($flash['message'] ?? ''), ENT_QUOTES, 'UTF-8') . '</div>';
     }
 }

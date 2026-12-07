@@ -483,18 +483,10 @@ function http(string $method, string $url, array $post = []): array
     return [$code, $body];
 }
 
-$serverUp = false;
-try {
-    $ch = curl_init(BASE . '/v2.php?_r=portal/home');
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 3]);
-    curl_exec($ch);
-    $serverUp = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE) > 0;
-    curl_close($ch);
-} catch (\Throwable $e) {
-}
+$serverUp = \MiniT\http_ready(BASE . '/v2.php?_r=portal/home');
 
 if (!$serverUp) {
-    fwrite(STDOUT, "[skip] 测试服务器未启动（8910），HTTP 冒烟段跳过\n");
+    fwrite(STDOUT, "[skip] 测试服务器未就绪（8910），HTTP 冒烟段未执行——本次结果不是全量门禁\n");
 }
 
 if ($serverUp) {
