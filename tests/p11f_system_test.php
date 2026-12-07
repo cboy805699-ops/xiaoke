@@ -294,8 +294,8 @@ if ($alive) {
                 assert_true(str_contains($html, 'stats.income'), '基础版 income 应提示功能未开通（G3 权限等价）');
                 continue;
             }
-            // 设计系统导航以 .xk-nav 为稳定锚点（旧文案「销课云 ·」已随视觉重构移除）
-            assert_true(str_contains($html, 'class="xk-nav"') && str_contains($html, '销课云'), "system/{$p} 应含统一导航");
+            // 导航改为旧版形态：固定底部 5 宫格，头部只保留身份条、无导航链接
+            assert_true(str_contains($html, 'class="xk-footer-nav"') && str_contains($html, '销课云'), "system/{$p} 应含底部导航");
         }
     });
 

@@ -19,7 +19,7 @@
 | 中性 | `--xk-bg` / `-surface` / `-border` / `-border-strong` | `#f4f6fa` / `#fff` / `#e5e9f0` / `#d4dae3` | 页面底、卡片、描边 |
 | 文字 | `--xk-text` / `-2` / `-3` | `#1e293b` / `#64748b` / `#94a3b8` | 主文 / 辅文 / 弱文 |
 | 语义 | `--xk-success` / `-warning` / `-danger` / `-info` | `#10b981` / `#f59e0b` / `#ef4444` / `#3b82f6` | 成功、预警、危险、链接 |
-| 导航 | `--xk-nav-bg` / `-hover` / `-text` | `#0f172a` / `#1e293b` / `#cbd5e1` | 顶部导航 |
+| 导航 | `--xk-nav-bg` / `-hover` / `-text` | `#0f172a` / `#1e293b` / `#cbd5e1` | 顶部身份条（无导航链接） |
 | 几何 | `--xk-radius` / `-sm` / `--xk-shadow` / `-pop` | `10px` / `6px` / 微阴影 / 弹出阴影 | 圆角与层级 |
 
 字体：`-apple-system, "Segoe UI", "Microsoft YaHei", sans-serif`，14px / 1.6，开启抗锯齿。
@@ -28,7 +28,8 @@
 
 | 组件 | class | 规则 |
 | --- | --- | --- |
-| 顶栏 | `.xk-nav` | 深底、sticky、品牌Logo + 分组 + 链接 + 右侧用户；链接 hover 提亮，激活用 `.is-active` |
+| 顶部身份条 | `.xk-topbar` | 深底、品牌 + 当前用户；**不放任何导航链接**，对齐旧 `admin_header` |
+| 底部导航 | `.xk-footer-nav` / `.xk-footer-item` | 固定底部 60px、均分 5 项、图标 + 文案，激活态绿色；菜单来自 `menus.role_type=2`，与旧 `templates/admin_footer.php` 同源；消息项有未读红点 |
 | 页头 | `.xk-page-head` | 标题 + 状态标签 + 右侧操作区 `.xk-page-actions`；**每页只渲染一次** |
 | 卡片 | `.xk-card` / `.xk-card-flush` / `.xk-card-head` | 白底 1px 描边 + 微阴影；表格类页面用 flush 去内边距 |
 | 按钮 | `.xk-btn` / `-primary` / `-danger` / `-ghost` / `-sm` | 主操作唯一绿色；危险操作红色；小按钮用于行内 |
@@ -40,12 +41,13 @@
 | 下拉 | `.xk-dd` / `.xk-dd-menu` / `.is-open` | 点击外部自动收起，无需额外 JS 库 |
 | 空态 / 分页 | `.xk-empty` / `.xk-pager` | 空态居中弱色；分页按钮化 |
 
-响应式：`max-width:720px` 时列表行换行、操作区占满一行；打印时隐藏导航与 `.no-print`。
+响应式：`max-width:720px` 时列表行换行、操作区占满一行；内容区预留 84px 底部空间避免被底栏遮挡；打印时隐藏身份条、底栏与 `.no-print`。
 
 ## 4. 布局接入方式
 
 - 新页面：`require_once _admin_layout.php` → `admin_layout_header($title, $group, $backUrl, false)` 自行渲染带操作的页头 → `admin_layout_flash(...)` → 内容 → `admin_layout_footer()`。
-- 历史页面：`admin_layout_header($title, $group)` 保持第 4 参数默认 `true`，布局继续输出旧式标题；`admin_layout_nav()` 在 body 内注入样式与导航。
+- 历史页面：`admin_layout_header($title, $group)` 保持第 4 参数默认 `true`，布局继续输出旧式标题；`admin_layout_nav()` 在 body 内注入样式、身份条与底栏。
+- 底栏只在 `admin_layout_nav()`（旧简版页）或 `admin_layout_footer()`（新页）之一渲染；现有视图不会同时调用两者。
 - 图标字体：`admin_layout_icon_css()` 在两个入口都加载（管理宫格与新版列表均使用 `fa-solid`）。
 
 ## 5. 样板页：学员列表
@@ -62,7 +64,7 @@
 
 ## 6. 验收门禁
 
-- 专项用例 `tests/ui_sample_test.php`：9 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，以及课程/老师/系统设置三页旧版字段与入口保留。
+- 专项用例 `tests/ui_sample_test.php`：9 例，覆盖页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删与 403 守卫，以及课程/老师/系统设置三页旧版字段与入口保留；并断言**无头部导航链接**、底栏至少 5 项且含旧版菜单名。
 - 全量回归：10 套件 **149 用例**（原 140 + 新增 9）；任一 FAIL 或 `[skip]` 均不算通过。
 - 服务器探测统一走 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx），避免繁忙时静默跳过 HTTP 段造成假绿。
 

@@ -10,7 +10,7 @@
 /** 设计系统样式表地址（带时间戳防缓存） */
 function admin_layout_css(): string
 {
-    return '/assets/portal/css/admin.css?v=20261207';
+    return '/assets/portal/css/admin.css?v=20261207b';
 }
 
 /** 图标字体（管理宫格与新版列表均使用 fa-solid 图标） */
@@ -26,54 +26,56 @@ function admin_layout_user(): string
     return $u !== null ? (string)($u['real_name'] ?: $u['username'] ?? '') : '';
 }
 
-/** 后台导航数据（单一来源，header 与 nav 共用） */
-function admin_layout_nav_data(): array
+/** 顶部身份条（对齐旧 admin_header：只展示品牌/用户，不放导航链接） */
+function admin_layout_topbar(): void
 {
-    return [
-        '教务' => [
-            ['学生管理', \App\Tenant\TenantResolver::url('student')],
-            ['课程管理', \App\Tenant\TenantResolver::url('course')],
-            ['消课记录', \App\Tenant\TenantResolver::url('course/records')],
-            ['上课时间', \App\Tenant\TenantResolver::url('course/class-times')],
-        ],
-        '系统' => [
-            ['系统设置', \App\Tenant\TenantResolver::url('system/settings')],
-            ['菜单管理', \App\Tenant\TenantResolver::url('system/menus')],
-            ['老师管理', \App\Tenant\TenantResolver::url('system/teachers')],
-            ['收入统计', \App\Tenant\TenantResolver::url('system/income')],
-            ['订阅消息', \App\Tenant\TenantResolver::url('system/subscribe')],
-            ['校区管理', \App\Tenant\TenantResolver::url('system/campus')],
-        ],
-        '内容' => [
-            ['轮播管理', \App\Tenant\TenantResolver::url('banner')],
-            ['新闻管理', \App\Tenant\TenantResolver::url('news')],
-            ['海报背景', \App\Tenant\TenantResolver::url('portal/poster-bg')],
-            ['招生海报', \App\Tenant\TenantResolver::url('portal/campus-poster')],
-            ['班级通知', \App\Tenant\TenantResolver::url('portal/notices')],
-            ['单页管理', \App\Tenant\TenantResolver::url('portal/pages')],
-            ['公开课程', \App\Tenant\TenantResolver::url('portal/videos')],
-        ],
-    ];
-}
-
-/** 渲染导航条（旧简版页在 body 内调用；自动注入设计系统样式表） */
-function admin_layout_nav(string $group = '教务'): void
-{
-    $e = 'htmlspecialchars';
-    echo '<link rel="stylesheet" href="' . admin_layout_css() . '">'
-        . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">';
-    echo '<header class="xk-nav"><span class="xk-nav-brand"><span class="xk-nav-logo">销</span>销课云</span>';
-    foreach (admin_layout_nav_data() as $g => $items) {
-        echo '<span class="xk-nav-group">' . $e($g) . '</span>';
-        foreach ($items as $item) {
-            echo '<a class="xk-nav-link" href="' . $e($item[1]) . '">' . $e($item[0]) . '</a>';
-        }
-    }
     $user = admin_layout_user();
+    echo '<header class="xk-topbar"><span class="xk-topbar-brand">'
+        . '<span class="xk-topbar-logo">销</span>销课云</span>';
     if ($user !== '') {
-        echo '<span class="xk-nav-right"><span class="xk-nav-user">' . $e($user) . '</span></span>';
+        echo '<span class="xk-topbar-user"><i class="fa-regular fa-circle-user"></i>'
+            . htmlspecialchars($user, ENT_QUOTES, 'UTF-8') . '</span>';
     }
     echo '</header>';
+}
+
+/** 管理端底部导航（对齐旧 templates/admin_footer.php：menus.role_type=2） */
+function admin_layout_footer_nav(): void
+{
+    $menus = \Plugin\portal\PortalService::adminFooterMenus();
+    if ($menus === []) {
+        return;
+    }
+    $activeKey = \Plugin\portal\PortalPlugin::adminFooterActive();
+    $unread = 0;
+    foreach ($menus as $m) {
+        if (($m['key'] ?? '') === 'messages') {
+            $unread = \Plugin\portal\PortalService::unreadMessageCount();
+            break;
+        }
+    }
+    echo '<nav class="xk-footer-nav">';
+    foreach ($menus as $m) {
+        $key = (string)($m['key'] ?? '');
+        $isActive = $key !== '' && $key === $activeKey;
+        echo '<a href="' . htmlspecialchars((string)$m['url'], ENT_QUOTES, 'UTF-8') . '"'
+            . ' class="xk-footer-item' . ($isActive ? ' is-active' : '') . '">';
+        if ($key === 'messages' && $unread > 0) {
+            echo '<span class="xk-footer-dot"></span>';
+        }
+        echo '<i class="' . htmlspecialchars((string)$m['icon'], ENT_QUOTES, 'UTF-8') . '"></i>'
+            . '<span>' . htmlspecialchars((string)$m['name'], ENT_QUOTES, 'UTF-8') . '</span></a>';
+    }
+    echo '</nav>';
+}
+
+/** 旧简版页在 body 内调用：注入样式、身份条与底部导航 */
+function admin_layout_nav(string $group = '教务'): void
+{
+    echo '<link rel="stylesheet" href="' . admin_layout_css() . '">'
+        . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">';
+    admin_layout_topbar();
+    admin_layout_footer_nav();
 }
 
 if (!function_exists('admin_layout_header')) {
@@ -90,18 +92,8 @@ if (!function_exists('admin_layout_header')) {
             . '<link rel="stylesheet" href="' . admin_layout_css() . '">'
             . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'
             . '</head><body>';
-        echo '<header class="xk-nav"><span class="xk-nav-brand"><span class="xk-nav-logo">销</span>销课云</span>';
-        foreach (admin_layout_nav_data() as $g => $items) {
-            echo '<span class="xk-nav-group">' . $e($g) . '</span>';
-            foreach ($items as $item) {
-                echo '<a class="xk-nav-link" href="' . $e($item[1]) . '">' . $e($item[0]) . '</a>';
-            }
-        }
-        $user = admin_layout_user();
-        if ($user !== '') {
-            echo '<span class="xk-nav-right"><span class="xk-nav-user">' . $e($user) . '</span></span>';
-        }
-        echo '</header><div class="xk-wrap">';
+        admin_layout_topbar();
+        echo '<div class="xk-wrap">';
         if ($showHead) {
             echo '<div class="xk-page-head"><h1>' . $e($title) . ' <span class="xk-tag">' . $e($group) . '</span>'
                 . ($backUrl !== '' ? '<a class="xk-link-btn" href="' . $e($backUrl) . '">← 返回</a>' : '')
@@ -111,6 +103,7 @@ if (!function_exists('admin_layout_header')) {
 
     function admin_layout_footer(): void
     {
+        admin_layout_footer_nav();
         echo '</div></body></html>';
     }
 

@@ -9,8 +9,10 @@
 - `_admin_layout.php` 统一导航与图标字体接入；`admin_layout_header()` 增 `$showHead` 参数，避免新版自带操作区页头时双重渲染
 - 学员列表按旧版功能重写：排序/搜索/分页、会员管理下拉、批量软删、新生标、课时预警、提醒与更多菜单；老师仅见关联学员，`wx_` 访客过滤，用户名回补到副行
 - 新增 `POST /student/batch-delete`（adminOnly + CSRF，软删 `status=-1` + `deleted_at`）
-- 测试治理：`MiniT\http_ready()` 3 次 × 5 秒探测替换四处单次 3 秒探测，消除 HTTP 段静默跳过假绿；p11f 导航断言改认 `.xk-nav` 结构锚点
+- 测试治理：`MiniT\http_ready()` 3 次 × 5 秒探测替换四处单次 3 秒探测，消除 HTTP 段静默跳过假绿；p11f 导航断言改认结构锚点
 - 同批铺开管理端高频三页：课程管理去内联样式并保留续费包/全部字段；老师管理改卡片式行并补分页链接；系统设置改 xk-card 结构，旧版文案与信息结构保留
+- **导航改为旧版形态**：移除头部导航链接，顶部只保留身份条；新增固定底部 5 宫格（首页/学生/课程/消息/我的），菜单取自 `menus.role_type=2` 并做功能码过滤，与旧 `templates/admin_footer.php` 同源；新增 `PortalService::adminFooterMenus()` 与 `PortalPlugin::adminFooterActive()`
+- 修复隐藏缺陷：`SystemController::view()` 与 `View::render()` 的参数名 `$data` 与模板键 `data` 撞名，`EXTR_SKIP` 使订阅/校区页的 `$data` 为外层数组并在输出中途致命中断；参数改名 `$__vars` 后恢复完整渲染（底栏放页尾使该问题暴露）
 - 回归：新增 `tests/ui_sample_test.php` 9 例；全量 10 套件 **149 用例全绿**，无 `[skip]`
 
 ## D1 — 支付回调切换准备（详档 `D1-PAY-NOTIFY-CUTOVER.md`）

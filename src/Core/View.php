@@ -11,7 +11,7 @@ class View
 {
     public function __construct(private string $rootDir) {}
 
-    public function render(string $template, array $data = []): string
+    public function render(string $template, array $__vars = []): string
     {
         // 约定：模板名 "demo::list" -> plugins/demo/views/list.php；"error/404" -> src/views/error/404.php
         if (str_contains($template, '::')) {
@@ -23,7 +23,8 @@ class View
         if (!is_file($file)) {
             throw new \RuntimeException("视图不存在: {$template} ({$file})");
         }
-        extract($data, EXTR_SKIP);
+        // 参数不可叫 $data：模板键 'data' 会被 EXTR_SKIP 跳过
+        extract($__vars, EXTR_SKIP);
         ob_start();
         include $file;
         return (string)ob_get_clean();

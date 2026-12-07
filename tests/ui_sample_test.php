@@ -123,7 +123,13 @@ test('样板页：单一页头 + 图标库 + 用户名可见', function () use (
     assert_same(1, substr_count($html, 'class="xk-page-head"'), '页头只能渲染一次');
     assert_true(str_contains($html, '/assets/portal/css/fontawesome/css/all.min.css'), '应加载图标字体');
     assert_true(str_contains($html, $linked['username']), '用户名应保留在副行');
-    assert_true(str_contains($html, 'class="xk-nav"'), '应含统一导航');
+    assert_true(str_contains($html, 'class="xk-footer-nav"'), '应含旧版形态的底部导航');
+    assert_false_ui(str_contains($html, 'class="xk-nav-link"'), '不应再有头部导航链接');
+    // 菜单来自 menus.role_type=2（与旧版同源），demo 库当前为 5 项
+    assert_true(substr_count($html, 'class="xk-footer-item') >= 5, '底栏应至少 5 项');
+    foreach (['学生管理', '课程管理', '消息'] as $label) {
+        assert_true(str_contains($html, '>' . $label . '</span>'), "底栏应含菜单「{$label}」");
+    }
 });
 
 test('样板页：排序与搜索参数回显', function () use ($adminJar) {

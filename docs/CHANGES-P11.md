@@ -116,8 +116,12 @@ P11 承接 P10（学生门户 + H5/小程序切流收口），目标是把旧站
 | 布局接入 | `_admin_layout.php` 统一导航数据与样式/图标字体接入；`admin_layout_header()` 增第 4 参数 `$showHead`，新版页面自带操作区页头时传 `false`，避免双重标题 |
 | 样板页 | `plugins/student/views/list.php` 按旧 `student_list.php` 功能重写：排序/搜索/分页、会员管理下拉、批量软删、新生标、课时预警、提醒、更多菜单；老师仅见关联学员，`wx_` 访客过滤；用户名保留在副行（回归捕获的缺失） |
 | 服务端 | `POST /student/batch-delete`（`adminOnly` + CSRF），软删写 `status=-1` + `deleted_at`；列表查询补齐 `new_viewed` 字段与老师过滤参数 |
-| 测试治理 | 新增 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx）替换 p11b/p11c/p11f/r_tenant 的单次 3 秒探测，解决繁忙时 HTTP 段静默跳过造成「9/15 也全过」的假绿；p11f 导航断言由旧文案改认 `.xk-nav` 结构锚点 |
+| 测试治理 | 新增 `MiniT\http_ready()`（3 次 × 5 秒，仅 2xx/3xx）替换 p11b/p11c/p11f/r_tenant 的单次 3 秒探测，解决繁忙时 HTTP 段静默跳过造成「9/15 也全过」的假绿；p11f 导航断言由旧文案改认结构锚点（后续再改为底栏锚点） |
 
 **同批铺开（管理端高频三页）**：课程管理 `course/list.php` 去掉内联样式、接入设计系统，保留续费包表格与全部字段/入口；老师管理 `system/teachers.php` 改卡片式行并补分页链接，保留姓名/用户名/手机号/邮箱/入职时间；系统设置 `system/settings.php` 改 xk-card/xk-form-row 结构，保留基础设置、机构登录地址、小程序入口与全部文案。
 
-验证：`tests/ui_sample_test.php` 9/9（页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删、403 守卫，以及课程/老师/设置三页旧版字段与入口保留）；全量 10 套件 149 用例全绿且无 `[skip]`。详见 [docs/UI-DESIGN-SYSTEM.md](UI-DESIGN-SYSTEM.md)。
+**导航形态回退（按用户要求与旧版一致）**：删除头部导航链接，顶部仅保留身份条；新增固定底部 5 宫格，数据来自 `menus.role_type=2`（demo 库当前为功能管理/销课录入/课程管理/学生管理/消息），按 `action` 映射新路由并保留功能码过滤，当前页高亮与消息未读红点对齐旧版。旧简版页通过 `admin_layout_nav()`、新页通过 `admin_layout_footer()` 注入，二者不会重复渲染。
+
+同时修复被页尾渲染暴露的隐藏缺陷：`SystemController::view()` 与内核 `View::render()` 的形参 `$data` 与模板键 `data` 撞名，`EXTR_SKIP` 导致订阅消息/校区管理页的 `$data` 是外层数组，输出中途 `count(null)` 致命中断；形参改名 `$__vars` 后两页恢复完整渲染。
+
+验证：`tests/ui_sample_test.php` 9/9（页头唯一、图标库、用户名、排序回显、访客过滤、老师视角、批量软删、403 守卫，课程/老师/设置三页字段与入口保留，无头部导航链接、底栏 5 项与旧版菜单名）；全量 10 套件 149 用例全绿且无 `[skip]`。详见 [docs/UI-DESIGN-SYSTEM.md](UI-DESIGN-SYSTEM.md)。

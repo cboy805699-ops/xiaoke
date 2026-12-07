@@ -25,9 +25,10 @@ final class SystemController
         return StudentHourService::flashGet();
     }
 
-    private function view(string $name, array $data = []): never
+    private function view(string $name, array $__vars = []): never
     {
-        extract($data, EXTR_SKIP);
+        // 参数不可叫 $data：模板键 'data' 会被 EXTR_SKIP 跳过（订阅/校区页曾因此中途致命错误）
+        extract($__vars, EXTR_SKIP);
         require __DIR__ . '/../views/' . $name . '.php';
         exit;
     }

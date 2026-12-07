@@ -326,6 +326,40 @@ class PortalPlugin implements PluginInterface
         return $map[self::currentAction()] ?? '';
     }
 
+    /** 管理端底栏 active（旧 resolveAdminFooterActive：详情页归并到列表页 key） */
+    public static function adminFooterActive(string $activePage = ''): string
+    {
+        if ($activePage !== '') {
+            return $activePage;
+        }
+        $action = self::currentAction();
+        if (in_array($action, ['home', 'index'], true)) {
+            return 'home';
+        }
+        if (str_starts_with($action, 'student_') || in_array($action, ['assign_teachers'], true)) {
+            return 'students';
+        }
+        if (in_array($action, [
+            'course_list', 'course_record', 'course_record_add', 'course_recharge',
+            'class_time_list', 'hour_backup', 'renewal_package_edit', 'renewal_package_delete',
+        ], true)) {
+            return 'courses';
+        }
+        if (in_array($action, ['message_list', 'message_detail'], true)) {
+            return 'messages';
+        }
+        if (in_array($action, ['user_center', 'profile'], true)) {
+            return 'profile';
+        }
+        if (in_array($action, ['menu_list', 'system_settings', 'teacher_list', 'income_stats', 'campus_list'], true)) {
+            return 'settings';
+        }
+        if (in_array($action, ['homework_manage', 'checkin_task_list', 'checkin_record'], true)) {
+            return 'teaching';
+        }
+        return '';
+    }
+
     /** action 门控（等价旧 FeatureGate::canAccessAction：无码放行；browse 类登录+套餐即可） */
     public static function canAccessAction(string $action): bool
     {

@@ -211,6 +211,61 @@ final class PortalService
         return $out;
     }
 
+    /** 管理员/老师底栏（旧 getAdminFooterMenus：menus.role_type=2 + 功能码过滤） */
+    public static function adminFooterMenus(): array
+    {
+        $fallback = [
+            ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'key' => 'home'],
+            ['name' => '学生', 'icon' => 'fa-solid fa-users', 'url' => 'index.php?action=student_list', 'key' => 'students'],
+            ['name' => '课程', 'icon' => 'fa-solid fa-book', 'url' => 'index.php?action=course_list', 'key' => 'courses'],
+            ['name' => '消息', 'icon' => 'fa-solid fa-envelope', 'url' => 'index.php?action=message_list', 'key' => 'messages'],
+            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'key' => 'profile'],
+        ];
+        try {
+            $menus = Db::select(
+                "SELECT * FROM menus WHERE is_visible = 1 AND role_type = 2" . self::tenantAnd() . ' ORDER BY sort_order ASC, id ASC'
+            );
+        } catch (\Throwable $e) {
+            $menus = [];
+        }
+        if (!$menus) {
+            $menus = $fallback;
+        }
+        $out = [];
+        foreach ($menus as $m) {
+            $url = PortalPlugin::menuUrl((string)($m['url'] ?? ''));
+            $action = '';
+            if (preg_match('/[?&]action=([^&]+)/', $url, $mm)) {
+                $action = urldecode($mm[1]);
+            }
+            if ($action !== '' && !PortalPlugin::canAccessAction($action)) {
+                continue;
+            }
+            $key = (string)($m['key'] ?? '');
+            $name = (string)($m['name'] ?? '');
+            if ($key === 'home' || $name === '首页') {
+                $url = \App\Tenant\TenantResolver::url('portal/home');
+                $key = 'home';
+            } elseif ($action === 'index') {
+                // 旧 menus 里「功能管理」指向 index（管理首页），新框架落 portal/admin-home
+                $url = \App\Tenant\TenantResolver::url('portal/admin-home');
+                $key = 'home';
+            }
+            $icon = trim((string)($m['icon'] ?: 'fa-solid fa-circle'));
+            // 旧库存 fa4 写法（fa fa-home），FA6 需换成 fa-solid 别名
+            if (str_starts_with($icon, 'fa ')) {
+                $icon = 'fa-solid ' . substr($icon, 3);
+            }
+            $out[] = [
+                'name' => $name,
+                'icon' => $icon,
+                'url' => $url,
+                'key' => $key,
+            ];
+        }
+        return $out;
+    }
+
     // ---- 展示 helper（旧 formatDate / formatHours / renderUserAvatar 等价） ----
 
     public static function formatDate(?string $datetime, string $format = 'Y-m-d H:i'): string
