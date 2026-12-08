@@ -26,6 +26,21 @@
 - 差异：新版列表**缺行内启用/禁用 toggle、缺批量「保存排序」**（`BookingController.php` 无 toggle/sort 路由）；新版字段行删除为 GET 链接（旧版 POST+confirm，复刻时旧版优先）。
 - 复刻风险：低。需补 2 个 POST 能力 + UI 按旧版两卡结构还原。
 
+**复刻执行清单（批次 D，2026-12-07 只读审计精确到控制器/视图级；旧版实为 170 行，此前记 144 行以本次为准）**
+- 旧版结构（文件:行号）：
+  - 页头标题卡 L47-58：标题「预约表单管理」+ 右上「+」新建按钮（`index.php?action=booking_form_edit`）L53-55；
+  - 表单字段列表卡 L60-118：空态 L65-69；`<form id="sort_form">` 包裹整表 L71-72（hidden action=sort）；行 L75-112＝排序数字输入 `sort[{id}]` L77 / 类型徽标+field_name+必填标 L82-86 / 启停徽标 L90-94 / 行内操作 L96-111（toggle 迷你表单 L97-104：按钮文案「禁用/启用」随状态翻转+confirm 无；编辑链接 L105；删除 POST 表单 L106-110，`onsubmit confirm('确定删除？')`）；底部「保存排序」btn-block L115。
+  - 最近预约记录卡 L120-167：卡头「最近预约记录」+ 右侧「查看全部」L123；`booking_records` 最近 5 条 L126-128；行＝头像/姓名（`normalizeBookingFormData` 取 name，缺省「未知」）/电话/状态徽标（待处理 warning、已联系 info、已成交 success、已失效 secondary）L151-158/时间 `m-d H:i` L160-162。
+  - POST 三动作 L6-35：delete（setFlash「删除成功」）、toggle（无 flash，直接 redirect）、sort（逐行 update sort_order，setFlash「排序已保存」）。
+  - 依赖：`css/pages/booking_form_list.css`、`normalizeBookingFormData()`。
+- 新版缺口（`plugins/booking/controllers/BookingController.php` + `views/fields.php`）：
+  1. 控制器缺 toggle/sort 两端点（现仅 fieldDelete GET L60-64）→ 补 `POST /fields/toggle/{id}`（status 取反写入）与 `POST /fields/sort`（接收 `sort[id]` 数组逐行更新+setFlash「排序已保存」），路由加进 `BookingPlugin.php` L25-29 的 $manage 组；
+  2. `views/fields.php` 重写为旧版两卡结构：排序输入列、行内 toggle POST 表单、删除改 POST+confirm（现为 GET 链接 L21，confirm 文案「确认删除该字段？已有预约记录不受影响。」须改旧版「确定删除？」——旧版优先）；底部「保存排序」整表 form；
+  3. 补最近预约记录卡（控制器 fields() 增查最近 5 条 booking_records 传视图；空态「暂无预约记录」+「查看全部」链接 `/booking/records`）；
+  4. `PortalPlugin.php` ACTION_MAP 补 `'booking_form_list' => 'booking'`（ACTION_FEATURES L239 已预登记，无需动）。
+- 改动文件：`plugins/booking/BookingPlugin.php`（+2 路由）、`plugins/booking/controllers/BookingController.php`（+toggle/sort/最近记录查询，约 +40 行）、`plugins/booking/views/fields.php`（整页重写，约 120 行）、`plugins/portal/PortalPlugin.php`（ACTION_MAP +1 行，⚠️同文件有未提交改动，见 R1-D7 交集说明）。
+- 风险：低。sort 批量 update 注意逐行 tenant_id 过滤；toggle 后无 flash 与旧版一致（不补）。
+
 ### 1.2 booking_form_edit（添加/编辑表单字段）— 状态：待核对
 - 旧版：`D:/xiaoke/pages/booking_form_edit.php`（156 行）
 - 结构：页头（保存按钮 L73）→ 字段信息卡：字段名称（hint「用于表单提交时的字段标识」）、字段标签、字段类型 8 种下拉（text/number/textarea/select/radio/checkbox/date/file L51-60）、选项 textarea（select/radio/checkbox 时 JS 显隐 L144-153）、排序、必填 checkbox、状态 radio、提交按钮文案「更新/添加」。
@@ -33,6 +48,20 @@
 - 守卫：ROLE_ADMIN + booking.system。
 - 新版：`/booking/fields/create`、`/booking/fields/edit/{id}`（field_form.php）。字段集需逐项对照（尤其 8 种类型与选项显隐 JS、hint 文案）。
 - 复刻风险：低。
+
+**复刻执行清单（批次 D）**
+- 旧版结构（文件:行号）：页头 L67-76（标题「编辑预约表单」+ 右上「保存」按钮触发 `#submitBtn` click L73）→ 字段信息卡 L78-142：错误 alert-danger L81-83；表单 L85-141＝字段名称 input（placeholder「英文字母，如 name, phone」+hint「用于表单提交时的字段标识」L87-90）/ 字段标签（placeholder「显示给用户看的名称，如 姓名」L92-95）/ 字段类型下拉 8 种中文 label（`text 文本输入 / number 数字输入 / textarea 多行文本 / select 下拉选择 / radio 单选 / checkbox 复选 / date 日期选择 / file 文件上传`，L51-60 与 L99-104，onchange=toggleOptions）/ 选项 textarea（placeholder「每行一个选项」+hint「用于下拉选择、单选、复选，每行一个选项」，select/radio/checkbox 时显示否则 display:none，初始显隐 L106、JS L144-153）/ 排序 number min=0 L112-115 / 必填 checkbox L117-122 / 状态 radio 启用/禁用 L124-136 / 提交按钮文案「更新/添加」L139。
+- 校验（L24-27）：字段名称/标签任一空 → 单条报错「请填写字段名称和标签」；类型不在 $fieldTypes → 「字段类型不合法」；options 仅 select/radio/checkbox 落库（其余置 null，L33）；成功 flash「更新成功/添加成功」→ redirect booking_form_list。
+- 新版缺口（`views/field_form.php` 全文 25 行 + `BookingController::fieldSave` L197-236）：
+  1. 类型下拉现显示英文 value（L12），须换 8 种中文 label（控制器 FIELD_TYPES 改为 `type=>label` 映射或视图内映射）；
+  2. 缺选项 textarea 显隐 JS：现常显（L17），须补 onchange toggleOptions（初始显隐按当前类型）；
+  3. hint 文案对齐：字段名称 hint 改「用于表单提交时的字段标识」、placeholder 对齐旧版；label 措辞「字段名称/字段标签」对齐（现「字段名/显示名称」）；
+  4. 页头加「保存」按钮（触发 submit），按钮文案「更新/添加」；
+  5. 校验文案：新版拆为两条+强 name 正则+「该字段类型需要填写选项（每行一个）」（L204-215），比旧版**收紧**——须在验收单标注（字段名格式收紧与选项必填为新版增量校验，或按旧版放宽为「请填写字段名称和标签」单条——实施时与 pm 确认，默认保守=按旧版文案合并名称/标签判空，正则与选项必填保留并在验收单标「新版增量校验」）；
+  6. 错误展示改 alert-danger 样式（现为红字 p L3-5）。
+  7. ACTION_MAP 补 `'booking_form_edit' => 'booking/fields/edit/{id}'`，id 缺省按创建处理（同批次 C copybook_edit 先例，`fieldEdit`/`fieldEdit 路由` 需容忍 id=0/空 → 落 fieldCreate；或在 ACTION_MAP 层指 create——采用批次 C 先例，控制器兼容）。
+- 改动文件：`plugins/booking/controllers/BookingController.php`（FIELD_TYPES 映射+校验文案调整，约 ±15 行）、`plugins/booking/views/field_form.php`（重写，约 90 行）、`plugins/portal/PortalPlugin.php`（ACTION_MAP +1 行）。
+- 风险：低。注意 options 落库 null 语义保持（非选项类型不存 options）。
 
 ### 1.3 booking_record_list（预约记录）— 状态：待核对
 - 旧版：`D:/xiaoke/pages/booking_record_list.php`（128 行）
@@ -43,6 +72,20 @@
 - 新版：`/booking/records`（records.php），状态筛选/分页/更新一致；**新版多了「删除记录」路由 `/records/delete/{id}`（旧版无此功能）**。
 - 复刻风险：低。决策项：新版新增的删除入口按保守原则建议保留但须在验收单标注为「新版增量」；is_viewed 置 1 行为需确认新版是否复刻。
 
+**复刻执行清单（批次 D）**
+- 旧版结构（文件:行号）：页头 L55-62（「预约记录」）→ 状态筛选条 L66-71（全部/待处理/已联系/已成交/已失效，active 高亮，GET 翻页带 status）→ 记录卡 L81-122：标题 name（缺省「未知」）+状态徽标（L90-95）、「电话：… | 提交时间：Y-m-d H:i」L97、其余字段键值串 L98-104（**排除 name/phone/message/姓名/手机号/手机/电话/备注 七个 key**，`is_scalar && !== ''` 才显示，分隔符「；」）、备注行 L105-107（有 remark 才显示）、跟进表单 L108-120（状态下拉+remark input placeholder「备注」+「更新」按钮）→ 分页 `renderPagination(20/页)` L125。
+- 关键行为：`UPDATE booking_records SET is_viewed = 1 WHERE is_viewed = 0` L11（GET 打开即触发）；update_status POST L34-49（new_status 严格 in_array 校验、写 status+remark、setFlash「状态已更新」、**redirect 回带 status 筛选的列表** L47）。
+- 新版现状（`BookingController::records` L68-101 + `views/records.php`）：
+  1. is_viewed 置 1 **已复刻**（controller L72，含 tenant_id 过滤）✔；
+  2. perPage=15（L82），旧版 20 → 改 20；
+  3. 展示形态为 table，form_data 用 fieldMap 把 field_name 映射成 label 且**未排除七个 key**（records.php L19-21）→ 重写为旧版卡片结构+排除名单（normalizeBookingFormData 语义在新框架需等效实现：兼容 `{name,phone}` 与 `[{label,value}]`）；
+  4. recordStatus redirect 丢 status 筛选（L108/116 固定 `/records`）→ 带回 `?status=`；
+  5. remark placeholder「跟进备注」→ 旧版「备注」；
+  6. 删除入口 `/records/delete/{id}`（L36）：**R1-D2 已裁定保留，验收单标注「新版增量」**，confirm 文案现「确认删除该记录？」维持。
+  7. ACTION_MAP 补 `'booking_record_list' => 'booking/records'`。
+- 改动文件：`plugins/booking/controllers/BookingController.php`（perPage+redirect 回跳，约 ±8 行）、`plugins/booking/views/records.php`（重写为卡片结构，约 110 行）、`plugins/portal/PortalPlugin.php`（ACTION_MAP +1 行）。
+- 风险：低。`[{label,value}]` 兼容解析须覆盖 register 注册页写入的数据（回归用例必须含该形态）。
+
 ### 1.4 booking_submit（公开预约提交页）— 状态：待核对
 - 旧版：`D:/xiaoke/pages/booking_submit.php`（137 行），经 `modules/saas/index.php:306` 装载（租户站点公开路由）。
 - 结构：成功态（对勾+「预约成功！」+返回首页按钮）↔ 表单态（按 booking_form_fields status=1 动态渲染：text/number/textarea/select/date 四类控件；select 特例：字段为「课程/意向课程」时选项取 courses 表课程名，否则取字段 options JSON L94-110；必填星号；提交按钮）→ 空态「预约功能暂未开放」。
@@ -51,6 +94,18 @@
 - 新版：`/booking/submit` GET+POST（submit.php/success.php），路由不挂守卫，与旧版一致。
 - 复刻风险：低。逐字段对照动态控件与「课程下拉取 courses」特例。
 
+**复刻执行清单（批次 D）**
+- 旧版结构（文件:行号）：无登录（仅 require 4 个 module，L1-5）；查 status=1 字段 L7-9 与 status=1 课程 L11-13；POST 校验仅必填非空（「请填写{label}」L24-27）→ 插入 booking_records（form_data JSON、status=BOOKING_STATUS_PENDING，L31-35）→ 成功态 L49-57（对勾 icon + 「预约成功！」+「我们会尽快与您联系，请保持电话畅通。」+「返回首页」按钮）↔ 表单态 L58-134：卡头（毕业帽 icon + 「填写预约信息」L66-69）；动态控件四类 L71-119——text/number → `<input type=text|number>`（placeholder「请输入{label}」，L78-83）、textarea rows=3（L84-89）、select（L90-112：首项「请选择」；**特例 L94**：`field_name==='course'` 或 field_label 含「意向课程」或含「课程」时选项取 courses 表 name，否则取 options JSON）、date → `<input type=date>`（L113-117）；必填星号 L76；label 图标按类型映射 L74；提交按钮「提交预约」L122；空态卡「预约功能暂未开放」L126-132；`$pageType='public'` 无底栏导航 L40-42。
+- 新版缺口（`views/submit.php` 38 行 + `views/success.php` 3 行 + `BookingController::submit` L132-168）：
+  1. **select 渲染错误**：现 select/radio 均渲染为 radio（submit.php L13-21），旧版 select 是 `<select>` 下拉 → 修正；
+  2. **缺「课程/意向课程」特例**：现一律取 options（L14），须补 courses 表查询（status=1）与判断条件（field_name==='course' || label 含「意向课程」|| 含「课程」）；
+  3. checkbox 多选 implode『，』（controller L148）为新版增量行为（旧版无 checkbox 控件渲染——旧版四类不含 radio/checkbox；新版多支持的两类在验收单标注「新版增量」，或按旧版仅渲染四类——默认按旧版四类渲染，radio/checkbox 类型字段不渲染）；
+  4. 空态：控制器 `Response::notFound('预约未开启')`（L140/247）→ 旧版为页内空态卡「预约功能暂未开放」，改为渲染空态视图；
+  5. success.php 文案对齐：「预约成功！」+「我们会尽快与您联系，请保持电话畅通。」+「返回首页」按钮（现「提交成功/再提交一条」）；
+  6. 页面壳：公开页无底栏（新框架公开路由默认无 admin_layout，核对 portal 公开页壳一致性即可）。
+- 改动文件：`plugins/booking/views/submit.php`（重写，约 110 行）、`plugins/booking/views/success.php`（±10 行）、`plugins/booking/controllers/BookingController.php`（courses 查询+空态分支，约 ±15 行）。
+- 风险：低。特例判断中 label 含「课程」二字即命中（旧版行为如此），注意勿误伤含「课程」的其他字段语义——按旧版原样复刻即可。
+
 ## 2. 推广域（referral，2 项）
 
 ### 2.1 commission_settings（佣金设置）— 状态：已通过（2026-12-07，批次 A）
@@ -58,7 +113,7 @@
 - 结构：页头（页头保存按钮 L102）→ 推荐佣金规则卡：学生推荐奖励（金额/课时 radio + 两个数字输入按类型显隐 + 当前值回显「50元/5课时」+ hint「学生成功推荐新生充值后获得的奖励金额/课时」）+ 老师推荐佣金（金额/比例 radio + 数字输入 + hint「按比例时只取整数元」）→ 佣金规则说明卡（固定金额/增加课时/按比例/触发条件 4 条）。
 - 校验：学生固定金额>0 / 课时>0、老师值>0、比例≤100（超限 floor 取整 L34-36）；错误页内 alert。
 - 状态机：commission_settings 按 role_type（学生/老师）两行 upsert，字段 commission_type/commission_value/commission_lessons。
-- 守卫：ROLE_ADMIN（注意：**旧版仅角色守卫，无功能码**——挂 referral.system 需确认与 demo 基础版行为一致，见 2.2 同项）。
+- 守卫：页内 `requireRole([ROLE_ADMIN])`（`pages/commission_settings.php:2`）+ **分发层功能码 `referral.system`**（`modules/saas/routes.php:58`，分发层 `modules/saas/index.php:85-87` 对全部 action 强制 `FeatureGate::requireActionFeature`；旧 `tenantBrowseActions` 不含本 action，无旁路）。~~旧版仅角色守卫，无功能码~~（2026-12-07 复核推翻，见 R1-D4）。
 - 入口核实：管理设置宫格 `pages/index.php:1170`（canAccessAction 包裹）+ 提现审核页头「佣金设置」按钮 `commission_withdraw_review.php:88` + 菜单链接选项 `functions.php:2957`。
 - 新版：referral 插件 `/referral/settings`（settings.php），P11e 第五批已接 admin_layout。
 - 复刻风险：低。重点核对：页头保存按钮、radio 显隐 JS、三条校验文案与 floor 行为、说明卡 4 条原文。
@@ -67,14 +122,14 @@
 - 旧版：`D:/xiaoke/pages/commission_withdraw_review.php`（183 行）
 - 结构：页头（右上「佣金设置」按钮 L88）→ 四 Tab（待审核(n)/待打款(n)/已处理/全部，带计数 L101-116）→ 流程说明行（L118-119 原文保留）→ 申请卡（金额大字、申请人+电话、状态标签、收款方式/姓名/账号、申请时间、申请备注、拒绝原因、已打款凭证链接+打款时间）→ 待审核卡操作（通过 / 拒绝+原因输入+confirm「确认拒绝并退回余额？」）→ 待打款卡操作（上传凭证 image/*+pdf 必选 +「上传凭证并完结」）→ 分页（20/页）。
 - 状态机：WITHDRAW_STATUS 0 待审核→（approve）1 待打款→（complete+凭证）2/3 已打款；reject 退回余额；`reviewCommissionWithdraw`/`completeCommissionWithdraw` 在 `modules/withdraw_helper.php`（凭证 MIME 校验等，referral 插件 P11 前已对齐）。
-- 守卫：ROLE_ADMIN。
+- 守卫：页内 `requireRole([ROLE_ADMIN])`（`pages/commission_withdraw_review.php:2`）+ 分发层功能码 `referral.system`（`modules/saas/routes.php:57`，分发层强制校验同 2.1，2026-12-07 复核补正）。
 - 入口核实：管理设置宫格 `pages/index.php:1176`。
 - 新版：`/referral/withdraw-review`（withdraw_review.php），P11e 第五批已接 admin_layout。
 - 复刻风险：低。重点核对四 Tab 文案与计数、拒绝 confirm 文案、凭证 accept 类型、流程说明原文。
 
 ## 3. 字帖域（copybook，4 项，其中 1 项不还原）
 
-### 3.1 copybook_edit（创建/编辑字帖）— 状态：待核对（功能已在）
+### 3.1 copybook_edit（创建/编辑字帖）— 状态：已通过（2026-12-08，批次 C）
 - 旧版：`D:/xiaoke/pages/copybook_edit.php`（307 行），id=0 时为创建（copybook_list 新增菜单两入口之一 L186）。
 - 结构：页头（保存按钮）→ 提示条（A4 竖版/田字格 1.6cm/楷书/页眉「每日一练」+登录二维码说明，L99-102 原文保留）→ 基本信息卡（字帖分类下拉*、字帖名称*、首字示范*：楷体预览大字+输入框 maxlength=2+hint、练习文字*：textarea 楷体+「从字库填入」按钮（确认覆盖弹窗+自动填首字）+「管理字库」链接+汉字计数）→ 排版设置卡（每行格数 2-12、每字练习行数 1-8、排序、A4 规格只读「210 × 297 mm」）→ 发布设置卡（启用/停用 radio+hint「启用后会员可在个人中心『字帖打印』中查看」）→ 底部返回列表+提交。
 - 校验：名称/分类/首字（normalize 后取 1 个汉字）/内容非空；cols/rows clamp（L46-47）。
@@ -82,7 +137,7 @@
 - 新版：`/copybook/create` + `/copybook/edit/{id}`（form.php）。
 - 复刻风险：中。页面大、JS 多（首字预览/计数/字库填入），逐项对照；「从字库填入」交互必须保留。
 
-### 3.2 copybook_char_library（字库管理）— 状态：待核对+补功能
+### 3.2 copybook_char_library（字库管理）— 状态：已通过（2026-12-08，批次 C）
 - 旧版：`D:/xiaoke/pages/copybook_char_library.php`（158 行）
 - 结构：页头（右上「字帖列表」返回）→ 分类 Tab（初级/中级/高级，badge 配色）→ 当前分类说明条（描述+当前共 N 字）→ 添加汉字卡（textarea 连续多个汉字，去重追加、sort 递增）→ 字库预览卡（格字+悬停删除×+confirm；右上「清空字库」+confirm；底部完整字串行 L152）。
 - 状态机：copybook_char_library 按分类增/删/清空。
@@ -91,7 +146,7 @@
 - 新版：`/copybook/categories` + `/categories/add` + `/categories/delete/{id}`（categories.php）。**缺「清空该分类字库」（clear_category）**。
 - 复刻风险：低。补清空入口 + 三卡结构/文案对照。
 
-### 3.3 copybook_upload（上传字帖）— 状态：待复刻（新版整页缺失）
+### 3.3 copybook_upload（上传字帖）— 状态：已通过（2026-12-08，批次 C；真机 pdfpick 链路与 H5 accept 动态切换待发版真机回归）
 - 旧版：`D:/xiaoke/pages/copybook_upload.php`（158 行）
 - 结构：页头（返回）→ 上传卡：字帖名称*（maxlength=100）、文件选择（隐藏 input accept 动态切换：「手机文件（PDF）」/「手机相册（图片）」双按钮 + 小程序 web-view 内追加「微信文件选 PDF（推荐）」按钮走 mp_copybook_ticket 票据→wx.miniProgram.navigateTo pdfpick 原生页→回跳刷新 L107-155）、文件名回显、提交校验未选文件 alert、tip 文案两条（PDF≤50MB/图片≤20MB；上传后学生端可见可下载原文件）。
 - 状态机：createCopybookFromUpload（`modules/functions.php`）写 type=2 字帖（PDF/图片），旧 copybook_download L37 原样下载逻辑已由新版 `/copybook/download/{id}` 覆盖。
@@ -142,9 +197,120 @@
 | R1-D1 | copybook_export / upload_settings 不还原 | 不还原，理由见 3.4 / 5.1 | 旧站无可达入口或页面为纯函数库/告知页；G7 已固化 |
 | R1-D2 | booking_record_list 新版多出的「删除记录」入口 | 待与 ui-dev/qa 协商；保守方案=保留并在验收单标注「新版增量」 | 旧版无删除；删除为破坏性操作，不得静默引入或静默去除 |
 | R1-D3 | booking_form_list 行内启停/保存排序、字库「清空」、points_presets_save 端点 | 属「删入口/删功能」类缺失，必须补回（不是简化） | 功能等价优先原则 |
-| R1-D4 | commission_settings 守卫挂 referral.system 与否 | 旧版仅 requireRole(ADMIN)、无功能码；新版若加 FeatureGate 需确认基础版租户不被 403 挡（同 copybook.system 的 P10e 处理先例） | 守卫不因视觉调整放宽，也不因迁移收紧 |
-| R1-D4a | R1-D4 落地（ui-dev，批次 A 执行记录，待 pm 复核）→ **验收通过（2026-12-07，批次 A 终验）**：实际 git diff 与本条执行记录一致（`ReferralPlugin.php` /settings、/withdraw-review GET+POST 仅 `Auth::requireRole(3)`，/details 单独保留 referral.system；`PortalPlugin.php` ACTION_MAP 补两映射且未进 ACTION_FEATURES；`ReferralController.php:321` 补 flash 同旧版 session 键）。qa 独立验证 18 项对照一致、ACTION_MAP 落新路由、清残留后全量 162/162、探针 44/44（详见 QA-R1.md 批次 A）。复核时发现台账 2.1/5.1 引用行号 `functions.php:2957/3017` 实为 3116/3176（漂移，不影响决策，已核实功能存在） | 实测 demo（基础版）管理员访问 `/referral/settings` 返回「功能未开通 referral.system」提示页，坐实「迁移收紧」；已将 `ReferralPlugin` 中 `/settings` 与 `/withdraw-review` 路由守卫改为仅 `Auth::requireRole(3)`（referral.system 功能码交由 `PortalPlugin::canAccessAction` 入口层表达，同 copybook.system P10e 先例）；`/details` 不在台账范围维持原守卫；`ACTION_MAP` 补登两项且不进 `ACTION_FEATURES`（旧版无功能码）。老师角色实测 403，管理页功能码过滤语义不变 | 实测 + 台账 2.1/2.2 守卫记录 |
+| R1-D4 | commission_settings 守卫挂 referral.system 与否 | ~~旧版仅 requireRole(ADMIN)、无功能码~~ → **2026-12-07 复核推翻，原判定有误**：旧 `modules/saas/routes.php:57-58` 实挂 `referral.system`，旧分发层 `modules/saas/index.php:85-87` 对全部 action（除 mp_* 三例外）强制 `requireActionFeature`，旧 `FeatureGate::tenantBrowseActions`（FeatureGate.php:69-81）不含这两 action、无白名单旁路——旧版 basic 套餐（无 referral.system）管理员访问这两页会被 feature_denied 拦截、宫格入口隐藏。原判定混淆了「页内守卫（仅 requireRole）」与「分发层功能码门」两层。新版对齐旧版须挂 FeatureGate（同 R1-D5 修正方向） | 守卫不因视觉调整放宽，也不因迁移收紧；复核证据：旧 routes.php:57-58 + index.php:85-87 + FeatureGate.php:69-81/131-160 + pages/index.php:1169/1175 canAccessAction 包裹 |
+| R1-D4a | R1-D4 落地（ui-dev，批次 A 执行记录，待 pm 复核）→ **验收通过（2026-12-07，批次 A 终验）**：实际 git diff 与本条执行记录一致（`ReferralPlugin.php` /settings、/withdraw-review GET+POST 仅 `Auth::requireRole(3)`，/details 单独保留 referral.system；`PortalPlugin.php` ACTION_MAP 补两映射且未进 ACTION_FEATURES；`ReferralController.php:321` 补 flash 同旧版 session 键）。qa 独立验证 18 项对照一致、ACTION_MAP 落新路由、清残留后全量 162/162、探针 44/44（详见 QA-R1.md 批次 A）。复核时发现台账 2.1/5.1 引用行号 `functions.php:2957/3017` 实为 3116/3176（漂移，不影响决策，已核实功能存在）→ **2026-12-07 复核改判：本条执行基于 R1-D4 的错误前提（旧版实挂 referral.system），批次 A 守卫改动属误判——去除 `referral.system` 门相对旧版是「放宽」，须回调（修正补丁见 R1-D4 改判记录：`ReferralPlugin.php` /settings、/withdraw-review GET+POST 恢复 `FeatureGate::middleware('referral.system')`，仅保留 `Auth::requireRole(3)` 叠加不变；`PortalPlugin.php` ACTION_FEATURES 补 `'commission_settings' => ['referral.system']`、`'commission_withdraw_review' => ['referral.system']`；`/details` 守卫不动；ACTION_MAP 两映射维持）。回调实施排独立微批，实施后按批次 A 同等门禁复验。→ **已回调并验收（2026-12-08，守卫对齐微批）**：`ReferralPlugin.php` $manage 恢复 `Auth::requireRole(3)+FeatureGate::middleware('referral.system')` 双守卫（/settings、/withdraw-review GET+POST）；`PortalPlugin.php` ACTION_FEATURES 补两映射；demo（basic）管理员两页两法均 200 HTML「功能未开通 referral.system」、被挡 POST 无写数据，enterprise 租户不误伤；微批探针 33/33、恢复后全量 162/162 绿（详见 QA-R1.md「守卫对齐微批」节）。** | 实测 demo（基础版）管理员访问 `/referral/settings` 返回「功能未开通 referral.system」提示页，坐实「迁移收紧」；已将 `ReferralPlugin` 中 `/settings` 与 `/withdraw-review` 路由守卫改为仅 `Auth::requireRole(3)`（referral.system 功能码交由 `PortalPlugin::canAccessAction` 入口层表达，同 copybook.system P10e 先例）；`/details` 不在台账范围维持原守卫；`ACTION_MAP` 补登两项且不进 `ACTION_FEATURES`（旧版无功能码）。老师角色实测 403，管理页功能码过滤语义不变 | 实测 + 台账 2.1/2.2 守卫记录 |
 | R1-D5 | 批次 B 积分域守卫码漂移裁定：新版管理侧路由统一挂 `points.shop` 且三 action 未进 `ACTION_FEATURES`，旧版挂 `points.manage`（`routes.php:20/46/47/50/51`） | **裁定：需补丁，改挂 `points.manage` 并将三 action 补进 `ACTION_FEATURES`（`['points.manage']`）。** → **验收通过（2026-12-07，批次 B 终验）**：git diff 复核与本条裁定一致（`PointsPlugin.php` $manage 改挂 points.manage、$presetsGate 同码覆盖 /presets/save GET+POST；`PortalPlugin.php` ACTION_MAP 补三映射、ACTION_FEATURES 三项挂 `['points.manage']`；学生侧 /shop、/shop/exchange 守卫未动，ACTION_FEATURES 中 points_shop/points_record 保持 `['points.shop']`）。qa 独立验证 19 项对照一致（详见 QA-R1.md 批次 B）、R1-D5 专项实测坐实码独立性（demo 管理员被 points.manage HTML 挡、临时单授 points.shop 后 manage 仍挡且 canAccessAction 两码互不牵连、学生侧 shop 200/manage 403）、写操作 69/69（msg_type=8、库存守恒）、全量 162/162 exit 0。3 条记录性偏差（404 措辞/reference_id 增益/UPDATE 附 tenant 收紧）经 pm 复核定性为「错误路径/纯增益/等价收紧」，均不破坏旧版正常行为，不驳回 | 依据（2026-12-07 只读核实）：① 旧版证据——`modules/saas/routes.php:20`（student_points_manage）、`:47`（points_presets_save）、`:50/:51`（point_product_list/edit）、`:46`（points_list）均挂 `points.manage`，分发层 `modules/saas/index.php:86` requireActionFeature 强制校验，菜单层 `modules/functions.php:358` 经 canAccessAction 按码过滤；仅 `points_shop`/`points_record` 挂 `points.shop`（`:48/:49`）。② 库内实况（features 表 id10/11 两码并存）——basic 套餐（demo 租户所在）两码皆无，pro/enterprise 两码皆有：现网套餐下两码恰好共 grant/共缺席，行为碰巧等价，但 `features.php:15-16` 中两码是独立可勾选项，平台侧单勾任一码即出现「旧版放行新版拒绝（收紧）」或「旧版拒绝新版放行（放宽）」，等价性是种子数据巧合而非语义保证。③ 角色层：旧版页内 `requireRole([ROLE_ADMIN])`（student_points_manage.php:2 等）+ 分发层 points.manage；新版路由 `requireRole(3)+FeatureGate('points.shop')`，管理员取套餐全量功能，student 默认角色含 points.shop 不含 points.manage（旧版靠 points.manage 拒绝、新版靠 requireRole(3) 拒绝，结果一致）；自定义用户组场景下（tenant_group_features 可单授 points.manage）新挂 points.shop 会误拒 → 收紧。④ 菜单入口层：三 action 不进 `ACTION_FEATURES` 时 `PortalPlugin::canAccessAction`（PortalPlugin.php:372-389）无码放行，旧版基础版租户下经 `functions.php:358` 隐藏的入口（自定义菜单/footer 指向 student_points_manage 等的项）新版会露出 → 放宽；补 `['points.manage']` 后恢复旧版过滤语义（三 action 非管理宫格项，不影响 AdminHomeController 宫格）。⑤ 与 R1-D4a 方向相反但原则同源：R1-D4a 是新版多挂了旧版没有的码（收紧→去除）；本项是新版挂错了旧版已有的码（码漂移→改回旧码）。**附随发现（不属本批、另立决策 R1-D6 建议项）**：`AdminHomeController::GROUPS` 中 points_list/point_product_list 及 copybook_list、income_stats、teacher_list、system_settings 等管理宫格项均不在 `ACTION_FEATURES`（该表自述仅覆盖学生侧子集），基础版租户管理宫格会显示旧版因无 `points.manage`/`stats.income`/`system.settings` 等码而隐藏的入口（旧版过滤链 `pages/index.php` → `functions.php:358` canAccessAction）——此为批次 B 之前的既有漂移，跨域影响，待 pm 单独裁定是否统一补登 | 旧版 routes.php/functions.php 行号证据 + 库内 plan_features 只读查询 + R1-D4a 同源原则「守卫不因迁移收紧，也不放宽」 |
+| R1-D6 | 管理宫格（AdminHomeController::GROUPS）入口的功能码过滤必须与旧版一致：旧版因无码隐藏的入口新版不得露出；旧版有码的，新版 ACTION_FEATURES 按同码过滤 | **原则批准（2026-12-07），代码实施排批次 C 之后独立微批；本轮只读审计与映射表见 §6.1。→ 补登已实施并验收（2026-12-08，守卫对齐微批，见 §6.1 与 QA-R1.md）。** 审计结论：宫格 24 项中一致 4 / 需补登 18 / 旧版即无码 2；ACTION_FEATURES 全量层面另有一批非宫格缺登项与 2 处偏离项；并发现 ① 新 GROUPS 缺旧版「运营推广」整卡与「校区管理」项（已立 R1-D7），② R1-D4 记录前提（commission_settings/commission_withdraw_review 旧版无码）与 v1-freeze 基线冲突——旧 `modules/saas/routes.php:57-58` 实挂 `referral.system`，且旧分发层 `modules/saas/index.php:84-87` 对全部 action 强制 `requireActionFeature` → **pm 复核定案（2026-12-07）：R1-D4 原判定推翻，两 action 确属 b 类需补登（码=`referral.system`）** | 旧 `modules/saas/routes.php`（v1-freeze 基线，git 仅 1 个提交）× 旧 `pages/index.php` 宫格 canAccessAction 包裹逐项比对；features 套餐分布为库内只读实测（§6.1 附表） |
+| R1-D7 | 新版 AdminHomeController::GROUPS 缺旧版「运营推广」整卡与「学校风采」卡内「校区管理」项（还原缺口，R1-D6 审计发现） | **登记为独立还原缺口，排批次 D 之后或独立还原微批实施，本批不动代码。** 旧版证据：① 「运营推广」整卡 `D:/xiaoke/pages/index.php:1151-1188`（isAdmin 包裹，内含 notice_list L1157、promoter_list L1163、commission_settings L1169、commission_withdraw_review L1175、campus_poster L1181，均 `canAccessAction` 包裹）；② 「校区管理」项 `D:/xiaoke/pages/index.php:1142-1146`（`CampusService::tablesReady() && canAccessAction('campus_list')` 双重包裹，位于「学校风采」卡 1099-1149 内、系统设置项之后）。新版 GROUPS 缺失上述五+一项，属整卡级还原缺口，须按旧版结构（卡头文案/图标配色/项序/包裹条件）复刻 **→ R1-D7 还原方案（2026-12-07 只读审计，可直接执行）：** ① 前提核对（全部就绪）：五项+校区管理对应新路由均已存在——`notice_list→portal/notices`（PortalPlugin.php:140，notice.system 门）、`campus_poster→portal/campus-poster`（:132，cms.banner 门）、`commission_settings→referral/settings` 与 `commission_withdraw_review→referral/withdraw-review`（ReferralPlugin.php:62-65，referral.system 门）、`campus_list→system/campus`（SystemPlugin.php:56，campus.manage 门）；唯一缺口 `promoter_list`：管理路由已在 `ReferralPlugin.php:80`（`GET /referral/promoters`，promoter.system+ROLE_ADMIN）但 ACTION_MAP 未登记 → 需补 `'promoter_list' => 'referral/promoters'`（否则宫格该项 menuUrl 回落旧站 URL）。ACTION_FEATURES：六 action 均已登记（notice_list:183、campus_poster:180、commission 两项:236-237、campus_list:234、promoter_list:242 预登记），无需补。② AdminHomeController.php 改动（`plugins/portal/controllers/AdminHomeController.php`）：(a) GROUPS「学校风采」数组末尾（:56 `system_settings` 之后）追加 `['campus_list', 'fa-location-dot', '校区管理']`；(b) 新增「运营推广」卡（红色卡头 `fa-bullhorn`，项序同旧版）：`['notice_list', 'fa-bell', '班级通知'], ['promoter_list', 'fa-user-plus', '推广人管理'], ['commission_settings', 'fa-money-bill', '佣金设置'], ['commission_withdraw_review', 'fa-clipboard-check', '提现审核'], ['campus_poster', 'fa-scroll', '招生海报']`；(c) ADMIN_ONLY 补 `'promoter_list'`（旧版五项均在 isAdmin 包裹内；notice_list/commission 两项/campus_poster 虽非现 ADMIN_ONLY 成员，但旧版整卡 isAdmin 包裹 → 本卡全部五项对 role=2 隐藏，即将此五项加入 ADMIN_ONLY 即可等价）；(d) 「提现审核」角标：旧版 `countPendingWithdrawals()`（`modules/withdraw_helper.php:244`，`status IN (0,1)` 计数，异常返 0）——新框架无独立 helper，在 `plugins/referral/services/WithdrawService.php` 补 `pendingReviewCount(int $tenantId): int`（同款 COUNT 查询），AdminHomeController::index() 对 `commission_withdraw_review` 项特判拼 label `'提现审核 (N)'`（N>0 时；GROUPS 是常量，角标在循环内追加，不改常量结构）；(e) 「校区管理」双包裹：旧版 `CampusService::tablesReady()`（旧 saas/CampusService.php:27-38，检测 tenant_campuses 表存在）等价于新框架 `TenantResolver::tablesReady()`（tenant_campuses 由 schema-clean.sql 建立，随租户表就绪）→ 在 index() 循环内对 `campus_list` 特判 `!TenantResolver::tablesReady() 则 continue`（或统一支持 items 第 4 元素条件回调，二选一，前者改动最小）。③ 实施排期与文件交集：本方案触碰 `AdminHomeController.php`（无未提交改动，干净）与 `PortalPlugin.php`（ACTION_MAP +1 行 promoter_list；**该文件已有批次 C/守卫微批未提交改动**，hunk 落点：ACTION_MAP promoter_list 建议插在 L140 notice_list 附近或批次 C 段之后新起注释段，避免与既有未提交 hunk（L63-79、L170+ 段）文本冲突）与 `WithdrawService.php`（referral 插件，**ReferralPlugin.php 有 R1-D4 回调未提交改动但 WithdrawService.php 本身干净**）。提交顺序建议：先提交批次 C + 守卫微批（含 PortalPlugin.php/ReferralPlugin.php），再落 R1-D7 独立微批；若合并提交，须在验收单分别列示两批 hunks。④ 验收门禁：同批次门禁（全量 162 用例 + demo/pro/enterprise 三套餐宫格快照对照旧版 pages/index.php 渲染项集，basic 套餐下「运营推广」卡应仅剩无码项或整卡按码隐藏——注意旧版 basic 下 promoter_list/commission 两项被 referral.system/promoter.system 过滤，campus_poster 被 cms.banner 过滤、notice_list 被 notice.system 过滤 → basic 管理员「运营推广」卡整卡不显示，属预期）。 | 旧 pages/index.php 逐行比对（R1-D6 §6.1「宫格显示层缺口」初记，本次正式立条） |
+
+### 6.1 R1-D6 审计明细（2026-12-07，只读审计，未改任何代码）
+
+单一来源口径：`action → 功能码` 以旧 `modules/saas/routes.php`（v1-freeze 基线）为准；两层消费——宫格显示层（`AdminHomeController::GROUPS` 经 `ACTION_FEATURES` 过滤）与 ACTION_MAP 消费层（`PortalService` 菜单/footer 经 `PortalPlugin::canAccessAction` 过滤）共用同一张 `PortalPlugin::ACTION_FEATURES`，故补登一次即同时修正两层。旧版分发层（`modules/saas/index.php:84-87`）对所有 action 强制 `requireActionFeature`，页面访问与入口显示同码。
+
+**features 套餐分布（库内只读实测 school_hdbjwl_cn）**：
+- 三档皆有：student.manage、course.manage、course.record、course.recharge、homework.manage/student、checkin.manage/student、cms.banner、cms.news、cms.page、message.system、notice.system、video.course、system.settings、teacher.manage、booking.system
+- basic+enterprise（无 pro）：student.finance
+- pro+enterprise：points.manage、points.shop、referral.system、campus.manage
+- 仅 enterprise：cms.video、copybook.system、promoter.system、stats.income
+- 「basic 应隐藏」判定依据：points.manage/shop、referral.system、campus.manage 不在 basic；cms.video/copybook.system/promoter.system/stats.income 仅 enterprise。
+
+**a) 已一致（无需动，29 项）**：course_list、message_list、public_video_list、page_content_manage（此 4 项为宫格项）；homework_list、homework_submit、homework_edit、homework_chat、checkin_task_student、checkin_record、points_shop、points_record、student_points_manage、point_product_edit、points_presets_save、message_detail、notice_student、notice_list、video_list、video_play、referral_code、referral_list、commission_list、commission_withdraw、commission_withdraw_list、poster_bg_list、poster_bg_edit、campus_poster、public_video_edit（非宫格）。
+
+**b) 旧版有码、新版 ACTION_FEATURES 缺失（需补登）**
+
+b1 宫格项（18 项，直接影响 AdminHomeController 显示；basic 租户下 points_list/point_product_list/copybook_list/income_stats 等当前会错误露出）：
+- student_list、student_wx_guests、student_wx_bind → student.manage（routes.php:6/21/22）
+- class_time_list → course.manage（:96）
+- course_record、course_record_add → course.record（:27/28）
+- course_recharge → course.recharge（:29）
+- checkin_task_list → checkin.manage（:40）
+- homework_manage → homework.manage（:38）
+- copybook_list → copybook.system（:63）
+- points_list、point_product_list → points.manage（:46/50）
+- teacher_list → teacher.manage（:94）
+- income_stats → stats.income（:89，仅 enterprise）
+- banner_list → cms.banner（:72）
+- news_list → cms.news（:77）
+- menu_list、system_settings → system.settings（:92/90）
+
+b2 非宫格项（ACTION_MAP 已登记或待迁移）：
+- student_detail/edit/delete/trash/restore/destroy/select_course/edit_schedule/course_time/set_validity/send_reminder、assign_teachers → student.manage（:7-17/23）
+- student_gift_hours、student_refund → student.finance（:18/19）
+- teacher_edit → teacher.manage（:95）；tenant_qr → system.settings（:91）
+- course_edit、course_delete、renewal_package_edit、renewal_package_delete → course.manage（:25/26/30/31）
+- checkin_task_add、checkin_task_detail、checkin_student_records → checkin.manage（:41-43）
+- homework_grade → homework.manage（:39）
+- banner_edit → cms.banner（:73）；news_edit、kindeditor_upload → cms.news（:78/79；注意新版 kindeditor_upload 已归入 system/upload 域，码仍按旧版 cms.news）
+- campus_list、campus_edit → campus.manage（:97/98）
+- copybook_edit、copybook_char_library、copybook_upload → copybook.system（:64/65/68，随批次 C 迁移时一并登记）
+- booking_form_list、booking_form_edit、booking_record_list → booking.system（:69-71，随批次 D）
+- promoter_list、promoter_home、promoter_referrals、promoter_commissions → promoter.system（:59-62，未迁移）
+- commission_settings、commission_withdraw_review → referral.system（:58/57）——**2026-12-07 pm 复核已定案：R1-D4 原判定推翻（见决策表），旧版实挂 referral.system 且分发层强制校验，本两项确属 b 类需补登（码=`referral.system`），不再带⚠️**。
+- upload_settings → system.settings（:93）：5.1 已定不还原，无需登记。
+
+**c) 旧版无码（保持不登记，「旧版即无码」）**
+- 宫格项：mc_list（旧 pages/index.php:1045 不裹 canAccessAction）、hour_backup（:1089 裹 canAccessAction 但旧 routes.php 无此 action → 恒放行，仅 admin 可见）
+- 已登记 ACTION_MAP 的无码项：mc_edit、mc_view、upload_file、upload_ticket、campus_switch、subscribe_manage、subscribe_manage_batch_ajax、news_comment_ajax、user_center、profile、select_course_time、edit_class_time、my_courses、my_course_detail、public_course_list、course_show、teacher_show、page_content、public_video_play、news_list_public、news_detail、notice_popup、home/index/logout
+
+**d) 偏离项（新版多登，旧版无码，建议 pm 裁定是否回调）**：copybook_view、copybook_download 新版挂 copybook.system（PortalPlugin.php:165-166），旧 routes.php 无此二 action（P10e 有意决策，见 CHANGES-P10e；copybook.system 仅 enterprise，basic 学生下载被收紧）。
+→ **pm 裁定（2026-12-07）：维持现状，不回调。** 理由：① 旧版本无 `copybook_view` action，`copybook_download` 虽存在但旧版无码（旧 routes.php 无映射，且旧 index.php:73 将其列入免 URL 重写名单、走 mp_copybook_ticket 票据免会话链路），属 P10e 有意的产品级设计而非迁移疏漏，CHANGES-P10e 已固化；② 对齐=去除 copybook.system 门，会把新版新增的 copybook_view 管理入口在未开通套餐下放开，属「因迁移放宽」，违反守卫原则的反向应用场景不成立（该二 action 本就不是旧版功能的等价迁移，而是新版增量端点）；③ 若后续产品侧认为 basic 学生下载应收放开，应另立决策项调整（同时需复核票据免会话与 FeatureGate 的兼容），不属本台账回调范畴。本条在验收单标注「新版增量+有意挂码」即可。
+
+**宫格显示层缺口（GROUPS，随微批一并处理）**：旧版「运营推广」整卡（notice_list、promoter_list、commission_settings、commission_withdraw_review、campus_poster）与「学校风采」卡内「校区管理」（campus_list，旧版还裹 CampusService::tablesReady()）在新 GROUPS 缺失；ADMIN_ONLY 集合与旧 isAdmin() 包裹逐项一致，mc_list 无码放行一致。
+
+**建议补登 diff（供微批直接执行，文件：plugins/portal/PortalPlugin.php，ACTION_FEATURES 常量内追加）——已实施并验收（2026-12-08，守卫对齐微批；git diff 与本清单全量一致，含批次 C copybook 三项与 R1-D4 两项，实测 33/33 + 全量 162/162，见 QA-R1.md「守卫对齐微批」节）**：
+```php
+// ---- R1-D6：功能码补登（以旧 saas/routes.php 为准；宫格+菜单两层同源生效） ----
+'student_list' => ['student.manage'],
+'student_wx_guests' => ['student.manage'],
+'student_wx_bind' => ['student.manage'],
+'student_detail' => ['student.manage'],
+'student_edit' => ['student.manage'],
+'student_delete' => ['student.manage'],
+'student_trash' => ['student.manage'],
+'student_restore' => ['student.manage'],
+'student_destroy' => ['student.manage'],
+'student_select_course' => ['student.manage'],
+'student_edit_schedule' => ['student.manage'],
+'student_course_time' => ['student.manage'],
+'student_set_validity' => ['student.manage'],
+'student_send_reminder' => ['student.manage'],
+'student_gift_hours' => ['student.finance'],
+'student_refund' => ['student.finance'],
+'assign_teachers' => ['student.manage'],
+'class_time_list' => ['course.manage'],
+'course_record' => ['course.record'],
+'course_record_add' => ['course.record'],
+'course_recharge' => ['course.recharge'],
+'course_edit' => ['course.manage'],
+'course_delete' => ['course.manage'],
+'renewal_package_edit' => ['course.manage'],
+'renewal_package_delete' => ['course.manage'],
+'checkin_task_list' => ['checkin.manage'],
+'checkin_task_add' => ['checkin.manage'],
+'checkin_task_detail' => ['checkin.manage'],
+'checkin_student_records' => ['checkin.manage'],
+'homework_manage' => ['homework.manage'],
+'homework_grade' => ['homework.manage'],
+'copybook_list' => ['copybook.system'],
+'points_list' => ['points.manage'],
+'point_product_list' => ['points.manage'],
+'teacher_list' => ['teacher.manage'],
+'teacher_edit' => ['teacher.manage'],
+'income_stats' => ['stats.income'],
+'banner_list' => ['cms.banner'],
+'banner_edit' => ['cms.banner'],
+'news_list' => ['cms.news'],
+'news_edit' => ['cms.news'],
+'kindeditor_upload' => ['cms.news'],
+'menu_list' => ['system.settings'],
+'tenant_qr' => ['system.settings'],
+'system_settings' => ['system.settings'],
+'campus_list' => ['campus.manage'],
+'campus_edit' => ['campus.manage'],
+'commission_settings' => ['referral.system'],        // R1-D4 复核定案：旧版实挂（routes.php:58）
+'commission_withdraw_review' => ['referral.system'], // 同上（routes.php:57）
+```
+执行注意：① 补登后 `canAccessAction` 对 basic 租户将隐藏 points_list/point_product_list/copybook_list/income_stats 等（恢复旧版语义，属预期）；② 补登项不改变各插件路由自身守卫，页面访问层语义另行核对；③ copybook_edit/char_library/upload、booking_*、promoter_* 未迁移，登记不生效无害，随对应批次激活。
 
 ## 7. 建议复刻批次（每批 1~3 个同类页，供 ui-dev 任务 #2 排序）
 

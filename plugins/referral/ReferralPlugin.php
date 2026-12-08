@@ -54,11 +54,11 @@ final class ReferralPlugin implements PluginInterface
         $router->post('/withdraw', [$c, 'withdraw'], $user);
         $router->get('/withdraw-list', [$c, 'withdrawList'], $user);
 
-        // 教务端（R1-D4：旧版 commission_settings / commission_withdraw_review 仅
-        // requireRole(ADMIN)、无功能码——路由守卫对齐旧版不收紧；referral.system
-        // 功能码由门户菜单/入口层（PortalPlugin::canAccessAction）表达，
-        // 与 copybook.system 的 P10e 处理先例一致）
-        $manage = [Auth::requireRole(3)];
+        // 教务端（R1-D4 复核改判 2026-12-07：旧 saas/routes.php:57-58 实挂 referral.system，
+        // 旧分发层 index.php:85-87 对全部 action 强制 requireActionFeature——
+        // 批次 A 去门属误判放宽，本处恢复双守卫；ACTION_FEATURES 同步补两映射，
+        // 见 PortalPlugin::ACTION_FEATURES「R1-D6 守卫对齐微批」段）
+        $manage = [Auth::requireRole(3), FeatureGate::middleware('referral.system')];
         $router->get('/withdraw-review', [$c, 'withdrawReview'], $manage);
         $router->post('/withdraw-review', [$c, 'withdrawReview'], $manage);
         $router->get('/settings', [$c, 'settings'], $manage);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Plugin\copybook;
 
 use App\Auth\Auth;
+use App\Core\Csrf;
 use App\Core\PluginInterface;
 use App\Core\Router;
 use App\Tenant\FeatureGate;
@@ -27,14 +28,19 @@ final class CopybookPlugin implements PluginInterface
 
         $router->get('/', [controllers\CopybookController::class, 'index'], $manage);
         $router->get('/create', [controllers\CopybookController::class, 'create'], $manage);
-        $router->post('/create', [controllers\CopybookController::class, 'store'], $manage);
+        $router->post('/create', [controllers\CopybookController::class, 'store'], [...$manage, Csrf::middleware()]);
         $router->get('/edit/{id}', [controllers\CopybookController::class, 'edit'], $manage);
-        $router->post('/edit/{id}', [controllers\CopybookController::class, 'update'], $manage);
+        $router->post('/edit/{id}', [controllers\CopybookController::class, 'update'], [...$manage, Csrf::middleware()]);
         $router->get('/delete/{id}', [controllers\CopybookController::class, 'delete'], $manage);
         $router->get('/toggle/{id}', [controllers\CopybookController::class, 'toggle'], $manage);
         $router->get('/categories', [controllers\CopybookController::class, 'categories'], $manage);
-        $router->post('/categories/add', [controllers\CopybookController::class, 'addChar'], $manage);
-        $router->get('/categories/delete/{id}', [controllers\CopybookController::class, 'deleteChar'], $manage);
+        // 字库写操作：POST + CSRF（旧版页内 csrfField 等价守卫，R1 §3.2 批次 C）
+        $router->post('/categories/add', [controllers\CopybookController::class, 'addChar'], [...$manage, Csrf::middleware()]);
+        $router->post('/categories/delete/{id}', [controllers\CopybookController::class, 'deleteChar'], [...$manage, Csrf::middleware()]);
+        $router->post('/categories/clear', [controllers\CopybookController::class, 'clearCategory'], [...$manage, Csrf::middleware()]);
+        // 上传字帖（旧 pages/copybook_upload.php 整页复刻，R1 §3.3 批次 C）
+        $router->get('/upload', [controllers\CopybookController::class, 'upload'], $manage);
+        $router->post('/upload', [controllers\CopybookController::class, 'storeUpload'], [...$manage, Csrf::middleware()]);
 
         // ---- P10e 学生端字帖预览/下载（旧 copybook_print_list / view / preview / download）----
         $stu = controllers\CopybookStudentController::class;

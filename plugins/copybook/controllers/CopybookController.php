@@ -4,10 +4,13 @@ declare(strict_types=1);
 namespace Plugin\copybook\controllers;
 
 use App\Auth\Auth;
+use App\Auth\Session;
 use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\mp\MpPlugin;
+use Plugin\mp\MpWebView;
 
 /** 字帖与字库管理：教务端 CRUD + 学生端列表/田字格预览。 */
 final class CopybookController
@@ -40,8 +43,10 @@ final class CopybookController
 
     public function edit(Request $req, string $id): never
     {
-        $book = $this->find($id);
-        if ($book === null) {
+        // ACTION_MAP（copybook_edit→copybook/edit/{id}）在旧版「创建」入口（无 id）下
+        // 会得到字面 {id}/0：等价旧版 copybook_edit?id=0 走创建，不 404（R1 §3.1 批次 C）
+        $book = (int)$id > 0 ? $this->find($id) : null;
+        if ((int)$id > 0 && $book === null) {
             Response::notFound('字帖不存在');
         }
         $this->form($book, $req, []);
@@ -79,16 +84,40 @@ final class CopybookController
 
     public function categories(Request $req): never
     {
+        // R1 §3.2 批次 C：对齐旧 copybook_char_library 结构（分类 Tab / 说明条 /
+        // 添加汉字 / 字库预览+悬停删除 / 完整字串），active 分类由 category_id 指定
         $tenantId = TenantResolver::id();
         $cats = Db::select('SELECT * FROM copybook_categories WHERE tenant_id = ? ORDER BY sort_order, id', [$tenantId]);
-        foreach ($cats as &$cat) {
-            $cat['chars'] = array_column(Db::select(
-                'SELECT id, hanzi FROM copybook_char_library WHERE category_id = ? AND tenant_id = ? ORDER BY sort_order, id',
-                [(int)$cat['id'], $tenantId]
-            ), 'hanzi', 'id');
+        $activeId = (int)$req->query('category_id', 0);
+        $active = null;
+        foreach ($cats as $cat) {
+            if ((int)$cat['id'] === $activeId) {
+                $active = $cat;
+                break;
+            }
         }
-        unset($cat);
-        Response::html(view('copybook::categories', ['categories' => $cats]));
+        if ($active === null && $cats !== []) {
+            $active = $cats[0];
+            $activeId = (int)$active['id'];
+        }
+
+        $chars = [];
+        $libraryText = '';
+        if ($active !== null) {
+            $rows = Db::select(
+                'SELECT id, hanzi FROM copybook_char_library WHERE category_id = ? AND tenant_id = ? ORDER BY sort_order, id',
+                [$activeId, $tenantId]
+            );
+            $chars = array_column($rows, 'hanzi', 'id');
+            $libraryText = implode('', array_column($rows, 'hanzi'));
+        }
+        Response::html(view('copybook::categories', [
+            'categories' => $cats,
+            'active' => $active,
+            'activeId' => $activeId,
+            'chars' => $chars,
+            'libraryText' => $libraryText,
+        ]));
     }
 
     public function addChar(Request $req): never
@@ -121,13 +150,33 @@ final class CopybookController
             ]);
             $added++;
         }
-        Response::redirect($this->url('categories'));
+        // 旧版 flash：已添加 N 个汉字 / 没有新增汉字（可能已存在）（copybook_char_library.php:45）
+        Session::set('flash', ['type' => 'success', 'message' => $added > 0 ? '已添加 ' . $added . ' 个汉字' : '没有新增汉字（可能已存在）']);
+        Response::redirect($this->url('categories', $categoryId > 0 ? ['category_id' => $categoryId] : []));
     }
 
     public function deleteChar(Request $req, string $id): never
     {
-        Db::execute('DELETE FROM copybook_char_library WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
-        Response::redirect($this->url('categories'));
+        $deleted = Db::execute('DELETE FROM copybook_char_library WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
+        if ($deleted > 0) {
+            Session::set('flash', ['type' => 'success', 'message' => '已删除']);
+        }
+        $categoryId = (int)$req->input('category_id', 0);
+        Response::redirect($this->url('categories', $categoryId > 0 ? ['category_id' => $categoryId] : []));
+    }
+
+    /** 旧 clear_category（copybook_char_library.php:58-62）：清空该分类字库 */
+    public function clearCategory(Request $req): never
+    {
+        $categoryId = (int)$req->input('category_id', 0);
+        if ($categoryId > 0) {
+            Db::execute(
+                'DELETE FROM copybook_char_library WHERE category_id = ? AND tenant_id = ?',
+                [$categoryId, TenantResolver::id()]
+            );
+            Session::set('flash', ['type' => 'success', 'message' => '已清空该分类字库']);
+        }
+        Response::redirect($this->url('categories', $categoryId > 0 ? ['category_id' => $categoryId] : []));
     }
 
     public function printList(Request $req): never
@@ -170,6 +219,21 @@ final class CopybookController
 
     private function form(?array $book, Request $req, array $errors): never
     {
+        $tenantId = TenantResolver::id();
+        $categories = Db::select(
+            'SELECT id, name FROM copybook_categories WHERE tenant_id = ? ORDER BY sort_order, id',
+            [$tenantId]
+        );
+        // 字库文本（「从字库填入」JS 用；等价旧 getCopybookLibraryText）
+        $libraryTexts = [];
+        foreach ($categories as $cat) {
+            $rows = Db::select(
+                'SELECT hanzi FROM copybook_char_library WHERE category_id = ? AND tenant_id = ? ORDER BY sort_order, id',
+                [(int)$cat['id'], $tenantId]
+            );
+            $libraryTexts[(int)$cat['id']] = implode('', array_column($rows, 'hanzi'));
+        }
+
         Response::html(view('copybook::form', [
             'book' => $book,
             'errors' => $errors,
@@ -183,10 +247,8 @@ final class CopybookController
                 'sort_order' => (int)$req->input('sort_order', $book['sort_order'] ?? 0),
                 'status' => (int)$req->input('status', $book['status'] ?? 1),
             ],
-            'categories' => Db::select(
-                'SELECT id, name FROM copybook_categories WHERE tenant_id = ? ORDER BY sort_order, id',
-                [TenantResolver::id()]
-            ),
+            'categories' => $categories,
+            'libraryTexts' => $libraryTexts,
             'action' => $this->url($book === null ? 'create' : 'edit/' . $book['id']),
         ]));
     }
@@ -194,25 +256,33 @@ final class CopybookController
     private function save(?array $book, Request $req): never
     {
         $tenantId = TenantResolver::id();
+        // 校验顺序与文案对齐旧 copybook_edit.php:19-47（批次 C · R1 §3.1）
         $title = trim((string)$req->input('title', ''));
+        $categoryId = (int)$req->input('category_id', 0);
+        $presetChar = mb_substr(
+            preg_replace('/\s+/u', '', (string)$req->input('preset_char', '')) ?? '',
+            0,
+            1,
+            'UTF-8'
+        );
         $content = preg_replace('/\s+/u', '', (string)$req->input('content', '')) ?? '';
         $errors = [];
         if ($title === '') {
-            $errors[] = '字帖名称不能为空';
-        }
-        if ($content === '') {
-            $errors[] = '练习文字不能为空';
-        }
-        if ((string)$req->input('preset_char', '') === '') {
-            $errors[] = '请填写首字示范';
+            $errors[] = '请输入字帖名称';
+        } elseif ($categoryId <= 0) {
+            $errors[] = '请选择字帖分类';
+        } elseif ($presetChar === '') {
+            $errors[] = '请设置首字示范（一个汉字）';
+        } elseif ($content === '') {
+            $errors[] = '请输入练习文字内容';
         }
         if ($errors !== []) {
             $this->form($book, $req, $errors);
         }
         $data = [
             'title' => $title,
-            'category_id' => (int)$req->input('category_id', 0),
-            'preset_char' => trim((string)$req->input('preset_char', '')),
+            'category_id' => $categoryId,
+            'preset_char' => $presetChar,
             'content' => $content,
             'cols' => max(2, min(12, (int)$req->input('cols', 10))),
             'rows_per_char' => max(1, min(8, (int)$req->input('rows_per_char', 2))),
@@ -225,9 +295,55 @@ final class CopybookController
                 'creator_id' => Auth::user()['id'],
                 'tenant_id' => $tenantId,
             ]);
+            Session::set('flash', ['type' => 'success', 'message' => '字帖已创建']);
         } else {
             Db::update('copybooks', $data, 'id = ? AND tenant_id = ?', [(int)$book['id'], $tenantId]);
+            Session::set('flash', ['type' => 'success', 'message' => '字帖已更新']);
         }
         Response::redirect($this->url());
+    }
+
+    // ---- R1 §3.3 批次 C：上传字帖（旧 pages/copybook_upload.php 整页复刻）----
+
+    public function upload(Request $req): never
+    {
+        $this->uploadForm($req, '');
+    }
+
+    public function storeUpload(Request $req): never
+    {
+        $title = trim((string)$req->input('title', ''));
+        // 旧 createCopybookFromUpload（functions.php:1125）只读复用：
+        // 经 bootLegacyServices 载入旧函数（含 uploadFile('copybook') 落盘与 type=2 写库）
+        MpPlugin::bootLegacyServices();
+        $result = \createCopybookFromUpload($title, $_FILES['file'] ?? []);
+        if (!empty($result['success'])) {
+            Session::set('flash', ['type' => 'success', 'message' => (string)($result['message'] ?? '上传成功')]);
+            Response::redirect($this->url());
+        }
+        $this->uploadForm($req, (string)($result['message'] ?? '上传失败'));
+    }
+
+    private function uploadForm(Request $req, string $error): never
+    {
+        $isMp = MpWebView::isMp($req);
+        $mpBackUrl = '';
+        if ($isMp) {
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+            if ($host !== '') {
+                $slug = TenantResolver::slug();
+                $mpBackUrl = $scheme . '://' . $host . TenantResolver::url('copybook', $slug !== '' ? ['tenant' => $slug] : []);
+            }
+        }
+        Response::html(view('copybook::upload', [
+            'error' => $error,
+            'titleValue' => (string)$req->input('title', ''),
+            'isMp' => $isMp,
+            'mpBackUrl' => $mpBackUrl,
+            'ticketUrl' => TenantResolver::url('mp/copybook/ticket'),
+            'tenantSlug' => TenantResolver::slug(),
+            'listUrl' => $this->url(),
+        ]));
     }
 }

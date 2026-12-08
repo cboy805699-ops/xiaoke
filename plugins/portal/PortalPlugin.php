@@ -63,7 +63,8 @@ class PortalPlugin implements PluginInterface
         'points_list'         => 'points',
         'point_product_list'  => 'points/products',
         'referral_code'       => 'referral/code',
-        // ---- R1 批次 A：真实界面缺口补登（旧版仅角色守卫，无功能码，故不进 ACTION_FEATURES） ----
+        // ---- R1 批次 A：真实界面缺口补登（R1-D4 复核改判：旧版实挂 referral.system，
+        //      两 action 已补进 ACTION_FEATURES，见下方「R1-D6 守卫对齐微批」段） ----
         'commission_settings' => 'referral/settings',
         'commission_withdraw_review' => 'referral/withdraw-review',
         // ---- R1 批次 B：积分域补登（student_points_manage / point_product_edit 页对照；
@@ -71,6 +72,11 @@ class PortalPlugin implements PluginInterface
         'student_points_manage' => 'points/manage/{id}',
         'point_product_edit'    => 'points/products/edit/{id}',
         'points_presets_save'   => 'points/presets/save',
+        // ---- R1 批次 C：字帖域补登（copybook_edit 兼容旧「创建」入口无 id：
+        //      落 /copybook/edit/{id} 时 id 缺省由控制器按创建处理，同旧 copybook_edit?id=0） ----
+        'copybook_edit'         => 'copybook/edit/{id}',
+        'copybook_char_library' => 'copybook/categories',
+        'copybook_upload'       => 'copybook/upload',
         // ---- P11b/P11c 教务侧已迁入口（本批 G6 总核对补齐） ----
         'student_list'        => 'student',
         'student_detail'      => 'student/detail/{id}',
@@ -164,6 +170,10 @@ class PortalPlugin implements PluginInterface
         'copybook_preview'     => ['copybook.system'],
         'copybook_view'        => ['copybook.system'],
         'copybook_download'    => ['copybook.system'],
+        // ---- R1 批次 C：字帖域三 action（旧 saas/routes.php:64/65/68 挂 copybook.system） ----
+        'copybook_edit'         => ['copybook.system'],
+        'copybook_char_library' => ['copybook.system'],
+        'copybook_upload'       => ['copybook.system'],
         // ---- P11e 内容运营域（F4：旧功能码映射，供 canAccessAction/dock 过滤） ----
         'poster_bg_list'       => ['cms.banner'],
         'poster_bg_edit'       => ['cms.banner'],
@@ -172,6 +182,68 @@ class PortalPlugin implements PluginInterface
         'public_video_edit'    => ['cms.video'],
         'notice_list'          => ['notice.system'],
         'page_content_manage'  => ['cms.page'],
+        // ---- R1-D6 守卫对齐微批（2026-12-07）：功能码补登（以旧 saas/routes.php 为准；
+        //      宫格+菜单两层同源生效，映射表见 docs/PARITY-R1.md §6.1 建议补登 diff） ----
+        // b1 宫格项（18 项）
+        'student_list' => ['student.manage'],
+        'student_wx_guests' => ['student.manage'],
+        'student_wx_bind' => ['student.manage'],
+        'class_time_list' => ['course.manage'],
+        'course_record' => ['course.record'],
+        'course_record_add' => ['course.record'],
+        'course_recharge' => ['course.recharge'],
+        'checkin_task_list' => ['checkin.manage'],
+        'homework_manage' => ['homework.manage'],
+        'copybook_list' => ['copybook.system'],
+        'points_list' => ['points.manage'],
+        'point_product_list' => ['points.manage'],
+        'teacher_list' => ['teacher.manage'],
+        'income_stats' => ['stats.income'],
+        'banner_list' => ['cms.banner'],
+        'news_list' => ['cms.news'],
+        'menu_list' => ['system.settings'],
+        'system_settings' => ['system.settings'],
+        // b2 非宫格项
+        'student_detail' => ['student.manage'],
+        'student_edit' => ['student.manage'],
+        'student_delete' => ['student.manage'],
+        'student_trash' => ['student.manage'],
+        'student_restore' => ['student.manage'],
+        'student_destroy' => ['student.manage'],
+        'student_select_course' => ['student.manage'],
+        'student_edit_schedule' => ['student.manage'],
+        'student_course_time' => ['student.manage'],
+        'student_set_validity' => ['student.manage'],
+        'student_send_reminder' => ['student.manage'],
+        'student_gift_hours' => ['student.finance'],
+        'student_refund' => ['student.finance'],
+        'assign_teachers' => ['student.manage'],
+        'teacher_edit' => ['teacher.manage'],
+        'tenant_qr' => ['system.settings'],
+        'course_edit' => ['course.manage'],
+        'course_delete' => ['course.manage'],
+        'renewal_package_edit' => ['course.manage'],
+        'renewal_package_delete' => ['course.manage'],
+        'checkin_task_add' => ['checkin.manage'],
+        'checkin_task_detail' => ['checkin.manage'],
+        'checkin_student_records' => ['checkin.manage'],
+        'homework_grade' => ['homework.manage'],
+        'banner_edit' => ['cms.banner'],
+        'news_edit' => ['cms.news'],
+        'kindeditor_upload' => ['cms.news'],
+        'campus_list' => ['campus.manage'],
+        'campus_edit' => ['campus.manage'],
+        'commission_settings' => ['referral.system'],        // R1-D4 复核定案：旧版实挂（routes.php:58）
+        'commission_withdraw_review' => ['referral.system'], // 同上（routes.php:57）
+        // 预登记（§6.1 b2：对应域未迁移，登记不生效无害，随批次 D 激活）
+        'booking_form_list' => ['booking.system'],
+        'booking_form_edit' => ['booking.system'],
+        'booking_record_list' => ['booking.system'],
+        'promoter_list' => ['promoter.system'],
+        'promoter_home' => ['promoter.system'],
+        'promoter_referrals' => ['promoter.system'],
+        'promoter_commissions' => ['promoter.system'],
+        // 注：copybook_edit / copybook_char_library / copybook_upload 已由 R1 批次 C 登记于上方，去重不重登
     ];
 
     /** 套餐开通即可浏览（登录即可，无角色限制）——同旧 tenantBrowseActions */

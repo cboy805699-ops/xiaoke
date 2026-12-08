@@ -72,7 +72,7 @@
 | 保留「返回」入口 | （旧版无，ui_sample 契约要求） | withdraw_review.php:14 保留 | 通过 |
 | 分页 20/页 | L52-54/179 | ReferralController.php:256-257 + 视图 pager | 一致 |
 | 守卫：未登录 302 / 老师 403 | requireRole([ROLE_ADMIN]) | 实测未登录 settings/withdraw-review 均 302；老师均 403 | 等价 |
-| 守卫：demo 基础版管理员 | 旧版无功能码，不挡 | R1-D4 后 settings/withdraw-review 仅 requireRole(3)，不再「功能未开通」；/details 仍被 referral.system 挡（实测 200+提示页） | 预期行为变化，认可（R1-D4a） |
+| 守卫：demo 基础版管理员 | 旧版无功能码，不挡 | R1-D4 后 settings/withdraw-review 仅 requireRole(3)，不再「功能未开通」；/details 仍被 referral.system 挡（实测 200+提示页） | 预期行为变化，认可（R1-D4a）→ **2026-12-08 更正：本行结论因 R1-D4 复核推翻而作废，详见本节末更正注记与「守卫对齐微批」节** |
 
 ### 2. ACTION_MAP 断言
 
@@ -100,6 +100,8 @@
 ### 批次 A 结论
 
 **通过。** 依据：① 新旧逐项对照 18 项全部一致（唯一行为差异为 R1-D4 预期放宽，已认可）；② ACTION_MAP 两项落新路由不回落；③ 清理外来残留后全量 162/162 绿；④ 探针 44/44、写操作含 floor/flash/退回余额均实测复现；⑤ 数据自建自清，残留归零。交付 5 文件 diff 与清单一致，未发现驳回项。
+
+> **更正注记（2026-12-08，守卫对齐微批）**：批次 A 第 1 节对照表末行（demo 基础版管理员）与结论依据①中「唯一行为差异为 R1-D4 预期放宽，已认可」系基于 R1-D4 当时判定（旧版仅 requireRole、无功能码）。该判定已于 2026-12-07 复核推翻（旧 `modules/saas/routes.php:57-58` 实挂 `referral.system`，旧分发层 `modules/saas/index.php:85-87` 对全部 action 强制 `requireActionFeature`，见 PARITY-R1 R1-D4/R1-D6 记录）——批次 A 去除 referral.system 门相对旧版属「误判放宽」而非「预期行为变化」，原「实测认可放宽」结论作废。守卫对齐微批已回调（`ReferralPlugin.php` /settings、/withdraw-review GET+POST 恢复 `Auth::requireRole(3)+FeatureGate('referral.system')` 双守卫；`PortalPlugin.php` ACTION_FEATURES 补两映射），并以「守卫对齐微批」节实测坐实：demo（basic）管理员访问两页应被「功能未开通 referral.system」挡。批次 A 其余结论（18 项对照、ACTION_MAP、全量回归、数据清理）不受影响。
 
 **移交事项（非驳回，供 pm/ui-dev 参考）**：人工实测产生的 demo 租户 commission_settings 行（id 318/319）未清理并导致 referral 套件 4 例假失败；建议后续人工验证一律用 pt_ 前缀租户/数据或验证后即清（备份可复原，见 qa_probe/backup_commission_settings_20261207.json）。
 
@@ -166,3 +168,108 @@ qab_/pt_/rt_/ui_ 用户 0、student_points 0、messages 0、point_products 0；s
 
 **通过。** 依据：① 四页/端点逐项对照一致（3 条记录性偏差均为错误路径/增益字段/等价收紧，不判驳）；② R1-D5 守卫经「临时单授 points.shop」码独立性判据实测坐实，demo 基础版管理入口被挡、学生侧 shop 不受影响，与旧版分发层语义一致；③ ACTION_MAP 三项落新路由、ACTION_FEATURES 三项挂 points.manage；④ 写操作全链路（含真实上传、msg_type=8、库存恢复、余额守恒）实测复现；⑤ 全量 162/162 绿；⑥ 数据自建自清归零（含 ui-dev 探针遗留 1 行已备份清理）。交付 7 文件 diff 与清单一致，未发现驳回项。
 
+
+---
+
+## 批次 C（2026-12-08，字帖域 copybook_edit / copybook_char_library / copybook_upload + mp 票据链路）
+
+### 环境与探针
+
+- 服务器：qa 自起 8910（全量回归）+ 8099（探针）；`OPENSSL_CONF` 已 export。
+- 当日 MySQL 未在运行（机器重启后未自启），qa 按原 my.ini 重新拉起本机 mysqld（8.0.12，库 school_hdbjwl_cn）后复测，无数据异常。
+- 批次 C 探针：工作区 `batchC_probe.php`（qa 亲写，pc_ 前缀自建自清、上传文件用后即删），**96/96 断言全过，exit 0**。
+- 守卫微批探针：`batchC_mb_qa_probe.php`（qa 亲写，qag_ 前缀自建自清），**33/33 断言全过，exit 0**；canAccessAction 单元级以独立子进程逐租户核对（规避 FeatureGate::userFeatures 进程级单请求缓存导致的跨租户串味，HTTP 层实测不受影响）。
+- 中断说明：本批验证于 2026-12-07 中途暂停，恢复后接续完成；2026-12-07 11:35–11:37 曾完成一轮全量（c_run_*.log 全绿），但守卫微批两文件（ReferralPlugin.php / PortalPlugin.php，11:39 落盘）晚于该轮，故本批以恢复后 2026-12-08 全量重跑一轮为准（见第 5 节）。
+
+### 1. 新旧逐项对照结论（copybook_edit 24 项）
+
+| 对照项 | 旧版（D:/xiaoke/pages/copybook_edit.php） | 新版实测 | 结论 |
+| --- | --- | --- | --- |
+| 页头标题（创建/编辑字帖随 id 切换） | L81/88 | form.php:86 | 一致 |
+| 页头保存按钮 form=copybookForm | L91 | form.php:88 | 一致 |
+| 提示条原文（A4 竖版/田字格 1.6cm/楷书/页眉「每日一练」+二维码） | L101 | form.php:101 逐字一致 | 一致 |
+| 分类下拉 + 选中回显（POST回显>字帖>?category_id>首分类） | L72-75/120-126 | form.php:26-30/109-113 | 一致 |
+| 分类 hint 原文 | L127 | form.php:114 | 一致 |
+| 名称 placeholder + required | L132-134 | form.php:119-121 | 一致 |
+| 首字示范楷体预览大字（空时「字」占位） | L140-142 | form.php:127-129 | 一致 |
+| preset_char maxlength=2 + placeholder 永 | L145-147 | form.php:132-134 | 一致 |
+| 首字 hint 原文 | L148 | form.php:135 | 一致 |
+| 「从字库填入」按钮 + 「管理字库」链接（带 category_id） | L156-159 | form.php:143-144 | 一致 |
+| 练习文字楷体 textarea + placeholder 原文 | L162-163 | form.php:147-148 | 一致 |
+| 汉字计数 contentCharCount + hint 原文 | L164/166 | form.php:149/151 | 一致 |
+| 每行格数 2-12 + hint「建议 8–12 格」 | L177-179 | form.php:160-162 | 一致 |
+| 每字练习行数 1-8 + hint「每个字占几行」 | L183-185 | form.php:166-168 | 一致 |
+| 排序 + hint「数字越小越靠前」 | L189-191 | form.php:172-174 | 一致 |
+| A4 规格只读 210 × 297 mm + hint「竖版自动分页」 | L195-196 | form.php:178-179 | 一致 |
+| 启用/停用 radio（checked 回显） | L207-218 | form.php:188-193 | 一致 |
+| 发布 hint 原文「启用后会员可在个人中心…」 | L221 | form.php:196 | 一致 |
+| 底部 返回列表 + 提交文案（创建字帖/保存修改） | L225-230 | form.php:200-201 | 一致 |
+| 校验 4 条顺序与文案（页内报错实测逐条复现） | L31-38 | CopybookController.php:270-278 | 一致 |
+| clamp cols 2-12 / rows 1-8 + normalize（首字取 1 字、内容去空白）实测 cols15→12、rows0→1 | L28-29/46-47 | CopybookController.php:262-268/287-288 | 一致 |
+| flash「字帖已创建/字帖已更新」实测渲染 | L55/58 | CopybookController.php:298/301 | 一致 |
+| 从字库填入 JS 三交互（空字库 alert / 覆盖 confirm / 自动填首字） | L286-302 | form.php:255-273 逐字一致 | 一致 |
+| libraryTexts JSON 注入 + 编辑页回显（编辑 POST 落库+停用实测） | L243 | form.php:213 + controller:220-254 | 一致 |
+
+### 2. copybook_char_library 对照（含补齐「清空字库」）与 copybook_upload（真实 PDF 落盘与下载）
+
+- **char_library**：分类 Tab active 态 + 三档 badge 配色（cbe-cat-primary/middle/advanced）、说明条「当前共 N 字」、添加汉字卡（placeholder/hint 原文）、字库预览+悬停删除×+confirm「删除该字？」、右上「清空字库」+confirm「确定清空该分类全部汉字？」（**本批补齐 clear_category，旧 copybook_char_library.php:58-62 等价**）、底部完整字串行、空态原文，全部一致；实测：添加「甲乙甲丙」→ 去重落库 3 字、sort 1..3 递增；flash「已添加 3 个汉字」「没有新增汉字（可能已存在）」「已删除」「已清空该分类字库」逐字复现；空库不渲染删除×与清空按钮；删字/清空无 CSRF 均 403。
+- **upload**：整页结构一致（名称 maxlength=100 + placeholder、隐藏 input accept 动态切换 JS、双按钮「手机文件（PDF）/手机相册（图片）」、非 mp 不渲染微信按钮、文件名回显默认「未选择文件」、未选文件 alert 原文、两条 tip 原文）；`_mp=1` 场景渲染「微信文件选 PDF（推荐）」+ mp tip + 票据端点 URL + csrf-token meta。
+- **真实 PDF 落盘与下载**：multipart 真实上传 → `copybooks` type=2、file_name=probe.pdf、file_path=`uploads/{tid}/copybook/`，文件真实落盘（经 bootLegacyServices 复用旧 `uploadFile('copybook')`/`createCopybookFromUpload`，落 `D:/xiaoke/uploads/{tid}/copybook/`，与旧站同一文件树）；「上传成功」flash 渲染；空名称页内报错、非法扩展（.txt）页内报错「仅支持 PDF、JPG、PNG 格式的字帖文件」；`/copybook/download/{id}` 200 + `%PDF` 原样输出（CopybookFileService::downloadLocal 新旧双根探测，实测命中）。上传测试文件已删（见第 6 节）。
+
+### 3. mp 票据链路（单元级）
+
+- `MpController::copybookTicket` 对齐旧 `mp_copybook_ticket`：管理员 POST → 200 JSON `{success:true, ticket}`（TTL 1800s，标题随票据带入）；学生 → 403 JSON「仅管理员可上传字帖」；未登录 → 401「登录已过期，请刷新页面后重试」；空名称/超 100 字校验、租户 slug 会话校验齐备（MpController.php:371-404）；`mp/copybook/upload` 凭票据消费链路（consumeCopybookTicket→租户激活→creator 核验→tenant 匹配）代码在位（MpController.php:406+）。
+- **真机项（本机无法验证，标注待发版检查）**：小程序 web-view 内「微信文件选 PDF（推荐）」按钮 → `wx.miniProgram.navigateTo` pdfpick 原生选文件页 → 回跳刷新整链路，须真机回归；H5 双按钮 accept 动态切换的真机文件选择器行为同属待发版检查。
+
+### 4. ACTION_MAP / 入口
+
+- `copybook_upload`→`/v2.php?_r=copybook%2Fupload`、`copybook_char_library`→`copybook%2Fcategories`、`copybook_edit`→`copybook%2Fedit%2F%7Bid%7D`（`&id=123`→`edit%2F123`），均落新路由不回落旧站。
+- `edit/{id}` 字面占位（旧版创建入口无 id）回落创建表单 200，等价旧 `copybook_edit?id=0`（CopybookController.php:44-53）；`canAccessAction('copybook_upload')`=true（copybook.system 套餐）；列表页「上传字帖」入口在位。
+
+### 5. 全量回归门禁（恢复后完整一轮）
+
+2026-12-08 串行连续一轮（8910，`OPENSSL_CONF` 已 export）：**10 套件 162/162 全过，exit 全 0，无 FAIL、无 [skip]**（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22；日志存工作区 `rerun_*.log`）。本轮代码含守卫对齐微批改动（ReferralPlugin 守卫回调 + PortalPlugin ACTION_FEATURES 补登），referral 套件与 ui_sample 套件在回调后守卫下全绿。
+
+### 6. 数据清理核对
+
+- users `ui_/pt_/rt_/qag_/pc_/qab_` 前缀全 0；copybooks `pc_%` 0；`commission_settings` 0（demo 域无残留行）；promoters `rt_` 0。
+- 上传测试 PDF 已删：`uploads/1/copybook/`、`uploads/8/copybook/` 为空；`uploads/9/copybook/` 仅存 2026-11-10 真实数据（未触碰）。
+- 中断残留清理：2026-12-07 11:40 中断探针遗留 `pt_mb_admin_3.8342`（id 5457，tenant 9，进程被杀未走 shutdown 清理）已删除归零。**自产测试数据全部归零，未触碰真实数据。**
+
+### 批次 C 结论
+
+**通过。** 依据：① copybook_edit 24 项逐字对照一致（含 4 条校验、clamp、normalize、flash、三段 JS 交互实测复现）；② char_library 全卡结构/文案一致且补齐「清空该分类字库」，去重追加/sort 递增/删字/清空全链路实测；③ upload 真实 PDF 落盘（旧站同一文件树）+ 原样下载 + 页内报错复现；④ mp 票据链路单元级 200/403/401 复现，真机 pdfpick 链路标注待发版检查；⑤ ACTION_MAP 三项落新路由 + edit/{id} 等价回落；⑥ 恢复后完整一轮 162/162 绿；⑦ 数据自建自清归零（含中断遗留 1 用户）。交付 6 文件（5 改 + upload.php 新增）与台账 §3 一致，未发现驳回项。
+
+---
+
+## 守卫对齐微批（2026-12-08，R1-D4 回调 + R1-D6 补登复验）
+
+### 环境与探针
+
+- 服务器：8099 探针实例（与批次 C 同环境）；探针 `batchC_mb_qa_probe.php`（qag_ 前缀自建自清），**33/33 断言全过，exit 0**。
+- 被验改动：`ReferralPlugin.php`（/settings、/withdraw-review GET+POST 恢复 `Auth::requireRole(3)+FeatureGate::middleware('referral.system')` 双守卫）+ `PortalPlugin.php`（ACTION_FEATURES 补 `'commission_settings'/'commission_withdraw_review' => ['referral.system']` 及 R1-D6 b 类补登全量清单）。
+
+### 1. R1-D4 回调实测（demo 基础版管理员被挡）
+
+- demo（basic，套餐两码皆无）管理员：GET `/referral/settings`、GET `/referral/withdraw-review`、POST `/referral/settings` 均 200 HTML「功能未开通…referral.system」提示页（FeatureGate 语义，同旧版分发层 feature_denied）；被挡 POST 未写任何 `commission_settings` 行（前后计数 0→0）。
+- `/referral/details` 维持 referral.system 挡（范围外不改）；老师角色访问两页 403（角色层不变）；未登录 302 去登录。
+- 开通租户不误伤：enterprise（u15333300772，referral.system/copybook.system/stats.income 皆有）管理员两页 200 正常渲染。
+
+### 2. 宫格过滤抽测（R1-D6）
+
+- demo admin-home 实测：保留 学生列表/轮播图/老师管理（student.manage/cms.banner/teacher.manage 三档皆有）；隐藏 收入统计（stats.income 仅 enterprise）/字帖生成（copybook.system 仅 enterprise）/积分管理（points.manage，批次 B 语义保持）。
+- `canAccessAction` 单元级（每租户独立子进程核对）：demo → income_stats=false、student_list=true、copybook_list=false、banner_list=true、teacher_list=true；enterprise → 五项全 true；enterprise admin-home 实测渲染 收入统计/字帖生成/学生列表。补登过滤两层（宫格显示层 + 菜单消费层）同源生效，未发现过杀（三档皆有码项保留）或漏杀。
+
+### 3. 学生侧不受影响抽测
+
+- enterprise 学生 `/copybook/print` 200（学生端路由不挂 copybook.system 门，P10e 语义保持）；
+- demo 学生 `/points/shop` 200（批次 B 语义保持）；
+- referral 学生端 `$user` 门原语义未被微批改动：demo 学生 `/referral/code` 维持「功能未开通 referral.system」（旧 tenantBrowseActions 同语义），enterprise 学生 `/referral/code` 200。
+
+### 4. 数据清理核对
+
+qag_ 用户 0、被挡 POST 未产生任何写数据；探针 cookie 临时文件已删。**自产数据归零。**
+
+### 守卫对齐微批结论
+
+**通过。** 依据：① R1-D4 回调后 demo（basic）管理员两页两法（GET/POST）均被「功能未开通 referral.system」HTML 挡、无写数据，与旧版分发层语义一致（守卫不再放宽也不再收紧）；② /details、老师 403、未登录 302 均不变；③ 宫格过滤抽测 5 项 demo/enterprise 双向核对一致，开通租户不误伤；④ 学生侧抽测 4 项不受影响；⑤ 批次 A「实测认可放宽」结论已按本节更正注记作废；⑥ 恢复后全量 162/162 绿（见批次 C 第 5 节，同一轮覆盖本微批代码）。
