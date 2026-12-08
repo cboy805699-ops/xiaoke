@@ -273,3 +273,92 @@ qag_ 用户 0、被挡 POST 未产生任何写数据；探针 cookie 临时文�
 ### 守卫对齐微批结论
 
 **通过。** 依据：① R1-D4 回调后 demo（basic）管理员两页两法（GET/POST）均被「功能未开通 referral.system」HTML 挡、无写数据，与旧版分发层语义一致（守卫不再放宽也不再收紧）；② /details、老师 403、未登录 302 均不变；③ 宫格过滤抽测 5 项 demo/enterprise 双向核对一致，开通租户不误伤；④ 学生侧抽测 4 项不受影响；⑤ 批次 A「实测认可放宽」结论已按本节更正注记作废；⑥ 恢复后全量 162/162 绿（见批次 C 第 5 节，同一轮覆盖本微批代码）。
+
+---
+
+## R1-D7 微批（2026-12-08，管理首页运营推广卡 + 校区管理 + 提现角标）
+
+### 环境与探针
+
+- 服务器：8910 常驻实例（`php -S 127.0.0.1:8910 -t D:/xiaoke1`，代码实时读取）；MySQL `school_hdbjwl_cn`（与旧站同库）。
+- 探针 `qa_probe/batchD_d7_probe.php`（pd_ 前缀自建自清，含 shutdown 清理与真实字段状态快照回滚）：**136 断言 ok / 0 FAIL / 2 NOTE**（NOTE 为下文第 4 节 teacher 偏差，非断言失败）。
+- 被验 diff（本批 12 文件中）：`PortalPlugin.php`（ACTION_MAP + promoter_list/booking 三条，PortalPlugin.php:143,147-149；ACTION_FEATURES 预登记 :247-250）、`AdminHomeController.php`（ADMIN_ONLY + 五项 :21-30、GROUPS + 校区管理/运营推广整卡 :33-80、campus_list tablesReady 特判 :91、提现角标 :99-103）、`views/admin_home.php`（运营推广卡 tone=red）、`WithdrawService.php`（pendingReviewCount :126-137）。
+
+### 1. 宫格结构对照旧 pages/index.php（L1098-1196）
+
+- **运营推广整卡**：新版整卡+卡内五项（notice_list 班级通知 / promoter_list 推广人管理 / commission_settings 佣金设置 / commission_withdraw_review 提现审核 / campus_poster 招生海报）红色卡头（tone=red），顺序与旧版一致；enterprise 实测五格齐、顺序一致。
+- **校区管理**：位于「学校风采」卡内（非运营推广卡），`TenantResolver::tablesReady()` 特判在位（AdminHomeController.php:91，等价旧 CampusService::tablesReady() && canAccessAction 双包裹，index.php:1142-1146）。demo 实测显示、mb_strpos 位置断言确认在校内位置与旧版分组一致。
+- **basic（demo）实测**：运营推广卡显示 班级通知+招生海报 两格（套餐实含 notice.system+cms.banner，旧 canAccessAction 同样放行）；推广人管理/佣金设置/提现审核隐藏（promoter/referral.system 未开通，旧版同隐藏）；提现角标无；校区管理显示（demo 有 1 条校区数据 → 旧 getTenantPlanFeatures 亦自动补 campus.manage）。**与旧版行为一致**。
+- **入口对照**：`canAccessAction('booking_form_list')`=true（booking.system）；守卫抽测：学生 /admin-home 403、未登录 302、teacher 不渲染运营推广卡（ADMIN_ONLY 生效，等价旧 isAdmin 包裹）。
+
+### 2. 提现角标（WithdrawService::pendingReviewCount）
+
+- 造数验证：enterprise 域插入 status=0 与 status=1 各一条提现 → admin-home「提现审核」label 渲染「 (2)」；status=2（已打款）造数不计数；单元级断言 `pendingReviewCount` SQL 为 `status IN (0,1)`（WithdrawService.php:132）且无行返 0（try/catch 异常路径，:126 注释与实现一致）。造数已自清（见第 5 节）。
+
+### 3. 【复核点③】basic 运营推广卡显示 vs 台账预注「basic 整卡隐藏」——判定：预注需修订
+
+- 对照旧版 `pages/index.php` L1151-1188：旧「运营推广」卡同样包在 `isAdmin()`（仅 role 3）内、卡内各项走旧 `canAccessAction`（=plan features + campus 自动补码的 **tenant 级**语义），并无「basic 整卡隐藏」逻辑；basic 套餐本身含 notice.system+cms.banner 两码。
+- 实测：demo（basic）管理员新版运营推广卡显示 班级通知+招生海报，与旧版同条件同结果。**结论：新版与旧版一致，台账预注「basic 整卡隐藏」与旧版事实不符，建议修订预注为「basic 显示班级通知+招生海报两格，其余三格按 referral/promoter.system 有无显隐」**。
+- 附带更正：ui-dev 汇报中「三项同卡」表述不准——校区管理在「学校风采」卡（已用位置断言证实），不在运营推广卡；不影响显示正确性。
+
+### 4. 发现偏差（NOTE，建议修复项）：teacher 角色出现「校区管理」
+
+- demo 与 enterprise 的 teacher（role 2）admin-home 均渲染「校区管理」格。根因：`campus_list` 未列入 ADMIN_ONLY，且 `AdminHomeController::hasFeature` 走 tenant 级 `tenantHasFeature`（campus.manage 为租户自动补码，tenant 级恒真）；而旧版「学校风采」整卡包在 `isAdmin()` 内且各项用 user 级 `hasAnyFeature`（teacher roleDefaults 无 campus.manage）→ 旧版 teacher 不显示。
+- **处置建议：`AdminHomeController::ADMIN_ONLY` 补入 `'campus_list'`（一行改动，语义即与旧版整卡 isAdmin 包裹对齐）**。属本批范围外的增量修复建议，显示正确性在管理员侧不受影响，不构成对本批的驳回。
+
+### 5. 数据清理核对
+
+- 提现角标造数（status 0/1/2 三条）、pd_ 用户/课程/字段/记录全部自清归零；demo 真实字段 id 1-5（name/phone/age/course/message）status=1、is_required/sort_order 与备份 `school_hdbjwl_cn_before_import_20261106_0921.sql` L90 原值核对一致（探针过程曾误删 id=4，已按备份原值还原并经本轮多轮探针验证稳定）。demo booking_records 维持 7 条真实数据未增减。
+
+---
+
+## 批次 D（2026-12-08，预约域四页：字段管理 / 公开提交 / 预约记录 / 表单编辑）
+
+### 环境与探针（同 R1-D7 微批一轮）
+
+- 探针同文件分节 B-F 覆盖批次 D 全功能 + bug 回归（run14：136 ok / 0 FAIL）。
+- 被验 diff：`BookingPlugin.php`（toggle/sort/delete/records-delete 全改 POST + Csrf::middleware，BookingPlugin.php:31-39）、`BookingController.php`（FIELD_TYPES type=>label 映射、fieldToggle/fieldSort、recordStatus 回跳带 status :159-181、records perPage=20 :143-144、submit 课程特例+空态 :196-230、normalizeFormData/statusBadgeClass）、五个视图 `fields.php / field_form.php / records.php / submit.php / success.php`。
+
+### 1. 路由与守卫
+
+- GET `/booking/fields/delete/{id}`、`/booking/records/delete/{id}` 均 404（改 POST）；toggle/sort/字段删除/记录跟进/记录删除 无 CSRF 均 403；未登录 /booking 302、学生/老师 403、demo 管理员 200。
+- ACTION_MAP：`booking_form_list`→`_r=booking`、`booking_record_list`→`_r=booking%2Frecords`、`booking_form_edit`→`_r=booking%2Ffields%2Fedit%2F{id}`（PortalPlugin.php:147-149）；edit 无 id 时字面 `{id}` 占位回落创建表单 200（等价旧 `?id=0`）。
+
+### 2. 字段管理页（对照旧 booking_form_list.php / booking_form_edit.php）
+
+- 列表：页头+卡头、「保存排序」整表 form、「最近预约记录」卡+查看全部入口、类型徽标、必填标、启停徽标渲染齐全。
+- 表单：类型下拉九项（文本/数字/多行/下拉/单选/复选/日期/文件上传）、选项组显隐 JS 默认隐藏、两条 hint 原文、必填 checkbox + 状态 radio、页头保存按钮 form=fieldForm。
+- 全链路实测：创建 text（302、落库必填+启用、flash「添加成功」、列表渲染）→ 编辑回显+按钮「更新」（302、落库、flash 原文、文本类型 options 落 null 与旧版一致）→ toggle 停用/无参翻转 → 批量保存排序落库+flash → 删除 POST 落库+flash「删除成功」。
+- 校验：空名称/标签合并单条文案（旧版一致）；非法字段名正则报错、选项类空选项报错（均为新版增量，见复核点②）；非法类型报错。
+
+### 3. 公开提交页（对照旧 booking_submit.php）
+
+- 四类控件（text/number/textarea/date）+ select（options JSON 选项）渲染，radio/checkbox 不在公开页（旧版同为四类控件）；「意向课程」label 特例：选项取 courses 表实测命中（先造 pd_ 试听课，下拉含该课）；必填星仅必填字段；必填缺省页内报错「请填写{label}」+ 已填值回显；成功页对勾+「我们会尽快与您联系…」+返回首页；落库 status=1 待处理未读；checkbox 多选以「，」合并落库（新版增量）；无启用字段 → 空态卡「预约功能暂未开放」非 404；无字段 POST 仍出成功页+空 form_data 记录照常插入（旧 :31-35 行为）。
+
+### 4. 预约记录页（对照旧 booking_record_list.php）
+
+- 筛选条 全部/待处理/已联系/已成交/已失效 + 链接带 status；打开列表未读标记为已读（旧版一致，探针快照回滚 is_viewed）；记录卡姓名/电话/提交时间、message 外自定义键值串渲染、message 键不入键值串（EXCLUDED_KEYS）；状态徽标 warning/info/success/muted 四档（statusBadgeClass 单元级断言）。
+- 跟进：表单（new_status 下拉+remark+「更新」）POST → 落库状态+备注 → 302 回跳带 status 筛选（旧 L47 语义）→ flash「状态已更新」+备注行渲染；非法 new_status 回跳不落库。
+- 分页：20/页实测（第 1 页恰 20 卡，旧版 15→20 对齐）、21 条 → 第 2 页存在且含第 21 条、分页链接携带 status 筛选。
+- 删除：POST+Csrf 302 落库删除（见复核点①）。
+- normalizeFormData：关联格式直通、`[{label,value}]` 列表格式映射（register 试听预约兼容）、非法 JSON 返回 []。
+
+### 5. 四个复核点结论
+
+1. **删除记录入口「新版增量」标注——成立。** 旧 `booking_record_list.php` 无删除按钮；新版新增 POST `/records/delete/{id}`+Csrf+confirm「确认删除该记录？」，GET 形式 404，标注如实。
+2. **field_form name 正则 + 选项必填「新版增量校验」——不破坏旧版正常输入流，通过。** 正常流（合法 name/label/text 创建、select 编辑）全部 302 正常；正则仅拦非法字符（非法 name 报错如标注）；空选项报错仅限 select/radio/checkbox 类（text/textarea/number/date 不受影响，实测 options 落 null 与旧版一致）；demo 真实五字段（name/phone/age/course/message）渲染与提交不受影响。
+3. **【重点】demo(basic) 运营推广卡对照旧宫格——已判定**：新版与旧版一致，**台账预注「basic 整卡隐藏」需修订**（详见 R1-D7 微批第 3 节）；不驳回本批实现。
+4. **两处 bug 修复回归——均通过。** ① `fieldSave` in_array→array_key_exists：select 编辑 POST 302 正常（旧 in_array 对 type=>label 映射会误判「字段类型不合法」）；② `url('/records')` 双斜杠：反射断言 `url('records')` → `/v2.php?_r=booking%2Frecords` 无双斜杠，跟进 POST 回跳 Location 路径部分无 `%2F%2F`。
+- 附注：探针早期轮次（run8-11）公开提交 POST 曾复现 500 `trim(): array given`（BookingController.php:210），经 CLI 隔离复现定位为**探针自身缺陷**——`http_build_query` 对已含 `[]` 的键二次追加括号产生嵌套数组（`x[][]=A`），真实浏览器表单 `name="x[]"` 提交为扁平数组，控制器 :209-213 的 is_array 分支处理正确（checkbox「，」合并断言即证据）。run12 起修正探针编码后连续三轮全绿，非产品缺陷，不立项。
+
+### 6. 全量回归门禁
+
+2026-12-08 串行连续一轮（8910，`OPENSSL_CONF` 已 export）：**10 套件 162/162 全过，exit 全 0，无 FAIL、无 [skip]**（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22；日志存工作区 `qa_probe/full_run_*.log`）。payment 日志中的「FAIL XML」为微信回调协议文案，非测试失败。
+
+### 7. 数据清理核对
+
+- users `pd_/rp_/pt_` 0、promoters 0、commission_withdrawals 0、booking_form_fields `pd_/rp_` 0、booking_records 探针记录 0、courses `pd_/rp_` 0；demo booking_records 维持真实 7 条；真实字段 id 1-5 状态与备份一致（见微批第 5 节）。**自产数据全部归零，未触碰真实数据。**
+
+### 批次 D 结论
+
+**通过（附 1 条修复建议）。** 依据：① 路由/守卫/ACTION_MAP 三条落新路由，GET 删除 404、五处 POST 全挂 Csrf；② 字段管理 CRUD/toggle/sort 全链路与校验文案逐字对照旧版一致；③ 公开提交四类控件+课程特例+空态+无字段行为等价旧版，多选「，」合并为标注的新版增量；④ 记录页筛选/已读/徽标/跟进回跳带 status/20 每页分页一致，删除入口为标注增量；⑤ normalizeFormData 双格式与 statusBadgeClass 单元级断言过；⑥ 四个复核点全部独立验证给出结论（预注修订建议见微批第 3 节，两处 bug 回归通过）；⑦ 恢复后全量 162/162 绿；⑧ 数据自建自清归零。**修复建议（非驳回）：`ADMIN_ONLY` 补 `'campus_list'` 对齐旧版 teacher 不显示校区管理（R1-D7 微批第 4 节）。**

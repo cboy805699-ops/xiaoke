@@ -3,30 +3,48 @@ declare(strict_types=1);
 
 namespace Plugin\booking\controllers;
 
+use App\Auth\Session;
 use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
 
-/** 预约管理：表单字段 CRUD、记录跟进、公开提交。 */
+/** 预约管理：表单字段 CRUD、记录跟进、公开提交（PARITY-R1 §1 批次 D 对照旧 pages/booking_*.php）。 */
 final class BookingController
 {
-    /** 与旧版一致的字段类型白名单 */
-    private const FIELD_TYPES = ['text', 'number', 'textarea', 'select', 'radio', 'checkbox', 'date', 'file'];
+    /** 与旧版一致的字段类型白名单（type => 中文 label，旧 booking_form_edit.php:51-60） */
+    private const FIELD_TYPES = [
+        'text' => '文本输入',
+        'number' => '数字输入',
+        'textarea' => '多行文本',
+        'select' => '下拉选择',
+        'radio' => '单选',
+        'checkbox' => '复选',
+        'date' => '日期选择',
+        'file' => '文件上传',
+    ];
     /** 需要选项列表的类型 */
     private const OPTION_TYPES = ['select', 'radio', 'checkbox'];
     /** 预约状态（与旧版 $statusOptions 一致） */
     public const STATUSES = [1 => '待处理', 2 => '已联系', 3 => '已成交', 4 => '已失效'];
+    /** 记录卡展示时排除的 form_data key（旧 booking_record_list.php:101） */
+    public const EXCLUDED_KEYS = ['name', 'phone', 'message', '姓名', '手机号', '手机', '电话', '备注'];
 
     // ---------- 表单字段管理 ----------
 
     public function fields(Request $req): never
     {
+        $tenantId = TenantResolver::id();
         $rows = Db::select(
             'SELECT * FROM booking_form_fields WHERE tenant_id = ? ORDER BY sort_order ASC, id ASC',
-            [TenantResolver::id()]
+            [$tenantId]
         );
-        Response::html(view('booking::fields', ['rows' => $rows]));
+        // 最近预约记录卡（旧 booking_form_list.php:126-128：最近 5 条）
+        $recent = Db::select(
+            'SELECT * FROM booking_records WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 5',
+            [$tenantId]
+        );
+        Response::html(view('booking::fields', ['rows' => $rows, 'recent' => $recent]));
     }
 
     public function fieldCreate(Request $req): never
@@ -41,8 +59,10 @@ final class BookingController
 
     public function fieldEdit(Request $req, string $id): never
     {
-        $field = $this->findField($id);
-        if ($field === null) {
+        // ACTION_MAP（booking_form_edit→booking/fields/edit/{id}）在旧版「创建」入口（无 id）下
+        // 会得到字面 {id}/0：等价旧版 booking_form_edit?id=0 走创建，不 404（同批次 C copybook_edit 先例）
+        $field = (int)$id > 0 ? $this->findField($id) : null;
+        if ((int)$id > 0 && $field === null) {
             Response::notFound('字段不存在');
         }
         $this->fieldForm($field, $req, []);
@@ -57,9 +77,51 @@ final class BookingController
         $this->fieldSave($field, $req);
     }
 
+    /** 行内启停（旧 booking_form_list.php:16-23：POST toggle，无 flash 直接 redirect） */
+    public function fieldToggle(Request $req, string $id): never
+    {
+        $tenantId = TenantResolver::id();
+        $row = Db::first(
+            'SELECT status FROM booking_form_fields WHERE id = ? AND tenant_id = ?',
+            [(int)$id, $tenantId]
+        );
+        if ($row !== null) {
+            $status = (int)$req->input('status', -1);
+            if (!in_array($status, [0, 1], true)) {
+                $status = (int)$row['status'] === 1 ? 0 : 1;
+            }
+            Db::update('booking_form_fields', ['status' => $status], 'id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
+        }
+        Response::redirect($this->url());
+    }
+
+    /** 批量保存排序（旧 booking_form_list.php:25-31：sort[id] 逐行更新 + flash「排序已保存」） */
+    public function fieldSort(Request $req): never
+    {
+        $tenantId = TenantResolver::id();
+        $sorts = (array)$req->input('sort', []);
+        foreach ($sorts as $id => $sort) {
+            $fieldId = (int)$id;
+            if ($fieldId <= 0) {
+                continue;
+            }
+            Db::update(
+                'booking_form_fields',
+                ['sort_order' => max(0, (int)$sort)],
+                'id = ? AND tenant_id = ?',
+                [$fieldId, $tenantId]
+            );
+        }
+        // 旧版 setFlashMessage('success', '排序已保存')，同 session 键
+        Session::set('flash', ['type' => 'success', 'message' => '排序已保存']);
+        Response::redirect($this->url());
+    }
+
     public function fieldDelete(Request $req, string $id): never
     {
         Db::execute('DELETE FROM booking_form_fields WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
+        // 旧版 delete 走 POST + setFlashMessage('success', '删除成功')
+        Session::set('flash', ['type' => 'success', 'message' => '删除成功']);
         Response::redirect($this->url());
     }
 
@@ -79,21 +141,15 @@ final class BookingController
             $params[] = $status;
         }
         $page = max(1, (int)$req->query('page', 1));
-        $perPage = 15;
+        $perPage = 20; // 旧版 20/页（booking_record_list.php:14）
         $total = (int)Db::scalar("SELECT COUNT(*) FROM booking_records WHERE {$where}", $params);
         $rows = Db::select(
             "SELECT * FROM booking_records WHERE {$where} ORDER BY created_at DESC LIMIT "
             . (($page - 1) * $perPage) . ", {$perPage}",
             $params
         );
-        // form_data 的 key 是 field_name，映射成中文 label 展示
-        $fieldMap = [];
-        foreach (Db::select('SELECT field_name, field_label FROM booking_form_fields WHERE tenant_id = ?', [$tenantId]) as $f) {
-            $fieldMap[$f['field_name']] = $f['field_label'];
-        }
         Response::html(view('booking::records', [
             'rows' => $rows,
-            'fieldMap' => $fieldMap,
             'status' => $status,
             'page' => $page,
             'pages' => (int)ceil($total / $perPage),
@@ -104,8 +160,14 @@ final class BookingController
     {
         $tenantId = TenantResolver::id();
         $newStatus = (int)$req->input('new_status', 0);
+        // 旧版 redirect 回带 status 筛选的列表（booking_record_list.php:47）
+        $back = $this->url('records');
+        $filter = (int)$req->input('status', 0);
+        if (isset(self::STATUSES[$filter]) && $filter > 0) {
+            $back .= '?status=' . $filter;
+        }
         if (!isset(self::STATUSES[$newStatus])) {
-            Response::redirect($this->url('/records'));
+            Response::redirect($back);
         }
         Db::update(
             'booking_records',
@@ -113,13 +175,15 @@ final class BookingController
             'id = ? AND tenant_id = ?',
             [(int)$id, $tenantId]
         );
-        Response::redirect($this->url('/records'));
+        // 旧版 setFlashMessage('success', '状态已更新')
+        Session::set('flash', ['type' => 'success', 'message' => '状态已更新']);
+        Response::redirect($back);
     }
 
     public function recordDelete(Request $req, string $id): never
     {
         Db::execute('DELETE FROM booking_records WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
-        Response::redirect($this->url('/records'));
+        Response::redirect($this->url('records'));
     }
 
     // ---------- 公开提交页 ----------
@@ -136,14 +200,12 @@ final class BookingController
             'SELECT * FROM booking_form_fields WHERE tenant_id = ? AND status = 1 ORDER BY sort_order ASC, id ASC',
             [$tenantId]
         );
-        if ($fields === []) {
-            Response::notFound('预约未开启');
-        }
+        // 旧版 POST：无字段时循环为空 → 照常插入空 form_data 记录并显示成功页（booking_submit.php:31-35）
         $formData = [];
         $errors = [];
         foreach ($fields as $field) {
             $raw = $req->input($field['field_name'], '');
-            // checkbox 多选提交为数组，其余为标量；未勾选时 key 不存在
+            // checkbox 多选提交为数组，其余为标量；未勾选时 key 不存在（新版增量支持）
             if (is_array($raw)) {
                 $value = implode('，', array_filter(array_map('trim', $raw)));
             } else {
@@ -201,13 +263,13 @@ final class BookingController
         $fieldName = $v('field_name');
         $fieldLabel = $v('field_label');
         $fieldType = $v('field_type');
-        if ($fieldName === '' || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $fieldName)) {
+        // 旧版单条报错文案（booking_form_edit.php:26）；name 正则与选项必填为新版增量校验（保留，验收单标注）
+        if ($fieldName === '' || $fieldLabel === '') {
+            $errors[] = '请填写字段名称和标签';
+        } elseif (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $fieldName)) {
             $errors[] = '字段名必须为英文字母/数字/下划线，且以字母开头';
         }
-        if ($fieldLabel === '') {
-            $errors[] = '显示名称不能为空';
-        }
-        if (!in_array($fieldType, self::FIELD_TYPES, true)) {
+        if ($fieldType !== '' && !array_key_exists($fieldType, self::FIELD_TYPES)) {
             $errors[] = '字段类型不合法';
         }
         $options = in_array($fieldType, self::OPTION_TYPES, true) ? $v('options') : null;
@@ -221,6 +283,7 @@ final class BookingController
             'field_name' => $fieldName,
             'field_label' => $fieldLabel,
             'field_type' => $fieldType,
+            // 旧版：仅选项类类型落 options，其余置 null（booking_form_edit.php:33）
             'options' => $options,
             'is_required' => (int)$req->input('is_required', 0) === 1 ? 1 : 0,
             'sort_order' => max(0, (int)$req->input('sort_order', 0)),
@@ -229,24 +292,74 @@ final class BookingController
         if ($field === null) {
             $data['tenant_id'] = TenantResolver::id();
             Db::insert('booking_form_fields', $data);
+            Session::set('flash', ['type' => 'success', 'message' => '添加成功']);
         } else {
             Db::update('booking_form_fields', $data, 'id = ? AND tenant_id = ?', [(int)$field['id'], TenantResolver::id()]);
+            Session::set('flash', ['type' => 'success', 'message' => '更新成功']);
         }
         Response::redirect($this->url());
     }
 
     private function renderSubmit(?array $fields, array $formData, array $errors): never
     {
+        $tenantId = TenantResolver::id();
         if ($fields === null) {
             $fields = Db::select(
                 'SELECT * FROM booking_form_fields WHERE tenant_id = ? AND status = 1 ORDER BY sort_order ASC, id ASC',
-                [TenantResolver::id()]
+                [$tenantId]
             );
         }
-        if ($fields === []) {
-            Response::notFound('预约未开启');
+        // 「课程/意向课程」特例选项：status=1 课程名（旧 booking_submit.php:11-13、94-110）
+        $courses = Db::select(
+            'SELECT name FROM courses WHERE tenant_id = ? AND status = 1 ORDER BY id DESC',
+            [$tenantId]
+        );
+        // 空态：旧版为页内空态卡「预约功能暂未开放」（booking_submit.php:126-132），非 404
+        Response::html(view('booking::submit', [
+            'fields' => $fields,
+            'formData' => $formData,
+            'errors' => $errors,
+            'courses' => array_column($courses, 'name'),
+        ]));
+    }
+
+    /**
+     * 等价旧 normalizeBookingFormData（语义见 PARITY-R1 §1.3）：
+     * 兼容 booking_submit 的 {name,phone,...} 与 register 试听预约的 [{label,value}] 两种存储。
+     */
+    public static function normalizeFormData(?string $raw): array
+    {
+        $data = json_decode((string)$raw, true);
+        if (!is_array($data)) {
+            return [];
         }
-        Response::html(view('booking::submit', ['fields' => $fields, 'formData' => $formData, 'errors' => $errors]));
+        if (array_is_list($data)) {
+            $map = [];
+            foreach ($data as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $key = (string)($item['label'] ?? $item['key'] ?? $item['name'] ?? '');
+                if ($key === '') {
+                    continue;
+                }
+                $value = $item['value'] ?? '';
+                $map[$key] = is_scalar($value) ? (string)$value : '';
+            }
+            return $map;
+        }
+        return $data;
+    }
+
+    /** 记录卡状态徽标语义（旧 booking_record_list.php:90-95） */
+    public static function statusBadgeClass(int $status): string
+    {
+        return match ($status) {
+            1 => 'xk-tag-warning',
+            2 => 'xk-tag-info',
+            3 => 'xk-tag-success',
+            default => 'xk-tag-muted',
+        };
     }
 
     private function url(string $path = ''): string

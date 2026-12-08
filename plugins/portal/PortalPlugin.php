@@ -139,6 +139,14 @@ class PortalPlugin implements PluginInterface
         'news_edit'           => 'news/edit/{id}',
         'notice_list'         => 'portal/notices',
         'page_content_manage' => 'portal/pages',
+        // ---- R1-D7：管理宫格「运营推广」卡「推广人管理」（ReferralPlugin.php:80 路由已存在） ----
+        'promoter_list'       => 'referral/promoters',
+        // ---- R1 批次 D：预约域三 action（旧 saas/routes.php:69-71 挂 booking.system，
+        //      ACTION_FEATURES 已预登记；booking_form_edit 兼容旧「创建」入口无 id：
+        //      落 /booking/fields/edit/{id} 时 id 缺省由控制器按创建处理，同批次 C copybook_edit 先例） ----
+        'booking_form_list'   => 'booking',
+        'booking_form_edit'   => 'booking/fields/edit/{id}',
+        'booking_record_list' => 'booking/records',
     ];
     /** 学生相关 action → 功能码（任一即可）；与旧 saas/routes.php 学生子集一致 */
     public const ACTION_FEATURES = [

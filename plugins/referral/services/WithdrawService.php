@@ -122,6 +122,22 @@ final class WithdrawService
     }
 
     /**
+     * 待处理提现计数（旧 modules/withdraw_helper.php:244 countPendingWithdrawals）：
+     * status IN (0,1)（待审核/已通过待打款），异常返 0；仅管理首页「提现审核」角标使用。
+     */
+    public static function pendingReviewCount(int $tenantId): int
+    {
+        try {
+            return (int)Db::scalar(
+                'SELECT COUNT(*) FROM commission_withdrawals WHERE tenant_id = ? AND status IN (0, 1)',
+                [$tenantId]
+            );
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
      * 审核：通过 / 拒绝（退回余额）（旧 reviewCommissionWithdraw）。
      * @return array{ok:bool,message?:string}
      */
