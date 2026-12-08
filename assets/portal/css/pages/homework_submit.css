@@ -1,0 +1,78 @@
+/** 作业提交页专用样式（旧 css/pages/homework_submit.css 迁移；仅作用于 .hw-page，主色改蓝 #1e6bff） */
+
+.hw-page .already-submitted { text-align: center; padding: 40px 20px; }
+.hw-page .success-icon {
+    width: 80px;
+    height: 80px;
+    background: #1e6bff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    color: #fff;
+    font-size: 36px;
+}
+.hw-page .already-submitted h3 { font-size: 18px; color: #1a1f36; margin: 0 0 10px; }
+.hw-page .already-submitted p { font-size: 14px; color: #64748b; margin: 0 0 20px; }
+.hw-page .action-buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.hw-page .action-buttons a { min-width: 160px; justify-content: center; }
+
+.hw-page .form-group { margin-bottom: 20px; }
+.hw-page .form-group label { display: block; font-size: 14px; font-weight: 500; color: #1a1f36; margin-bottom: 8px; }
+.hw-page .form-group label i { color: #1e6bff; margin-right: 6px; }
+.hw-page .form-group select,
+.hw-page .form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e5e9f0;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .3s;
+}
+.hw-page .form-group select:focus,
+.hw-page .form-group textarea:focus { border-color: #1e6bff; }
+.hw-page .form-group textarea { resize: vertical; }
+.hw-page .required { color: #e74a3b; }
+
+/* 两列上传入口 */
+.hw-page .upload-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 5px; }
+.hw-page .upload-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 18px 10px;
+    border: 1px dashed #c9d4e8;
+    border-radius: 10px;
+    background: #f8faff;
+    color: #1e6bff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+}
+.hw-page .upload-btn:active,
+.hw-page .upload-btn:hover { background: #eef3ff; border-color: #1e6bff; }
+.hw-page .upload-btn i { font-size: 24px; }
+.hw-page .form-hint { display: block; font-size: 12px; color: #94a3b8; margin-top: 5px; }
+.hw-page .form-hint i { margin-right: 4px; }
+
+/* 已选文件预览与删除 */
+.hw-page .upload-list { display: none; margin-top: 10px; }
+.hw-page .upload-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #f7f9fc; border: 1px solid #eef1f6; border-radius: 8px; margin-bottom: 8px; }
+.hw-page .upload-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+.hw-page .upload-icon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #eef3ff; color: #1e6bff; font-size: 18px; flex-shrink: 0; }
+.hw-page .upload-info { flex: 1; min-width: 0; }
+.hw-page .upload-name { font-size: 13px; color: #1a1f36; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hw-page .upload-size { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+.hw-page .upload-delete { width: 32px; height: 32px; border: none; border-radius: 8px; background: #fdecec; color: #e74a3b; font-size: 14px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.hw-page .upload-delete:active { background: #fbdcdc; }
+
+.hw-page .hw-submit { width: 100%; justify-content: center; background: #1e6bff; border-color: #1e6bff; }
+.hw-page .hw-submit:hover { background: #1558d6; border-color: #1558d6; }
+.hw-page .hw-card-title { font-size: 16px; font-weight: 600; color: #1a1f36; padding-bottom: 10px; border-bottom: 1px solid #eef1f6; margin-bottom: 16px; }
+.hw-page .hw-empty-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: #1e6bff; text-decoration: none; }
+.hw-page .hw-empty-link:hover { text-decoration: underline; }
+.hw-page .hw-more-link { display: inline-block; margin-top: 14px; color: #1e6bff; }

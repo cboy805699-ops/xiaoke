@@ -117,8 +117,9 @@ if (!function_exists('admin_layout_header')) {
     /**
      * @param bool $showHead 新版页面自带操作区页头时传 false，避免双重标题；
      *                       历史页面保持默认 true。
+     * @param string $extraCss 可选页面专属样式地址（留空时不输出，既有调用零影响）
      */
-    function admin_layout_header(string $title, string $group = '教务', string $backUrl = '', bool $showHead = true): void
+    function admin_layout_header(string $title, string $group = '教务', string $backUrl = '', bool $showHead = true, string $extraCss = ''): void
     {
         $e = 'htmlspecialchars';
         echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
@@ -127,6 +128,7 @@ if (!function_exists('admin_layout_header')) {
             . '<link rel="stylesheet" href="' . admin_layout_css() . '">'
             . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'
             . '<link rel="stylesheet" href="' . admin_layout_footer_css() . '">'
+            . ($extraCss !== '' ? '<link rel="stylesheet" href="' . $e($extraCss, ENT_QUOTES, 'UTF-8') . '">' : '')
             . '</head><body>';
         admin_layout_topbar();
         echo '<div class="xk-wrap">';

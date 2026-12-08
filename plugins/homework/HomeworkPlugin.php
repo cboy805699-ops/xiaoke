@@ -30,7 +30,7 @@ final class HomeworkPlugin implements PluginInterface
 
         $router->get('/mine', [controllers\HomeworkController::class, 'mine'], $student);
         $router->get('/submit', [controllers\HomeworkController::class, 'submitForm'], $student);
-        $router->post('/submit', [controllers\HomeworkController::class, 'submit'], $student);
+        $router->post('/submit', [controllers\HomeworkController::class, 'submit'], [...$student, Csrf::middleware()]);
 
         // ---- P10e 作业对话/修改（旧 homework_chat.php / homework_edit.php）----
         // 对话页双端共用：路由只挂登录守卫，学生/教师归属在控制器内判定（功能码由 ACTION_FEATURES 表达）

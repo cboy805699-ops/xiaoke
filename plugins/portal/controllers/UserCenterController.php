@@ -97,7 +97,10 @@ final class UserCenterController
                 'name' => '修改资料',
             ];
             $adminMore[] = [
-                'url' => \App\Tenant\TenantResolver::url('system/settings'),
+                // 旧版 user_center.php:234「管理设置」→ url('index')（管理首页宫格）；
+                // b72d579 曾暂指 system/settings（当时新版尚无 admin-home），
+                // 30061cb 补齐 portal/admin-home 后按旧版语义回正。
+                'url' => \App\Tenant\TenantResolver::url('portal/admin-home'),
                 'icon' => 'fa-solid fa-sliders',
                 'name' => '管理设置',
             ];

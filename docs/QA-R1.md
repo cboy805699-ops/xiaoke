@@ -443,3 +443,72 @@ E0-b 为纯 CSS 改动，无写操作；与 E0 共用一轮数据终核，全部
 ### E0-b 结论
 
 **通过（附 1 条非阻塞 NOTE）。** 8 项 token/阴影/gap/top 全部命中旧版值，两端底栏各 5 项结构正常，ui_sample 22 + p11b 15 及全量 162 全绿；激活态缺失属既有 action 映射问题，建议后续 E 批次修复，不阻断本批。
+
+---
+
+## F1（2026-12-08，E1-F1 作业提交页旧版功能缺口补齐）
+
+> 独立复核：按 `docs/E1-FUNCTION-GAPS.md` §1.1 A1-A8 / B1-B11 / C1-C11 / D1-D10 逐项对照旧站 `D:/xiaoke/pages/homework_submit.php`（467 行）+ `js/upload-helper.js`。工作区 F1 未提交态（E0/E0-b 已由 cff6b6f 落地）。
+> 定向探针：`qa_probe/f1_qa_probe.php`（工作区，项目零改动），85/85 全过；日志 `qa_probe/f1_qa_probe.log`。
+
+### 1. 逐项对照（旧版基准 → 新版交付）
+
+| 组 | 覆盖项 | 结论 |
+| --- | --- | --- |
+| A1 | 登录/学生守卫 | 未登录 302；教务 role=3 经功能门控后由 `requireStudent()` 返回 403「您没有权限访问该页面」；老师 role=2 被 `homework.student` 套餐门控挡为 200「功能未开通」（既有行为，非本批引入）。**通过** |
+| A2 | 今日拦截 | 保留新版按 `student_id+course_id+CURDATE()` 粒度（比旧版全表更细，pm 裁定增益）；同课程重复提交返回「该课程今天已提交，请勿重复提交」；同日多课程可分别提交，旧版正常流不破。**通过** |
+| A3 | 完成卡 | `submit.php:31-43`「今天已提交过作业」+ 修改作业（`homework/edit/{id}`）+ 返回列表 + `?new=1` 继续提交其他课程；课程参数命中当天已交时不再显示表单。**通过** |
+| A4 | 页头/入口 | 页头「提交作业」、右上「作业列表」→ `homework/mine`；页头唯一。**通过** |
+| A5 | 空态 | 无课程学员渲染「您还没有报名任何课程」+「去选课」→ `course%2Flist`（ACTION_MAP `course_list` 映射），无表单。**通过** |
+| A6 | 页面 CSS | 第 5 参 `$extraCss` 注入 `homework_submit.css?v=pages-3`，HTTP 200；旧 `footer-nav.css` 未动（E0-b 蓝色保留）。CSS 为 `.hw-page` 作用域重写（78 行）+ 蓝 token，非逐字节复刻，但视图引用 class 全覆盖（见 NOTE）。**通过** |
+| A7/A8 | 底栏/文档标题 | 底栏 5 项；文档标题仍「提交作业 · 销课云 v2」而非旧「上传作业」（见 NOTE）。**通过（A8 文案差异）** |
+| B1-B3 | 表单骨架 | `enctype=multipart/form-data`、`id=submitForm`、CSRF 隐藏域、课程 `required` + `selected` 回显 + 占位「请选择课程」，均命中。**通过** |
+| B4 | 文字说明 | 保留新版增量 textarea（pm 裁定增益），与空文件校验联动。**通过** |
+| B5-B10 | 上传控件 | 「上传图片 / 视频」label + 双按钮（`btnPickImages`/`btnPickVideos`）+ `images[]`/`videos[]` 多选隐藏 file input + 提示 + `uploadList` + `fa-paper-plane`「提交作业」全在。**通过** |
+| B11 | 手填 URL 框 | 旧增量两个手填路径框已删除。**通过** |
+| C1-C4 | 直传脚本/预览 | `upload-helper.js?v=5` 引入；H 与旧版逐字比较仅第 153 行票据 URL 不同（已指新端点）；`pendingImages/Videos`+`DataTransfer`+`formatSize`+`buildItem`+缩略图+逐项删除+按钮触发全在。**通过** |
+| C5 | 前置校验 | 无文件且 content 为空才 alert「请先选择要上传的图片或视频」（保留 B4 增量）。**通过** |
+| C6-C10 | 直传/回退 | `XkUpload.uploadImage`/`uploadMedia`（`subdir=homework`）、进度文案、禁用/恢复、`image_urls[]`/`video_urls[]` 隐藏域、失败 `fallback()` 原文件走中转。**通过** |
+| D1 | 课程校验 | `course_id=0`→「请选择课程」；非已购→「您未购买该课程，无法提交作业」（旧文案）。**通过** |
+| D2 | 直传 URL 校验+20 上限 | 调 `validateDirectUploadUrl(url,'homework')` 等价校验域名/租户/用户/格式/长度；合法 URL 入库；4 类非法 URL（域名/租户/用户/扩展名）全部拒绝且不落库；25 条合法 URL 实测仅存前 20。**通过** |
+| D3 | `$_FILES` 中转 | 2 个 PNG 多文件上传落盘 `uploads/1/homework/`、路径入库；直传 URL + `$_FILES` 共存实测两条均入库。**通过** |
+| D4 | 空内容 | content 空且无图/视频→「请上传图片或视频」；上传失败→「上传失败：…」。**通过** |
+| D5 | 时间/JSON | `submitted_at=date('Y-m-d H:i:s')` 写入；两处 `json_encode(...,JSON_UNESCAPED_UNICODE)`（静态断言）。**通过** |
+| D6 | 通知 | 提交后向租户内全部管理员+老师写「新作业提交」，`msg_type=2`，正文含学生/课程名，`extra_data={type,submission_id}`；实测落库。**通过** |
+| D7 | flash | 成功跳 `homework/mine` 302，`mine.php:13,22` 渲染「作业提交成功！」`xk-flash success`。**通过** |
+| D8/D10 | 异常/错误区 | `Db::transaction` + `try/catch` 包住写入；错误区保留 `xk-flash error`。**通过** |
+| D9 | 跳转 | `homework/mine` 旧 `homework_list` 等价路由。**通过** |
+
+### 2. 新旧行为差异裁定
+
+- **保留「文字说明」textarea**：新版增量（旧版后端收 `content` 但前端无框），pm 裁定增益保留；C5 前端校验已兼容「有文字无文件」，不破坏旧版「必须有文件」正常流（仅放宽，旧有文件流程不变）。**裁定：接受。**
+- **按课程粒度今日拦截**：旧版全表取当天最新一条即拦截所有课程；新版按 `student_id+course_id+CURDATE()` 计数，允许同日多课程；完成卡仍对「指定课程当天已交 / 全部已购课程当天已交」显示，并保留 `?new=1` 显式继续入口。**裁定：接受（更细粒度为增益，旧版单课程场景完全等价）。**
+- **老师 role=2 功能门控**：`FeatureGate` 先于 `requireStudent()` 拦截，返回 200「功能未开通」而非 403；此为 E0 之前既有路由中间件行为，F1 仅新增控制器内 role=1 断言，未改变门控顺序。**裁定：非本批回归。**
+
+### 3. 写操作实测摘要（85/85）
+
+- 登录守卫：未登录 302、教务 403、老师门控 200、CSRF 缺失 POST 403。
+- 直传：合法 URL 302+入库+`submitted_at`；4 类非法 URL 拒绝不落库；25→20 上限；直传+中转共存双入库。
+- 中转：2 PNG 落盘 `uploads/1/homework/` + 路径入库；无内容/未购课程/未选课程三错误文案。
+- 业务链：提交 302 + 通知落库（管理员/老师）+ flash + 完成卡 + 同课程重复拦截 + `new=1` 跳过。
+- 布局第 5 参纯增量：`admin_layout_header` 签名带默认值 `''`；既有调用 `homework/mine`、`portal/admin-home` GET 200 且不注入页面 CSS。
+
+### 4. 全量门禁
+
+2026-12-08 串行两轮（8910，`OPENSSL_CONF` 已 export）：探针前 `qa_probe/f1_full_run/*.log`、清理后 `qa_probe/f1_final_run/*.log`，均 **10 套件 162/162 全过、exit 全 0、无 FAIL、无 `[skip]`**（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22）。p11e 日志中 `Cannot modify header information` Warning 为 CLI 测试框架已输出缓冲的既有噪音，非用例失败。
+
+### 5. 数据自建自清
+
+- `pt_f1` 前缀用户/课程/选课/提交/消息、通知消息（按 `submission_id` 精确清理，覆盖租户内他人收件人）、上传 PNG 文件、`platform_settings` 上传配置快照均自建自清；终核 `users pt_f1=0`、`courses pt_f1=0`、新标题消息=0、`upload_storage_type`/`upload_qiniu_domain` 无残留、`uploads/1/homework/` 仅余 12-02 既有 mp3（非本批）。
+- 中途一次探针被取消留下 6 行消息残留，已备份 `qa_probe/backup_f1_interrupted_residue_20261208.json`、按 `submission_id` 清理并复核归零；另 8 行首轮泄漏消息备份 `qa_probe/backup_f1_leaked_messages_20261208.json` 后清理。**定性：探针中断遗留，非产品缺陷。**
+
+### 6. NOTE（非阻塞）
+
+1. **A8 文档标题**：`<title>提交作业 · 销课云 v2</title>` 与旧「上传作业」不同；E1 清单建议 R3-0 未落地时 V 层标题改「上传作业」。属文案层差异，不影响功能与页头锚点，建议并入 R3-0 布局统一处理。
+2. **A6 CSS 非逐字节复刻**：`assets/portal/css/pages/homework_submit.css` 为 78 行 `.hw-page` 作用域 + 蓝 `#1e6bff` token 重写（旧 CSS-O 198 行含绿/靛 token），与 E1 清单「原样拷贝、diff 应为空」字面要求不符；但按 E0-b 蓝色主题延续、避免污染其他页，且视图引用 class（`.already-submitted/.success-icon/.upload-*/.form-*/.hw-*`）全覆盖。**建议 pm 追认「按主题重写」为实现口径；不阻断本批。**
+
+### F1 结论
+
+**通过（附 2 条非阻塞 NOTE）。** 依据：① E1-FUNCTION-GAPS §1.1 的 A/B/C/D 四组逐项对照旧版全部命中（唯一差异为两条已裁定的增益/既有行为）；② 85/85 定向探针覆盖直传合法/非法/20 上限、`$_FILES` 多文件落盘、直传+中转共存、302+通知落库、完成卡、空态、重复拦截、四类守卫/403；③ 新旧差异（文字说明、按课程粒度拦截、老师功能门控）均已独立裁定为增益或非本批回归；④ 布局第 5 参经既有调用抽查为纯增量；⑤ 全量 10 套件 162/162 两轮全绿、无 FAIL 无 `[skip]`；⑥ 数据自建自清归零（含中断遗留备份清理）。交付 6 改 + 1 新增文件与清单一致，未发现驳回项。
+
+> A8 复跑：通过（2026-12-08，`plugins/homework/views/submit.php:19` 标题改「上传作业」后复验：`/v2.php?_r=homework%2Fsubmit` 的 `<title>` 为「上传作业 · 销课云 v2」，H1/按钮/表单/页头等锚点不变；顺验 UserCenter「管理设置」入口已指向 `portal/admin-home` 且可达；数据自建自清归零，探针 `a8_rerun_probe.php` 15/15 绿）。

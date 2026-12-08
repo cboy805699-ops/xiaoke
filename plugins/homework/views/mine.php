@@ -6,9 +6,11 @@
  * @var array $rows
  */
 use App\Tenant\TenantResolver;
+use Plugin\course\CourseStudentService;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 admin_layout_header('我的作业', '学员', '', false);
+$flash = CourseStudentService::flashGet();
 ?>
 <div class="xk-page-head">
   <h1><i class="fa-solid fa-book-open" style="color:var(--xk-primary)"></i>我的作业</h1>
@@ -17,6 +19,7 @@ admin_layout_header('我的作业', '学员', '', false);
   </div>
 </div>
 
+<?php admin_layout_flash($flash); ?>
 <div class="xk-card xk-card-flush">
 <?php if ($rows === []): ?>
   <div class="xk-empty"><i class="fa-solid fa-inbox xk-empty-icon"></i>暂无提交记录</div>

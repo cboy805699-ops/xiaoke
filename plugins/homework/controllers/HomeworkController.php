@@ -8,6 +8,9 @@ use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\course\CourseStudentService;
+use Plugin\mp\MpPlugin;
+use Plugin\portal\MessageService;
 use Plugin\homework\HomeworkService;
 
 /** 作业提交与点评：教务端列表/点评/删除，学生端每日提交。 */
@@ -142,28 +145,52 @@ final class HomeworkController
 
     public function submitForm(Request $req): never
     {
+        $this->requireStudent();
+        $courses = $this->myCourses();
         Response::html(view('homework::submit', [
-            'courses' => $this->myCourses(),
+            'courses' => $courses,
             'errors' => [],
+            'todaySubmission' => $this->todaySubmission($req, $courses),
+            'postedCourseId' => (int)$req->query('course_id', 0),
+            'postedContent' => '',
         ]));
     }
 
     public function submit(Request $req): never
     {
+        $this->requireStudent();
         $tenantId = TenantResolver::id();
-        $myId = Auth::user()['id'];
+        $myId = (int)Auth::user()['id'];
+        $courses = $this->myCourses();
         $courseId = (int)$req->input('course_id', 0);
         $content = trim((string)$req->input('content', ''));
-        $images = $this->paths($req->input('images', ''));
-        $videos = $this->paths($req->input('videos', ''));
         $errors = [];
-        $allowed = array_column($this->myCourses(), 'id');
-        if (!in_array($courseId, $allowed, true)) {
-            $errors[] = '请选择已购课程';
+        $allowed = array_map('intval', array_column($courses, 'id'));
+
+        if ($courseId <= 0) {
+            $errors[] = '请选择课程';
+        } elseif (!in_array($courseId, $allowed, true)) {
+            $errors[] = '您未购买该课程，无法提交作业';
         }
+
+        // 旧版直传数组（服务端校验域名/租户/用户/格式）+ 服务器中转 $_FILES 双通道，各限 20 个
+        MpPlugin::bootLegacyServices();
+        $uploadErrors = [];
+        $images = $this->directUrls($req->input('image_urls', []), '图片', $uploadErrors);
+        $videos = $this->directUrls($req->input('video_urls', []), '视频', $uploadErrors);
+        $uploadErrors = array_merge(
+            $uploadErrors,
+            $this->collectFiles($req->files['images'] ?? null, 20, '图片', $images),
+            $this->collectFiles($req->files['videos'] ?? null, 20, '视频', $videos)
+        );
+
         if ($content === '' && $images === [] && $videos === []) {
-            $errors[] = '请填写文字或上传图片/视频';
+            $errors[] = $uploadErrors !== []
+                ? ('上传失败：' . implode('；', $uploadErrors))
+                : '请上传图片或视频';
         }
+
+        // 今日拦截维持新版课程粒度（同一学生可在同日提交不同课程）
         $today = Db::scalar(
             'SELECT COUNT(*) FROM homework_submissions WHERE student_id = ? AND course_id = ? AND tenant_id = ? AND DATE(submitted_at) = CURDATE()',
             [$myId, $courseId, $tenantId]
@@ -172,19 +199,170 @@ final class HomeworkController
             $errors[] = '该课程今天已提交，请勿重复提交';
         }
         if ($errors !== []) {
-            Response::html(view('homework::submit', ['courses' => $this->myCourses(), 'errors' => $errors]));
+            Response::html(view('homework::submit', [
+                'courses' => $courses,
+                'errors' => $errors,
+                'todaySubmission' => null,
+                'postedCourseId' => $courseId,
+                'postedContent' => $content,
+            ]));
         }
-        Db::insert('homework_submissions', [
-            'student_id' => $myId,
-            'course_id'  => $courseId,
-            'content'    => $content,
-            'images'     => json_encode($images),
-            'videos'     => json_encode($videos),
-            'status'     => 0,
-            'tenant_id'  => $tenantId,
-            'campus_id'  => 0,
-        ]);
-        Response::redirect($this->url('mine'));
+
+        try {
+            $submissionId = Db::transaction(function () use ($tenantId, $myId, $courseId, $content, $images, $videos): int {
+                $id = Db::insert('homework_submissions', [
+                    'student_id' => $myId,
+                    'course_id'  => $courseId,
+                    'content'    => $content,
+                    'images'     => $images !== [] ? json_encode($images, JSON_UNESCAPED_UNICODE) : null,
+                    'videos'     => $videos !== [] ? json_encode($videos, JSON_UNESCAPED_UNICODE) : null,
+                    'status'     => 0,
+                    'submitted_at' => date('Y-m-d H:i:s'),
+                    'tenant_id'  => $tenantId,
+                    'campus_id'  => 0,
+                ]);
+
+                $courseName = (string)(Db::scalar('SELECT name FROM courses WHERE id = ? AND tenant_id = ?', [$courseId, $tenantId]) ?: '未知课程');
+                $adminRole = defined('ROLE_ADMIN') ? (int)ROLE_ADMIN : 3;
+                $teacherRole = defined('ROLE_TEACHER') ? (int)ROLE_TEACHER : 2;
+                $notifyUsers = Db::select(
+                    'SELECT id FROM users WHERE role IN (?, ?) AND status = 1 AND tenant_id = ?',
+                    [$adminRole, $teacherRole, $tenantId]
+                );
+                $user = Auth::user();
+                $studentName = (string)($user['real_name'] ?: $user['username']);
+                $extra = json_encode(['type' => 'homework', 'submission_id' => (int)$id], JSON_UNESCAPED_UNICODE);
+                foreach ($notifyUsers as $notifyUser) {
+                    Db::insert('messages', [
+                        'receiver_id' => (int)$notifyUser['id'],
+                        'sender_id' => 0,
+                        'title' => '新作业提交',
+                        'content' => "学生 {$studentName} 提交了 {$courseName} 的作业，请及时点评。",
+                        'msg_type' => MessageService::MSG_TYPE_HOMEWORK,
+                        'is_read' => 0,
+                        'created_at' => date('Y-m-d H:i:s'),
+                        'extra_data' => $extra,
+                        'tenant_id' => $tenantId,
+                    ]);
+                }
+                return (int)$id;
+            });
+
+            $tip = '作业提交成功！';
+            if ($uploadErrors !== []) {
+                $tip .= '（部分文件未上传成功：' . implode('；', $uploadErrors) . '）';
+            }
+            CourseStudentService::flashSet('success', $tip);
+            Response::redirect($this->url('mine'));
+        } catch (\Throwable $e) {
+            $errors[] = '保存失败，请稍后重试';
+            if (defined('APP_DEBUG') && APP_DEBUG) {
+                $errors[] = $e->getMessage();
+            }
+        }
+        Response::html(view('homework::submit', [
+            'courses' => $courses,
+            'errors' => $errors,
+            'todaySubmission' => null,
+            'postedCourseId' => $courseId,
+            'postedContent' => $content,
+        ]));
+    }
+
+    /** 学生身份守卫（旧 isStudent）：非学生返回 403，未登录由路由中间件跳登录页。 */
+    private function requireStudent(): void
+    {
+        if (!Auth::hasRole(1)) {
+            Response::html('<h1>403</h1><p>您没有权限访问该页面</p>', 403);
+        }
+    }
+
+    /**
+     * 今日完成卡判定：指定课程当天已提交，或全部已购课程当天均已提交。
+     * ?new=1 可跳过完成卡继续提交其他课程（保持新版按课程粒度的提交能力）。
+     */
+    private function todaySubmission(Request $req, array $courses): ?array
+    {
+        $rows = Db::select(
+            'SELECT hs.*, c.name AS course_name FROM homework_submissions hs
+             LEFT JOIN courses c ON c.id = hs.course_id
+             WHERE hs.student_id = ? AND hs.tenant_id = ? AND DATE(hs.submitted_at) = CURDATE()
+             ORDER BY hs.submitted_at DESC LIMIT 200',
+            [(int)Auth::user()['id'], TenantResolver::id()]
+        );
+        $byCourse = [];
+        foreach ($rows as $row) {
+            $key = (int)$row['course_id'];
+            if (!isset($byCourse[$key])) {
+                $byCourse[$key] = $row;
+            }
+        }
+        $asked = (int)$req->query('course_id', 0);
+        if ($asked > 0 && isset($byCourse[$asked])) {
+            return $byCourse[$asked];
+        }
+        if ((string)$req->query('new', '') === '1' || $courses === []) {
+            return null;
+        }
+        $done = 0;
+        foreach ($courses as $c) {
+            if (isset($byCourse[(int)$c['id']])) {
+                $done++;
+            }
+        }
+        return $done === count($courses) ? ($rows[0] ?? null) : null;
+    }
+
+    /** 直传 URL：与旧 validateDirectUploadUrl 等价，非法丢弃，最多 20 条。 */
+    private function directUrls(mixed $raw, string $label, array &$errors): array
+    {
+        $parts = is_array($raw) ? $raw : ($raw === null || $raw === '' ? [] : explode(',', (string)$raw));
+        $parts = array_slice(array_values($parts), 0, 20);
+        $urls = [];
+        foreach ($parts as $part) {
+            $url = function_exists('validateDirectUploadUrl')
+                ? \validateDirectUploadUrl(trim((string)$part), 'homework')
+                : '';
+            if ($url !== '') {
+                $urls[] = $url;
+            } elseif (trim((string)$part) !== '') {
+                $errors[] = $label . '直传地址不合法，已忽略';
+            }
+        }
+        return $urls;
+    }
+
+    /** $_FILES 中转：沿用旧 uploadFile($file,'homework')，逐条记录失败，最多 $max 条。 */
+    private function collectFiles(mixed $files, int $max, string $label, array &$store): array
+    {
+        $errors = [];
+        if (!is_array($files) || empty($files['name']) || !is_array($files['name'])) {
+            return $errors;
+        }
+        $count = 0;
+        foreach ($files['name'] as $key => $name) {
+            if ($name === '' || $name === null) {
+                continue;
+            }
+            if ($count >= $max) {
+                break;
+            }
+            $file = [
+                'name' => $name,
+                'type' => $files['type'][$key] ?? '',
+                'tmp_name' => $files['tmp_name'][$key] ?? '',
+                'error' => $files['error'][$key] ?? UPLOAD_ERR_NO_FILE,
+                'size' => $files['size'][$key] ?? 0,
+            ];
+            $result = function_exists('uploadFile') ? \uploadFile($file, 'homework') : ['success' => false, 'message' => '上传函数不可用'];
+            if (!empty($result['success'])) {
+                $store[] = (string)$result['path'];
+                $count++;
+            } else {
+                $errors[] = $label . '「' . $name . '」：' . ($result['message'] ?? '上传失败');
+            }
+        }
+        return $errors;
     }
 
     private function find(string $id): ?array
@@ -205,15 +383,5 @@ final class HomeworkController
              WHERE sc.student_id = ? AND sc.tenant_id = ? ORDER BY c.name',
             [Auth::user()['id'], TenantResolver::id()]
         );
-    }
-
-    private function paths(mixed $raw): array
-    {
-        if (is_array($raw)) {
-            $parts = $raw;
-        } else {
-            $parts = explode(',', (string)$raw);
-        }
-        return array_values(array_filter(array_map('trim', $parts)));
     }
 }
