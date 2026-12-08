@@ -362,3 +362,84 @@ qag_ 用户 0、被挡 POST 未产生任何写数据；探针 cookie 临时文�
 ### 批次 D 结论
 
 **通过（附 1 条修复建议）。** 依据：① 路由/守卫/ACTION_MAP 三条落新路由，GET 删除 404、五处 POST 全挂 Csrf；② 字段管理 CRUD/toggle/sort 全链路与校验文案逐字对照旧版一致；③ 公开提交四类控件+课程特例+空态+无字段行为等价旧版，多选「，」合并为标注的新版增量；④ 记录页筛选/已读/徽标/跟进回跳带 status/20 每页分页一致，删除入口为标注增量；⑤ normalizeFormData 双格式与 statusBadgeClass 单元级断言过；⑥ 四个复核点全部独立验证给出结论（预注修订建议见微批第 3 节，两处 bug 回归通过）；⑦ 恢复后全量 162/162 绿；⑧ 数据自建自清归零。**修复建议（非驳回）：`ADMIN_ONLY` 补 `'campus_list'` 对齐旧版 teacher 不显示校区管理（R1-D7 微批第 4 节）。**
+
+---
+
+## E0（2026-12-08，登录页整页还原 + 学员简版 6 页接入 xk- 组件）
+
+### 环境与探针
+
+- 8910 常驻实例（PID 2068，代码实时读取）；`OPENSSL_CONF=D:/phpstudy_pro/Extensions/php/php8.2.9nts/extras/ssl/openssl.cnf`。
+- QA 独立探针：工作区 `e0_qa_probe.php`（**130/130 断言全过**，日志 `e0_qa_probe.log`），自建 `qaE0_` 用户/推广员/租户/学员/作业/打卡数据，finally 全清；ui-dev 的 `e0_smoke.php` 未复用、未采信其结论。
+- `php -l` 7 个改动 PHP 全部通过；`php v2.php install` 未由 QA 执行（ui-dev 自查已有记录，本节以 HTTP 实测为准）。
+
+### 1. 登录页逐项对照（旧 `pages/login.php` + `css/pages/login.css`）
+
+| 对照项 | 旧版 | 新版实测 | 结论 |
+| --- | --- | --- | --- |
+| 全屏渐层 + 15 随机文具图标动画 | `pages/login.php:61/98-106`、CSS L6/17 | `login.php:96/138-152` 同款 JS（icons 数组 10 项、`i<15`、随机 left/top/字号/透明度/延迟/时长） | 一致 |
+| login-box / login-header / logo-icon | 旧 L62-70，CSS L43-56 | 新 L97-105；有无 logo 两分支均实测 | 一致 |
+| 机构名 + 标语 | 旧 L71-72「规范书写，传承文化」 | 新 L107-108 逐字一致，标题 `登录 - <机构名>` | 一致 |
+| label「账号/密码」+ placeholder | 旧 L81-86 | 新 L119-125 逐字一致（`for` 属性为新增可访问性属性，不影响文案） | 一致 |
+| login-btn / form-footer 注册入口 | 旧 L88-92 | 新 L127-131 | 一致 |
+| 错误态 | 旧 L75-76 `error-msg` | 新 L111-116；`?csrf_err=1` 显示安全校验提示；错误密码显示 `密码错误`（控制器 `Auth::login` 原文，未动） | 一致 |
+| 控制器逻辑（CSRF/302/推广员回落） | 旧 L11-45 | `LoginController.php` 未改；实测正确密码 302 → `portal%2Fhome`、自建推广员 302 → promoter/home、空字段回显「请输入用户名和密码」 | 不受影响 |
+| 小程序 web-view 分支 | 旧 L12 bridge，`?h5=1` 例外 | 新 L18-92；`_mp=1` 非 h5 → JSSDK 桥接页（`wx.miniProgram`，无登录表单）；`_mp=1&h5=1` → 正常登录表单 | 等价 |
+| CSS 本地化 | 旧 `css/pages/login.css` 3600B | 新 `assets/portal/css/pages/login.css` 与旧文件**逐字节一致**；HTTP 200（3600B）响应亦逐字节一致 | 通过 |
+
+### 2. 学员简版 6 页
+
+逐页 GET 200、字段/入口锚点、无 `<style>` 块及 body font 覆盖、学员底栏 5 项、无管理端菜单混入、载入 `footer-nav.css`，全部通过（每页 8 类断言）。关键项：
+
+| 页面 | 锚点实测 | 功能 |
+| --- | --- | --- |
+| `homework/mine.php` | 我的作业 / 今日提交 / 课程·提交时间·内容·状态·操作 / 查看详情/对话 / 修改 | 列表与双入口保留 |
+| `homework/submit.php` | 今日作业提交 / course_id / 文字说明 / images / 视频路径（选填，多个用逗号分隔）/ 提交 / 返回 | POST 302 落库实测通过 |
+| `checkin/mine.php` | 我的打卡任务 / 返回任务管理 / 去打卡 / 我的打卡数 / 进行中 | 列表与入口保留 |
+| `checkin/checkin_form.php` | 打卡：/ 任务周期 / checkin_date(min,max) / 打卡内容 / image_path / 提交打卡 / 返回 | 空内容 POST 仍显示「打卡内容不能为空」；新增 `Csrf::field()`（L29）补齐原缺隐藏域 |
+| `checkin/record_edit.php` | 编辑打卡（日期）/ 打卡内容 / image_path,2,3 / 图片 1（必填）/ 保存 / 返回 | action 含 `record-edit%2F{id}`，CSRF 保留 |
+| `checkin/task_student.php` | 进行中 / 历史任务 / 任务标题/周期/已打卡 / 去打卡 / 查看详情 | 双卡+进度条保留 |
+
+- 对 `git diff` 逐行复核：六页改动仅为 `<style>`/body font 移除 + `xk-*` 组件替换 + `admin_layout_student_footer_nav()`（各页末行），**表单 name/action、字段、错误文案、空态、confirm（六页均无任何 confirm 文案，与旧版一致）零改动**；`checkin_form.php` 的 CSRF 隐藏域为存量缺陷补齐，不属功能删减。
+- 已知边界：六页相对旧站仍存在 R2 台账记载的结构精简（如旧 `homework_list.php` 有「修改今日作业」/状态筛选、旧 `checkin_task_student.php` 有历史任务「查看详情」），均系 E0 之前既有缺口（`PARITY-R2-PLAN.md` §2.2 b 类），非本批引入。
+
+### 3. 全量门禁与数据
+
+- 完整一轮串行（8910，OPENSSL_CONF 已 export）：**10 套件 162/162 全过，exit 全 0，无 FAIL、无 [skip]**（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22；日志 `qa_probe/e0_full_run/*.log`）。payment 日志中「FAIL XML」为微信回调协议文案，非用例失败。
+- **ui-dev 探针遗留脏数据定位**：`system_settings` 中 demo 租户 id=1 `site_name=LogoTest`、id=4 `footer_copyright` 被清空、id=22 `poster_design={"presetId":"pt-test",...}`（updated_at 均 2026-12-08 10:47，与 8910 日志 10:47 全路由 POST 探针时间窗吻合）。已备份至 `qa_probe/backup_e0_probe_settings_20261208.json`，并按旧站 `sql/news/school_hdbjwl_cn_20260911004343_backup.sql` 原值还原（poster_design JSON 已 `JSON_VALID` 校验）。**定性：探针遗留，非产品缺陷；已在全量回归前清理。**
+- 终核：`qaE0_*` 用户/推广员/租户 0，`ui_/pt_/rt_/qab_` 用户 0，`E0*` 打卡任务 0、冒烟记录 0，`system_settings` 无 LogoTest/pt-test 残留。**自产数据归零，未触碰真实数据。**
+
+### E0 结论
+
+**通过。** 登录页结构/文案/配色/动画与旧版逐项一致、CSS 逐字节一致，错误态、302、web-view 双分支、推广员回落均实测不受影响；6 页视觉接入完成且功能锚点/action/文案零删减（130/130）；全量 162/162 绿；ui-dev 设置残留已备份还原、数据归零。
+
+---
+
+## E0-b（2026-12-08，两端底栏 CSS 视觉对齐旧版）
+
+### 1. CSS token 逐项核对（`assets/portal/css/footer-nav.css`）
+
+| 项 | 旧版目标 | 新值 | 结论 |
+| --- | --- | --- | --- |
+| 高度 | 62px | `--xk-footer-h: 62px`（L11） | 一致 |
+| 分隔线 | rgba(26,31,54,0.06) | L13 | 一致 |
+| 未激活字色 | #9aa3b5 | L14 | 一致 |
+| 激活色 | #1e6bff | L15（L64/72/80 激活态继承） | 一致 |
+| 角标 | #ff4d4f | L16、L93 | 一致 |
+| 阴影 / gap / 角标 top | `0 -6px 20px rgba(26,31,54,0.05)` / 2px / 8px | L30 / L47 / L93 | 一致 |
+
+- HTTP `/assets/portal/css/footer-nav.css?v=20261207` 200，响应含新激活色；菜单数据与 `home-student.css` 未改（`git diff --stat` 无相关文件）。
+
+### 2. 两端页面结构实测
+
+- `portal/home`（学员）：底栏 5 项（首页/我的课程/作业提交/打卡任务/我的）；`portal/admin-home`（管理）：底栏 5 项（功能管理/销课录入/课程管理/学生管理/消息）。两端均 200、5 项、无重复缺失。
+- 定向回归：`ui_sample` 22/22、`p11b_student` 15/15；全量 10 套件 162/162（同 E0 节一轮）。
+- **NOTE（非 E0-b 回归、建议后续批次处理）**：两端底栏实测激活态数量为 0。定位为既有映射缺陷，非 CSS 改动引入——`PortalService::footerMenuAction()`（L270-283）对 `_r=portal%2Fhome` 的编码斜杠正则只截到 `portal`，与 ACTION_MAP 不匹配；`PortalPlugin::adminFooterActive()`（L423+）对 `_r=portal/admin-home` 无对应 key 归并。菜单数据/高亮逻辑在 E0-b 中均未改，故不改判本批结果。
+
+### 3. 数据
+
+E0-b 为纯 CSS 改动，无写操作；与 E0 共用一轮数据终核，全部归零（见 E0 节）。
+
+### E0-b 结论
+
+**通过（附 1 条非阻塞 NOTE）。** 8 项 token/阴影/gap/top 全部命中旧版值，两端底栏各 5 项结构正常，ui_sample 22 + p11b 15 及全量 162 全绿；激活态缺失属既有 action 映射问题，建议后续 E 批次修复，不阻断本批。

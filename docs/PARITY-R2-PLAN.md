@@ -13,10 +13,10 @@
 
 | 类 | 定义 | 数量 |
 | --- | --- | --- |
-| a | 已接设计系统骨架（`admin_layout` + `xk-` 组件，或 `portal_layout` + `pts-/rf-` 专属页），经批次 A~D / P11e·f 验收（booking 5 页、copybook 3 页为「待验证/待真机回归」） | **30** |
-| b | 已接布局壳但未接设计系统组件（`admin_layout_nav` 注入导航 + 页内 `<style>` 旧表格；或 `student/_layout` 链；或 `portal_layout` lp 骨架）——**文案/信息结构有精简嫌疑，需逐页对照旧版** | **78** |
+| a | 已接设计系统骨架（`admin_layout` + `xk-` 组件，或 `portal_layout` + `pts-/rf-` 专属页），经批次 A~D / P11e·f 验收（booking 5 页、copybook 3 页为「待验证/待真机回归」）；**E0 后含学员简版 6 页** | **36** |
+| b | 已接布局壳但未接设计系统组件（`admin_layout_nav` 注入导航 + 页内 `<style>` 旧表格；或 `student/_layout` 链；或 `portal_layout` lp 骨架）——**文案/信息结构有精简嫌疑，需逐页对照旧版**；E0 已移出 6 页 | **72** |
 | c | 未接任何布局壳的裸页（裸 `<h1>` + 行内样式 + 原始 table） | **8** |
-| — | 特殊项：`auth/login.php`（独立登录壳，建议 R2 不动，另立决策） | 1 |
+| — | 原特殊项 `auth/login.php` 已于 **E0** 按旧版整页还原（详见 §6） | 0 |
 
 - **核心发现（b 类精简证据）**：b 类新视图普遍 17~90 行，对照旧版同功能页 115~651 行，精简幅度系统性偏大。抽样坐实：
   - `checkin/views/detail.php` 57 行 vs 旧 `checkin_task_detail.php` 545 行；`student_records.php` 41 vs 651；`task_form.php` 23 vs `checkin_task_add.php` 547；
@@ -93,16 +93,18 @@
 | `copybook/views/preview.php` | 旧字帖预览页（待核） | — | 骨架 | E3 |
 | `copybook/views/print_list.php` | 旧打印列表（待核） | — | 骨架 | E3 |
 
-### 2.2 学员端简版页（`admin_layout_nav($group, true)` 学员菜单，UI-DESIGN-SYSTEM §4 已登记）——6 页
+### 2.2 学员端简版页（`admin_layout_nav($group, true)` 学员菜单，UI-DESIGN-SYSTEM §4 已登记）——6 页【E0 已还原】
 
-| 视图 | 旧版对照 | 差异初判 | 建议批次 |
-| --- | --- | --- | --- |
-| `homework/views/mine.php` | `homework_list.php` | 骨架+字段（旧 597 行） | E2 |
-| `homework/views/submit.php` | `homework_submit.php` | **字段（17 vs 467，作业提交表单疑大幅精简）** | E2 |
-| `checkin/views/mine.php` | `checkin_record.php` 学员视角 | 骨架+文案 | E2 |
-| `checkin/views/checkin_form.php` | 打卡表单（旧版内嵌于 checkin_record） | 骨架+文案 | E2 |
-| `checkin/views/record_edit.php` | 编辑打卡记录（旧版内嵌） | 骨架+文案 | E2 |
-| `checkin/views/task_student.php` | `checkin_task_student.php` | 骨架+字段（35/154） | E2 |
+| 视图 | 旧版对照 | 差异初判 | 建议批次 | 状态 |
+| --- | --- | --- | --- | --- |
+| `homework/views/mine.php` | `homework_list.php` | 骨架+字段（旧 597 行） | E2 | ✅ E0 已还原（§6） |
+| `homework/views/submit.php` | `homework_submit.php` | **字段（17 vs 467，作业提交表单疑大幅精简）** | E2 | ✅ E0 已还原（§6） |
+| `checkin/views/mine.php` | `checkin_record.php` 学员视角 | 骨架+文案 | E2 | ✅ E0 已还原（§6） |
+| `checkin/views/checkin_form.php` | 打卡表单（旧版内嵌于 checkin_record） | 骨架+文案 | E2 | ✅ E0 已还原（§6） |
+| `checkin/views/record_edit.php` | 编辑打卡记录（旧版内嵌） | 骨架+文案 | E2 | ✅ E0 已还原（§6） |
+| `checkin/views/task_student.php` | `checkin_task_student.php` | 骨架+字段（35/154） | E2 | ✅ E0 已还原（§6） |
+
+> 本表保留历史差异初判；6 页已由 b 类移入已还原清单，验收记录见 §6。
 
 ### 2.3 学员端/门户 lp 骨架页（`portal_layout_header` + `lp-*`，自有 CSS 未并入 token 体系）——20 页
 
@@ -161,7 +163,7 @@
   - E1-2 消课/课程域（7 页）：`course/{form,class_times,records,record_add,recharge,renewal_edit}`（+`hour_backup` 合并评估）。
   - E1-3 打卡+作业管理端（9 页）：`checkin/{tasks,task_form,detail,records,student_records,review}` + `homework/{manage,review}` + `mc/{list,edit,view}`（mc 可视工作量并入或独立微批）。
 - **E2 学员端高频（约 26 页，拆 2 个子批）**
-  - E2-1 学员简版页（6 页，§2.2）+ `homework/{chat,edit}`。
+  - E2-1 学员简版页（§2.2 的 6 页已由 **E0** 完成并移出，本批仅剩 `homework/{chat,edit}`）。
   - E2-2 门户 lp 页（§2.3 其余 18 页，含 home/message/user_center 等公开触达页）。
 - **E3 长尾（约 20 页）**：内容运营 11 页（§2.1 后段 + §3 news/banner 表单）+ system 长尾 6 页 + H5 3 页 + promoter 3 页；`hour_backup_preview` 申请豁免。
 
@@ -172,3 +174,34 @@
 3. `portal/views/admin_home.php` 宫格样式收敛、`student/_layout` 壳与 xk 组件的合并策略，建议在 E1-1 动工前由 pm 定案。
 4. `homework/review.php`、`course/student_course_list.php`、`portal/views/video_list.php` 等 3 处旧版对照文件待核（本轮未逐一确认 action 映射）。
 5. 本清单为结构级初判；E 批次每页动工前必须按 R1 先例产出逐页「旧版结构（文件：行号）+ 新版缺口」执行清单，经 pm 确认后实施。
+
+## 6. E0 完成记录（2026-12-08，登录页 + 学员简版 6 页）
+
+**状态**：已验收（2026-12-08）。终验复核无异议：qa 已验证通过（`docs/QA-R1.md` §E0 :368 / §E0-b :418；登录页逐项一致、CSS 逐字节一致、130/130 锚点、8/8 token、全量 162/162 两轮全绿）；6 学员简版页属学员端，不在 R3 管理端回退范围，与 E0-b 底栏蓝色对齐不冲突；`footer-nav.css` 仅视觉 token，菜单数据与两端共用结构零改动；底栏激活态缺失为既有 action 映射问题（非阻塞，后续批次修）。
+
+**结论**：登录页从「特殊项」移入已还原清单；§2.2 的 6 页从 b 类移入 a 类已还原清单。改动均为视觉/结构层，功能契约（表单字段、action、CSRF、错误文案、跳转、空态、入口）零改动；未 commit。
+
+### 6.1 改动文件与 diff 概要
+
+| 文件 | 概要 |
+| --- | --- |
+| `plugins/auth/views/login.php` | 按旧 `pages/login.php` 整页结构重写：`bg-icons`+15 图标 JS、`logo-icon`（有 logo 用 img，否则 `fa-graduation-cap`）、机构名、`slogan-text`「规范书写，传承文化」、账号/密码 label+placeholder、`login-btn`、`form-footer` 注册链接；保留 `$csrfErr`/`$error`/推广员回落/`$registerUrl`；视图层补小程序 web-view 桥接（`?h5=1` 例外），与旧 `renderMiniProgramNativeLoginBridge` 等价。 |
+| `assets/portal/css/pages/login.css`（新增） | 从旧 `D:/xiaoke/css/pages/login.css` 原样迁移，`diff` 为空；login.php 以 `/assets/portal/css/pages/login.css?v=pages-1` 引用，HTTP 200。 |
+| `plugins/homework/views/mine.php` | 去 `<style>`/body font 覆盖，改 `admin_layout_header(..., false)` + `xk-page-head/xk-card/xk-table/xk-tag/xk-empty`，接 `admin_layout_student_footer_nav()`；保留今日提交/查看详情对话/修改入口与空态。 |
+| `plugins/homework/views/submit.php` | 同上，改 `xk-card/xk-form-row/xk-select/xk-input/xk-btn/xk-flash`；课程/文字说明/图片路径/视频路径字段与错误文案保留。 |
+| `plugins/checkin/views/mine.php` | 同上，改 `xk-table/xk-tag`；ID/任务/周期/我的打卡数/状态/去打卡与返回任务管理保留。 |
+| `plugins/checkin/views/checkin_form.php` | 同上，改 `xk-card/xk-form-row`；打卡日期 min/max、内容、图片路径与提交/返回保留；补 `Csrf::field()`（POST 路由挂 CSRF 中间件，原视图缺隐藏域会 403）。 |
+| `plugins/checkin/views/record_edit.php` | 同上，改 `xk-form-row/xk-flash`；内容、图片 1-3、保存/返回、`；` 合并错误文案保留。 |
+| `plugins/checkin/views/task_student.php` | 同上，改双卡 `xk-card-head/xk-list-row/xk-tag-success` 与进度条 token 变量；进行中/历史任务、计数、去打卡/查看详情与空态保留。 |
+
+`checkin/views/tasks.php` **不在 E0 范围**：它是管理端打卡任务列表（§2.1 管理端表，旧 `checkin_task_list.php`，建议批次 E1），不属于 §2.2 学员端 6 页，故未改动。
+
+### 6.2 自查结果
+
+- 语法：`php -l` 7 个改动 PHP 全通过；`php v2.php install` 连续两遍均输出 17 插件、无报错。
+- 登录页（8099）：GET 200；锚点全过——`bg-icons#bgIcons`、`logo-icon`/`fa-graduation-cap`、`login-title`、slogan「规范书写，传承文化」、账号 label/占位符「请输入账号」、密码 label/占位符「请输入密码」、`login-btn`、`form-footer`+「立即注册」、CSS 链接 200；`?csrf_err=1` 显示 `error-msg` 安全校验提示；错误密码显示 `error-msg` 用户名或密码错误；正确密码 POST 返回 302；小程序 UA `h5=1` 显示登录页，非 h5 显示 JSSDK 桥接页（含 `wx.miniProgram`、无登录表单）。
+- 六页（8099）：逐页 GET 200，关键元素/字段锚点全过，学员菜单底栏均 5 项，均含 `xk-page-head`+`xk-card`，源码与响应均无 `<style>`/body font 覆盖。
+- 探针：10/10 PASS（4 项登录/错误态/302/web-view + 6 页逐页）。
+- 定向回归（8910，`OPENSSL_CONF` 已 export）：`ui_sample` 22/22、`p11b` 15/15、`p11d` 14/14。
+- 全量回归（8910，`OPENSSL_CONF` 已 export）：10 套件 **162/162 全过、exit 全 0、无用例失败**（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22；日志中「FAIL XML」为微信回调协议文案，非用例失败）。
+- 数据与端口：`e0_` 夹具（含会话中断遗留）及 p11b 残留测试用户已清理归零；8099 自测服务已停，8910 保留归 qa。

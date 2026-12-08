@@ -1,21 +1,35 @@
 <?php
-/** @var array $rows */
+/**
+ * 我的作业（学员简版 · R2-E0 接入设计系统：xk-page-head/xk-card/xk-table，学员底栏）。
+ * 功能零改动：字段、入口（今日提交 / 查看详情对话 / 修改）、空态文案全保留。
+ *
+ * @var array $rows
+ */
 use App\Tenant\TenantResolver;
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+admin_layout_header('我的作业', '学员', '', false);
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务', true); ?>
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>我的作业</title>
-<link rel="stylesheet" href="/assets/portal/css/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/assets/portal/css/style.css?v=layout-v12">
-<link rel="stylesheet" href="/assets/portal/css/ui-kit.css?v=layout-v7">
-<style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #eee;text-align:left}th{background:#fafafa}a{color:#2563eb;text-decoration:none}.empty{padding:28px;text-align:center;color:#888}.hw-action{white-space:nowrap}.hw-action a{display:inline-block;margin-right:8px}</style></head><body>
-<div class="wrap"><h1>我的作业</h1>
-<div class="panel"><a href="<?= e(TenantResolver::url('homework/submit')) ?>">+ 今日提交</a></div>
-<div class="panel" style="padding:0;overflow:hidden">
-<?php if ($rows === []): ?><div class="empty">暂无提交记录</div><?php else: ?>
-<table><thead><tr><th>课程</th><th>提交时间</th><th>内容</th><th>状态</th><th>操作</th></tr></thead><tbody>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-book-open" style="color:var(--xk-primary)"></i>我的作业</h1>
+  <div class="xk-page-actions">
+    <a class="xk-btn xk-btn-primary xk-btn-sm" href="<?= e(TenantResolver::url('homework/submit')) ?>"><i class="fa-solid fa-plus"></i>今日提交</a>
+  </div>
+</div>
+
+<div class="xk-card xk-card-flush">
+<?php if ($rows === []): ?>
+  <div class="xk-empty"><i class="fa-solid fa-inbox xk-empty-icon"></i>暂无提交记录</div>
+<?php else: ?>
+  <table class="xk-table">
+    <thead><tr><th>课程</th><th>提交时间</th><th>内容</th><th>状态</th><th>操作</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><tr>
-<td><?= e($r['course_name'] ?: '—') ?></td><td><?= e($r['submitted_at']) ?></td>
-<td><?= e(mb_strimwidth((string)$r['content'], 0, 60, '…')) ?></td>
-<td><?= (int)$r['status'] === 1 ? '已点评' : '待点评' ?></td>
-<td class="hw-action"><a href="<?= e(TenantResolver::url('homework/chat/' . (int)$r['id'])) ?>">查看详情/对话</a><?php if ((int)$r['status'] !== 1): ?><a href="<?= e(TenantResolver::url('homework/edit/' . (int)$r['id'])) ?>">修改</a><?php endif; ?></td>
-</tr><?php endforeach; ?></tbody></table><?php endif; ?></div></div></body></html>
+    <td><?= e($r['course_name'] ?: '—') ?></td><td><?= e($r['submitted_at']) ?></td>
+    <td><?= e(mb_strimwidth((string)$r['content'], 0, 60, '…')) ?></td>
+    <td><?php if ((int)$r['status'] === 1): ?><span class="xk-tag xk-tag-success">已点评</span><?php else: ?><span class="xk-tag xk-tag-muted">待点评</span><?php endif; ?></td>
+    <td style="white-space:nowrap"><a href="<?= e(TenantResolver::url('homework/chat/' . (int)$r['id'])) ?>">查看详情/对话</a><?php if ((int)$r['status'] !== 1): ?><a href="<?= e(TenantResolver::url('homework/edit/' . (int)$r['id'])) ?>" style="margin-left:8px">修改</a><?php endif; ?></td>
+</tr><?php endforeach; ?></tbody></table>
+<?php endif; ?>
+</div>
+
+<?php admin_layout_student_footer_nav(); echo '</div></body></html>';

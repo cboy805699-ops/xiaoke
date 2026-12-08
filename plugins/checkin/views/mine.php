@@ -1,18 +1,36 @@
 <?php
-/** @var array $rows */
+/**
+ * 我的打卡任务（学员简版 · R2-E0 接入设计系统：xk-page-head/xk-card/xk-table，学员底栏）。
+ * 功能零改动：字段（ID/任务/周期/我的打卡数/状态）、「去打卡」「返回任务管理」入口、空态文案全保留。
+ *
+ * @var array $rows
+ */
 use App\Tenant\TenantResolver;
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+admin_layout_header('我的打卡', '学员', '', false);
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务', true); ?>
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>我的打卡</title>
-<style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:900px;margin:32px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #eee;text-align:left}th{background:#fafafa}a{color:#2563eb;text-decoration:none}.empty{padding:28px;text-align:center;color:#888}</style></head><body>
-<div class="wrap"><h1>我的打卡任务</h1>
-<div class="panel"><a href="<?= e(TenantResolver::url('checkin')) ?>">返回任务管理</a></div>
-<div class="panel" style="padding:0;overflow:hidden">
-<?php if ($rows === []): ?><div class="empty">暂无参与的打卡任务</div><?php else: ?>
-<table><thead><tr><th>ID</th><th>任务</th><th>周期</th><th>我的打卡数</th><th>状态</th><th>操作</th></tr></thead><tbody>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-calendar-check" style="color:var(--xk-primary)"></i>我的打卡任务</h1>
+  <div class="xk-page-actions">
+    <a class="xk-btn xk-btn-sm" href="<?= e(TenantResolver::url('checkin')) ?>">返回任务管理</a>
+  </div>
+</div>
+
+<div class="xk-card xk-card-flush">
+<?php if ($rows === []): ?>
+  <div class="xk-empty"><i class="fa-solid fa-calendar-xmark xk-empty-icon"></i>暂无参与的打卡任务</div>
+<?php else: ?>
+  <table class="xk-table">
+    <thead><tr><th>ID</th><th>任务</th><th>周期</th><th>我的打卡数</th><th>状态</th><th>操作</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><tr>
-<td><?= e($r['id']) ?></td><td><?= e($r['title']) ?></td>
-<td><?= e($r['start_date']) ?> ~ <?= e($r['end_date']) ?></td>
-<td><?= e($r['my_count']) ?></td><td><?= (int)$r['status'] === 1 ? '进行中' : '已结束' ?></td>
-<td><a href="<?= e(TenantResolver::url('checkin/checkin/' . $r['id'])) ?>">去打卡</a></td>
-</tr><?php endforeach; ?></tbody></table><?php endif; ?></div></div></body></html>
+    <td><?= e($r['id']) ?></td><td><?= e($r['title']) ?></td>
+    <td><?= e($r['start_date']) ?> ~ <?= e($r['end_date']) ?></td>
+    <td><?= e($r['my_count']) ?></td>
+    <td><?php if ((int)$r['status'] === 1): ?><span class="xk-tag xk-tag-success">进行中</span><?php else: ?><span class="xk-tag xk-tag-muted">已结束</span><?php endif; ?></td>
+    <td><a href="<?= e(TenantResolver::url('checkin/checkin/' . $r['id'])) ?>">去打卡</a></td>
+</tr><?php endforeach; ?></tbody></table>
+<?php endif; ?>
+</div>
+
+<?php admin_layout_student_footer_nav(); echo '</div></body></html>';

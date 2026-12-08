@@ -1,24 +1,44 @@
 <?php
-/** @var array $record @var array $errors */
+/**
+ * 编辑打卡记录（学员简版 · R2-E0 接入设计系统：xk-page-head/xk-card/xk-form-row/xk-flash）。
+ * 功能零改动：字段（打卡内容 / 图片 1-3）、action、CSRF、错误合并文案（「；」）、
+ * 「保存/返回」、图片 placeholder 全保留。
+ *
+ * @var array $record @var array $errors
+ */
 use App\Tenant\TenantResolver;
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+admin_layout_header('编辑打卡', '学员', '', false);
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务', true); ?>
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>编辑打卡 · 销课云 v2</title>
-<style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:720px;margin:32px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:18px;margin-bottom:16px}label{display:block;margin:10px 0 4px;color:#475569;font-weight:600}input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box}button{padding:9px 18px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer}a{color:#2563eb;text-decoration:none}.err{background:#fef2f2;color:#b91c1c;padding:8px 12px;border-radius:6px;margin-bottom:10px}</style></head><body>
-<div class="wrap">
-<h1>编辑打卡（<?= e($record['checkin_date'] ?? '') ?>）</h1>
-<div class="panel">
-<?php if ($errors !== []): ?><div class="err"><?= e(implode('；', $errors)) ?></div><?php endif; ?>
-<form method="post" action="<?= e(TenantResolver::url('checkin/record-edit/' . $record['id'])) ?>">
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-pen-to-square" style="color:var(--xk-primary)"></i>编辑打卡（<?= e($record['checkin_date'] ?? '') ?>）</h1>
+  <div class="xk-page-actions">
+    <a class="xk-btn xk-btn-sm" href="<?= e(TenantResolver::url('checkin/mine')) ?>"><i class="fa-solid fa-arrow-left"></i>返回</a>
+  </div>
+</div>
+
+<div class="xk-card" style="max-width:720px">
+<?php if ($errors !== []): ?>
+  <div class="xk-flash error"><?= e(implode('；', $errors)) ?></div>
+<?php endif; ?>
+  <form method="post" action="<?= e(TenantResolver::url('checkin/record-edit/' . $record['id'])) ?>">
     <?= \App\Core\Csrf::field() ?>
-    <label>打卡内容</label>
-    <textarea name="content" rows="4" required><?= e($record['content'] ?? '') ?></textarea>
-    <?php for ($i = 1; $i <= 3; $i++): $col = $i === 1 ? 'image_path' : 'image_path' . $i; ?>
-        <label>图片 <?= $i ?><?= $i === 1 ? '（必填）' : '' ?></label>
-        <input type="text" name="<?= $col ?>" value="<?= e($record[$col] ?? '') ?>" placeholder="图片 URL（可用系统上传端点）">
-    <?php endfor; ?>
-    <div style="margin-top:16px"><button type="submit">保存</button> &nbsp; <a href="<?= e(TenantResolver::url('checkin/mine')) ?>">返回</a></div>
-</form>
+    <div class="xk-form-row" style="display:block;margin-bottom:16px">
+      <label class="xk-form-label" for="content" style="min-width:0;display:block;margin-bottom:6px">打卡内容</label>
+      <textarea class="xk-input" id="content" name="content" rows="4" required><?= e($record['content'] ?? '') ?></textarea>
+    </div>
+<?php for ($i = 1; $i <= 3; $i++): $col = $i === 1 ? 'image_path' : 'image_path' . $i; ?>
+    <div class="xk-form-row" style="display:block;margin-bottom:16px">
+      <label class="xk-form-label" for="<?= $col ?>" style="min-width:0;display:block;margin-bottom:6px">图片 <?= $i ?><?= $i === 1 ? '（必填）' : '' ?></label>
+      <input class="xk-input" type="text" id="<?= $col ?>" name="<?= $col ?>" value="<?= e($record[$col] ?? '') ?>" placeholder="图片 URL（可用系统上传端点）" style="width:100%">
+    </div>
+<?php endfor; ?>
+    <div style="margin-top:20px">
+      <button type="submit" class="xk-btn xk-btn-primary">保存</button>
+      <a href="<?= e(TenantResolver::url('checkin/mine')) ?>" style="margin-left:12px">返回</a>
+    </div>
+  </form>
 </div>
-</div>
-</body></html>
+
+<?php admin_layout_student_footer_nav(); echo '</div></body></html>';

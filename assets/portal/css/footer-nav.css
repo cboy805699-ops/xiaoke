@@ -5,14 +5,15 @@
  * 由 _admin_layout.php 与 portal/views/_layout.php 共同引入。
  * 注意：这里使用独立 token，避免 ui-kit.css 的蓝色 --xk-primary 与
  * admin.css 的绿色 --xk-primary 造成两套激活色。
+ * E0-b：按旧版底栏尺寸与蓝色激活态对齐，token 仍保持独立。
  */
 :root {
-  --xk-footer-h: 60px;
+  --xk-footer-h: 62px;
   --xk-footer-bg: #ffffff;
-  --xk-footer-line: #e5e9f0;
-  --xk-footer-ink: #64748b;
-  --xk-footer-active: #10b981;
-  --xk-footer-dot: #ef4444;
+  --xk-footer-line: rgba(26, 31, 54, 0.06);
+  --xk-footer-ink: #9aa3b5;
+  --xk-footer-active: #1e6bff;
+  --xk-footer-dot: #ff4d4f;
   --xk-footer-icon: 20px;
   --xk-footer-label: 11px;
 }
@@ -26,7 +27,7 @@
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--xk-footer-bg);
   border-top: 1px solid var(--xk-footer-line);
-  box-shadow: 0 -2px 10px rgba(15, 23, 42, .06);
+  box-shadow: 0 -6px 20px rgba(26, 31, 54, 0.05);
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -42,7 +43,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   color: var(--xk-footer-ink);
   text-decoration: none;
   font-size: var(--xk-footer-label);
@@ -83,7 +84,7 @@
 .xk-footer-nav .xk-footer-dot,
 .xk-footer-nav .footer-msg-dot {
   position: absolute;
-  top: 9px;
+  top: 8px;
   left: 50%;
   margin-left: 8px;
   width: 8px;
