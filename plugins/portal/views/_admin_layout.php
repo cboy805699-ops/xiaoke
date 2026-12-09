@@ -160,6 +160,9 @@ function admin_layout_topbar(): void
         ['index.php?action=user_center', 'fa-user', '个人中心'],
         ['index.php?action=profile#change-password', 'fa-key', '修改密码'],
     ];
+    if ($role === 3) { // 界面皮肤仅管理员（skin/manage 由 SkinController requireRole(3) 守卫）
+        $menuItems[] = ['index.php?action=skin_manage', 'fa-palette', '界面皮肤'];
+    }
     foreach ($menuItems as [$href, $icon, $label]) {
         echo '<a href="' . $e(\Plugin\portal\PortalPlugin::menuUrl($href), ENT_QUOTES, 'UTF-8') . '" class="user-popup-menu-item">'
             . '<i class="fa-solid ' . $icon . '"></i><span>' . $e($label, ENT_QUOTES, 'UTF-8') . '</span></a>';
