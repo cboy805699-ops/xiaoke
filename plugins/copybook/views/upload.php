@@ -25,21 +25,21 @@ if ($isMp) {
 .cbu-field{margin-bottom:14px}
 .cbu-label{display:block;font-size:13px;color:#64748b;margin-bottom:6px}
 .cbu-input{width:100%;height:42px;padding:0 12px;border:1px solid #e3e6ea;border-radius:8px;font-size:14px;box-sizing:border-box;font-family:inherit;background:#fafbfc}
-.cbu-input:focus{outline:none;border-color:var(--xk-primary,#4e73df)}
+.cbu-input:focus{outline:none;border-color:var(--xk-primary)}
 .cbu-picker{display:flex;gap:10px}
-.cbu-pick-btn{flex:1;padding:11px 8px;border:1px solid var(--xk-primary,#4e73df);border-radius:8px;background:#eef2ff;color:var(--xk-primary,#4e73df);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.cbu-pick-btn{flex:1;padding:11px 8px;border:1px solid var(--xk-primary);border-radius:8px;background:#eef2ff;color:var(--xk-primary);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
 .cbu-pick-btn:active{background:#dfe7ff}
-.cbu-pick-btn.mp{background:var(--xk-primary,#4e73df);color:#fff;border-color:var(--xk-primary,#4e73df);flex:1.6}
+.cbu-pick-btn.mp{background:var(--xk-primary);color:#fff;border-color:var(--xk-primary);flex:1.6}
 .cbu-pick-btn.mp:active{background:#3f61c4}
 .cbu-pick-btn.mp[disabled]{opacity:.6}
 .cbu-filename{margin-top:8px;padding:8px 10px;border:1px dashed #d7dce3;border-radius:8px;background:#f8fafc;font-size:12px;color:#475569;word-break:break-all}
 .cbu-tip{margin-top:12px;font-size:12px;color:#94a3b8;line-height:1.6}
 .cbu-error{margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#fee;color:#f56c6c;font-size:13px}
-.cbu-submit{width:100%;padding:12px;border:none;border-radius:8px;background:linear-gradient(135deg,#4e73df,#224abe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.cbu-submit{width:100%;padding:12px;border:none;border-radius:8px;background:linear-gradient(135deg,var(--xk-primary-hover),var(--xk-brand-deep));color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
 </style>
 
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-file-arrow-up" style="color:var(--xk-primary,#2563eb)"></i>上传字帖</h1>
+  <h1><i class="fa-solid fa-file-arrow-up"></i>上传字帖</h1>
   <div class="xk-page-actions">
     <a href="<?= e($listUrl) ?>" class="xk-btn xk-btn-ghost xk-btn-sm"><i class="fa-solid fa-arrow-left"></i> 返回</a>
   </div>

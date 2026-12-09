@@ -34,19 +34,19 @@ function cbeCatTabClass(string $slug): string
 <style>
 .cbl-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .cbl-tab{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;background:var(--xk-card-bg,#fff);color:#666;font-size:13px;text-decoration:none;border:1px solid #e8ecf4;box-shadow:0 1px 4px rgba(0,0,0,.04)}
-.cbl-tab.active{background:var(--xk-primary,#4e73df);color:#fff;border-color:var(--xk-primary,#4e73df)}
-.cbl-tab.cbe-cat-primary.active{background:#1cc88a;border-color:#1cc88a}
-.cbl-tab.cbe-cat-middle.active{background:#4e73df;border-color:#4e73df}
+.cbl-tab.active{background:var(--xk-primary);color:#fff;border-color:var(--xk-primary)}
+.cbl-tab.cbe-cat-primary.active{background:var(--xk-success);border-color:var(--xk-success)}
+.cbl-tab.cbe-cat-middle.active{background:var(--xk-primary-hover);border-color:var(--xk-primary-hover)}
 .cbl-tab.cbe-cat-advanced.active{background:#e74a3b;border-color:#e74a3b}
 .cbl-tip{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin-top:12px;border-radius:12px;background:linear-gradient(135deg,#f8faff 0%,#eef2ff 100%);border:1px solid rgba(78,115,223,.12);font-size:13px;color:#5a6b8c;line-height:1.6}
-.cbl-tip i{color:var(--xk-primary,#4e73df);margin-top:2px;flex-shrink:0}
+.cbl-tip i{color:var(--xk-primary);margin-top:2px;flex-shrink:0}
 .cbl-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:18px 16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}
 .cbl-card-head{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--xk-border,#f0f2f7);font-size:15px;font-weight:600;color:var(--xk-text,#333)}
 .cbl-card-head i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 .cbl-card-head .cbl-head-form{margin-left:auto}
 .cbl-label{display:block;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--xk-text,#555)}
 .cbl-textarea{width:100%;box-sizing:border-box;border:1px solid #e4e8f0;border-radius:10px;padding:12px 14px;font-size:14px;color:var(--xk-text,#333);background:#fafbfc;outline:none;font-family:inherit;min-height:96px;line-height:1.8;resize:vertical;font-family:'KaiTi','楷体','STKaiti',serif}
-.cbl-textarea:focus{border-color:var(--xk-primary,#4e73df);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
+.cbl-textarea:focus{border-color:var(--xk-primary);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
 .cbl-grid{display:flex;flex-wrap:wrap;gap:8px}
 .cbl-item{position:relative;width:44px;height:44px;border:1px solid #ddd;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center}
 .cbl-hanzi{font-size:22px;color:#222;font-family:'KaiTi','楷体','STKaiti',serif}
@@ -59,7 +59,7 @@ function cbeCatTabClass(string $slug): string
 </style>
 
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-book" style="color:var(--xk-primary,#2563eb)"></i>字库管理</h1>
+  <h1><i class="fa-solid fa-book"></i>字库管理</h1>
   <div class="xk-page-actions">
     <a href="<?= e(TenantResolver::url('copybook')) ?>" class="xk-btn xk-btn-ghost xk-btn-sm"><i class="fa-solid fa-list"></i> 字帖列表</a>
   </div>

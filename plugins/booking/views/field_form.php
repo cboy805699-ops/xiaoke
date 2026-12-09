@@ -34,14 +34,14 @@ $optionOn = in_array($values['field_type'], $optionTypes, true);
 .bke-input,.bke-textarea,.bke-select{width:100%;box-sizing:border-box;border:1px solid #e4e8f0;border-radius:10px;padding:0 14px;font-size:14px;color:var(--xk-text,#333);background:#fafbfc;outline:none;font-family:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
 .bke-input,.bke-select{height:44px}
 .bke-textarea{min-height:96px;padding:12px 14px;line-height:1.8;resize:vertical}
-.bke-input:focus,.bke-textarea:focus,.bke-select:focus{border-color:var(--xk-primary,#4e73df);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
+.bke-input:focus,.bke-textarea:focus,.bke-select:focus{border-color:var(--xk-primary);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
 .bke-hint{margin-top:6px;font-size:12px;color:var(--xk-muted,#999);line-height:1.5}
 .bke-radio-group{display:flex;gap:10px}
 .bke-radio-item{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#555}
 </style>
 
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-pen-to-square" style="color:var(--xk-primary,#2563eb)"></i>编辑预约表单</h1>
+  <h1><i class="fa-solid fa-pen-to-square"></i>编辑预约表单</h1>
   <div class="xk-page-actions">
     <button type="submit" form="fieldForm" class="xk-btn xk-btn-primary xk-btn-sm"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
   </div>

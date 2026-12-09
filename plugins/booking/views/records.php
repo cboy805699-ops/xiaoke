@@ -23,7 +23,7 @@ if ($flash !== null) {
 <style>
 .bkr-filter{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .bkr-btn{display:inline-flex;align-items:center;padding:7px 14px;border-radius:999px;background:var(--xk-card-bg,#fff);color:#666;font-size:13px;text-decoration:none;border:1px solid #e8ecf4}
-.bkr-btn.active{background:var(--xk-primary,#4e73df);color:#fff;border-color:var(--xk-primary,#4e73df)}
+.bkr-btn.active{background:var(--xk-primary);color:#fff;border-color:var(--xk-primary)}
 .bkr-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}
 .bkr-head{display:flex;align-items:center;gap:10px}
 .bkr-name{font-size:15px;font-weight:600;color:var(--xk-text,#333);flex:1}
@@ -33,14 +33,14 @@ if ($flash !== null) {
 .bkr-actions{margin-top:12px;padding-top:12px;border-top:1px solid var(--xk-border,#f0f2f7)}
 .bkr-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bkr-select,.bkr-input{border:1px solid #e4e8f0;border-radius:8px;padding:7px 10px;font-size:13px;outline:none;background:#fafbfc}
-.bkr-select:focus,.bkr-input:focus{border-color:var(--xk-primary,#4e73df);box-shadow:0 0 0 3px rgba(78,115,223,.1)}
+.bkr-select:focus,.bkr-input:focus{border-color:var(--xk-primary);box-shadow:0 0 0 3px rgba(78,115,223,.1)}
 .bkr-empty{padding:28px 0;text-align:center;color:var(--xk-muted,#94a3b8);font-size:13px}
 .bkr-empty i{display:block;font-size:26px;margin-bottom:8px;color:#c7d2fe}
 .xk-tag-info{background:#eff6ff;color:#1d4ed8}
 </style>
 
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-calendar-check" style="color:var(--xk-primary,#2563eb)"></i>预约记录</h1>
+  <h1><i class="fa-solid fa-calendar-check"></i>预约记录</h1>
   <div class="xk-page-actions">
     <a href="<?= e(TenantResolver::url('/booking')) ?>" class="xk-btn xk-btn-ghost xk-btn-sm"><i class="fa-solid fa-list-ul"></i> 表单字段</a>
   </div>

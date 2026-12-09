@@ -36,7 +36,7 @@ $statusOn = (int)$values['status'] !== 0;
 <style>
 /* 旧 css/pages/copybook.css 编辑页结构语义的 xk- 令牌等价实现（页面内 scoped） */
 .cbe-tip{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin-top:14px;border-radius:12px;background:linear-gradient(135deg,#f8faff 0%,#eef2ff 100%);border:1px solid rgba(78,115,223,.12);font-size:13px;color:#5a6b8c;line-height:1.6}
-.cbe-tip i{color:var(--xk-primary,#4e73df);margin-top:2px;flex-shrink:0}
+.cbe-tip i{color:var(--xk-primary);margin-top:2px;flex-shrink:0}
 .cbe-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:18px 16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}
 .cbe-card-head{display:flex;align-items:center;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--xk-border,#f0f2f7);font-size:15px;font-weight:600;color:var(--xk-text,#333)}
 .cbe-card-head i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
@@ -47,7 +47,7 @@ $statusOn = (int)$values['status'] !== 0;
 .cbe-input,.cbe-textarea,.cbe-select{width:100%;box-sizing:border-box;border:1px solid #e4e8f0;border-radius:10px;padding:0 14px;font-size:14px;color:var(--xk-text,#333);background:#fafbfc;outline:none;font-family:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
 .cbe-input,.cbe-select{height:44px}
 .cbe-textarea{min-height:120px;padding:12px 14px;line-height:1.8;resize:vertical}
-.cbe-input:focus,.cbe-textarea:focus,.cbe-select:focus{border-color:var(--xk-primary,#4e73df);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
+.cbe-input:focus,.cbe-textarea:focus,.cbe-select:focus{border-color:var(--xk-primary);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
 .cbe-kaiti{font-family:'KaiTi','楷体','STKaiti',serif}
 .cbe-hint{margin-top:6px;font-size:12px;color:var(--xk-muted,#999);line-height:1.5}
 .cbe-input.readonly{color:var(--xk-muted,#999);font-weight:400;background:#f3f5f9;cursor:default}
@@ -62,28 +62,28 @@ $statusOn = (int)$values['status'] !== 0;
 .cbe-preset-input-wrap .cbe-input{height:72px;font-size:28px;text-align:center}
 .cbe-toolbar{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .cbe-action-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 14px;background:#f4f6fb;color:#555;border:none;border-radius:8px;font-size:13px;cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
-.cbe-action-btn:hover{background:var(--xk-primary,#4e73df);color:#fff}
+.cbe-action-btn:hover{background:var(--xk-primary);color:#fff}
 .cbe-content-wrap{position:relative}
 .cbe-content-wrap .cbe-textarea{min-height:140px;font-size:20px}
 .cbe-char-count{margin-top:6px;text-align:right;font-size:12px;color:#aaa}
 .cbe-settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .cbe-settings-grid .cbe-field{margin-bottom:0}
-.cbe-settings-grid .cbe-input{text-align:center;font-weight:600;color:var(--xk-primary,#4e73df)}
+.cbe-settings-grid .cbe-input{text-align:center;font-weight:600;color:var(--xk-primary)}
 .cbe-status-group{display:flex;gap:10px}
 .cbe-status-option{flex:1;position:relative}
 .cbe-status-option input{position:absolute;opacity:0;pointer-events:none}
 .cbe-status-option label{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border:2px solid #e8ecf4;border-radius:12px;background:#fafbfc;cursor:pointer;transition:border-color .15s,background .15s}
 .cbe-status-option label i{font-size:18px;color:#999}
 .cbe-status-option label span{font-size:13px;font-weight:500;color:#666}
-.cbe-status-option input:checked + label{border-color:var(--xk-primary,#4e73df);background:#f0f4ff}
-.cbe-status-option input:checked + label i,.cbe-status-option input:checked + label span{color:var(--xk-primary,#4e73df)}
+.cbe-status-option input:checked + label{border-color:var(--xk-primary);background:#f0f4ff}
+.cbe-status-option input:checked + label i,.cbe-status-option input:checked + label span{color:var(--xk-primary)}
 .cbe-footer{display:flex;gap:10px;margin-top:4px}
 .cbe-footer .xk-btn{flex:1;justify-content:center}
 @media (max-width:480px){.cbe-settings-grid{grid-template-columns:1fr}.cbe-preset-row{flex-direction:column;align-items:center}.cbe-preset-input-wrap,.cbe-preset-input-wrap .cbe-input{width:100%}}
 </style>
 
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-pen-fancy" style="color:var(--xk-primary,#2563eb)"></i><?= $isEdit ? '编辑字帖' : '创建字帖' ?></h1>
+  <h1><i class="fa-solid fa-pen-fancy"></i><?= $isEdit ? '编辑字帖' : '创建字帖' ?></h1>
   <div class="xk-page-actions">
     <button type="submit" form="copybookForm" class="xk-btn xk-btn-primary xk-btn-sm"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
   </div>

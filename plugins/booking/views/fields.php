@@ -23,23 +23,23 @@ if ($flash !== null) {
 <style>
 .bkf-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:18px 16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}
 .bkf-card-head{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--xk-border,#f0f2f7);font-size:15px;font-weight:600;color:var(--xk-text,#333)}
-.bkf-card-head i{color:var(--xk-primary,#4e73df)}
-.bkf-card-head .bkf-all{margin-left:auto;font-size:13px;font-weight:400;color:var(--xk-info,#4e73df);text-decoration:none}
+.bkf-card-head i{color:var(--xk-primary)}
+.bkf-card-head .bkf-all{margin-left:auto;font-size:13px;font-weight:400;color:var(--xk-info);text-decoration:none}
 .bkf-item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--xk-border,#f0f2f7);flex-wrap:wrap}
 .bkf-item:last-child{border-bottom:none}
 .bkf-sort{flex-shrink:0}
 .bkf-sort input{width:64px;border:1px solid #e4e8f0;border-radius:8px;padding:7px 8px;font-size:13px;text-align:center;outline:none}
-.bkf-sort input:focus{border-color:var(--xk-primary,#4e73df);box-shadow:0 0 0 3px rgba(78,115,223,.1)}
+.bkf-sort input:focus{border-color:var(--xk-primary);box-shadow:0 0 0 3px rgba(78,115,223,.1)}
 .bkf-info{flex:1;min-width:160px}
 .bkf-label{font-size:14px;font-weight:500;color:var(--xk-text,#333)}
 .bkf-meta{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
-.bkf-type-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4e73df;font-size:11px}
+.bkf-type-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:var(--xk-primary-hover);font-size:11px}
 .bkf-name{font-size:12px;color:var(--xk-muted,#94a3b8)}
 .bkf-required{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#b45309;font-size:11px}
 .bkf-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bkf-record{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--xk-border,#f0f2f7)}
 .bkf-record:last-child{border-bottom:none}
-.bkf-avatar{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#eef2ff;color:#4e73df;display:flex;align-items:center;justify-content:center;font-size:14px}
+.bkf-avatar{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#eef2ff;color:var(--xk-primary-hover);display:flex;align-items:center;justify-content:center;font-size:14px}
 .bkf-rinfo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bkf-rname{font-size:14px;color:var(--xk-text,#333)}
 .bkf-rphone{font-size:12px;color:var(--xk-muted,#94a3b8)}
@@ -51,9 +51,9 @@ if ($flash !== null) {
 </style>
 
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-calendar" style="color:var(--xk-primary,#2563eb)"></i>预约表单管理</h1>
+  <h1><i class="fa-solid fa-calendar"></i>预约表单管理</h1>
   <div class="xk-page-actions">
-    <a href="<?= e(TenantResolver::url('/booking/fields/create')) ?>" class="xk-btn xk-btn-primary xk-btn-sm"><i class="fa-solid fa-plus"></i> 新建</a>
+    <a href="<?= e(TenantResolver::url('/booking/fields/create')) ?>" class="xk-btn-add" title="新建表单字段"><i class="fa-solid fa-plus"></i></a>
   </div>
 </div>
 
