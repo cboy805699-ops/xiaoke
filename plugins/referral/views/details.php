@@ -3,7 +3,12 @@
 use App\Tenant\TenantResolver;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
-admin_layout_header('推广明细', '教务');
+admin_layout_header('推广明细', '教务', '', false);
+?>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-chart-simple"></i>推广明细</h1>
+</div>
+<?php
 $tabs = [
     'referrals' => ['推荐关系', $referrals],
     'commissions' => ['用户佣金', $commissions],

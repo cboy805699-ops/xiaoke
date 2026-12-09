@@ -2,7 +2,7 @@
 /**
  * UI 重设计样板页回归（学员列表）。
  *
- * 覆盖：页头唯一 / 图标库接入 / 用户名保留 / 排序选中 / wx_ 访客过滤 /
+ * 覆盖：页头唯一 / 图标库接入 / 姓名上屏（username 不再上屏，对齐旧版）/ 排序选中 / wx_ 访客过滤 /
  *       老师仅见关联学员 / 管理员批量软删 / 老师批量删除 403。
  *
  * 运行（先起 8910 与 MySQL）：
@@ -155,9 +155,12 @@ $GLOBALS['__UI_PROMOTER_IDS'][] = (int)Db::scalar('SELECT LAST_INSERT_ID()');
 test('样板页：单一页头 + 图标库 + 用户名可见', function () use ($adminJar, $linked) {
     [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo');
     assert_same(200, $code, '学员列表应 200');
-    assert_same(1, substr_count($html, 'class="xk-page-head"'), '页头只能渲染一次');
+    // R3-1（qa 阻断修复复核）：学员列表页头已对齐旧版 page-title-box 形态，断言目标串同步
+    assert_same(1, substr_count($html, 'class="page-title-box'), '页头只能渲染一次（旧版 page-title-box 形态）');
     assert_true(str_contains($html, '/assets/portal/css/fontawesome/css/all.min.css'), '应加载图标字体');
-    assert_true(str_contains($html, $linked['username']), '用户名应保留在副行');
+    // R3-1（qa 阻断修复复核）：旧版列表行仅显示 real_name+手机副行，username 不再上屏——改为断言正确行为
+    assert_true(str_contains($html, 'UI关联学员'), '学员姓名应保留在列表行');
+    assert_false_ui(str_contains($html, $linked['username']), 'username 不再上屏（对齐旧版，列表行仅姓名+手机副行）');
     assert_true(str_contains($html, 'class="xk-footer-nav footer-nav'), '应含统一形态的底部导航');
     assert_false_ui(str_contains($html, 'class="xk-nav-link"'), '不应再有头部导航链接');
     // R3-0A（qa §3.4）：顶栏还原后旧 header 仍无导航链接（上断言保留），新增顶栏正断言
@@ -181,14 +184,15 @@ test('样板页：排序与搜索参数回显', function () use ($adminJar) {
 
 test('样板页：管理员可见全部正式学员，排除 wx_ 访客', function () use ($adminJar, $other, $guest) {
     [, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo&search=ui_');
-    assert_true(str_contains($html, $other['username']), '管理员应见其他学员');
-    assert_false_ui(str_contains($html, $guest['username']), 'wx_ 访客不应出现在正式学员列表');
+    // R3-1（qa 阻断修复复核）：页面不再渲染 username，以 real_name 作为可见性目标串（语义不变）
+    assert_true(str_contains($html, 'UI其他学员'), '管理员应见其他学员');
+    assert_false_ui(str_contains($html, 'UI访客'), 'wx_ 访客不应出现在正式学员列表');
 });
 
 test('样板页：老师仅见自己关联学员且无批量操作', function () use ($teacherJar, $linked, $other) {
     [, $html] = uiHttp($teacherJar, 'GET', UI_BASE . '/v2.php?_r=student&tenant=demo&search=ui_');
-    assert_true(str_contains($html, $linked['username']), '老师应见关联学员');
-    assert_false_ui(str_contains($html, $other['username']), '老师不应见非关联学员');
+    assert_true(str_contains($html, 'UI关联学员'), '老师应见关联学员');
+    assert_false_ui(str_contains($html, 'UI其他学员'), '老师不应见非关联学员');
     assert_false_ui(str_contains($html, 'id="batchForm"'), '老师不应看到批量删除表单');
 });
 
@@ -228,7 +232,13 @@ test('老师页：单一页头 + 旧版字段与分页链接保留', function ()
     foreach (['添加老师', '姓名', '用户名', '手机号', '邮箱', '入职时间'] as $needle) {
         assert_true(str_contains($html, $needle), "老师页应保留「{$needle}」");
     }
-    assert_true(str_contains($html, '共 ') && str_contains($html, '页'), '应保留分页信息');
+    // R3-1（qa 阻断修复复核）：分页对齐旧版 renderPagination（functions.php:3799，totalPages<=1 不渲染，
+    // 多页为首页/尾页+页码下拉形态，旧版本就无「共N条」文案）。demo 仅 2 名老师（单页），
+    // 故断言：单页无「共N条」残留 + 若渲染分页必为旧版形态（多页形态另由 qa 探针实测）。
+    assert_false_ui(str_contains($html, '共 ') && str_contains($html, '条'), '单页不应渲染「共N条」分页文案（对齐旧版）');
+    if (str_contains($html, 'class="pagination"')) {
+        assert_true(str_contains($html, 'pagination-jump-select'), '多页时应为旧版页码下拉形态');
+    }
 });
 
 test('系统设置页：单一页头 + 旧版信息结构保留', function () use ($adminJar) {

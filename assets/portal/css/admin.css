@@ -858,6 +858,484 @@ body.admin-backend .admin-action-badge {
   .xk-list-actions { width: 100%; justify-content: flex-end; }
 }
 
+/* ============ R3-1 高频精修（§1.3 组件映射：页头白卡 / 按钮 / tag / 表单 / 旧分页） ============ */
+/* 页头 = 旧 .page-title-box（css/admin-ui.css:18-100 原值移植） */
+body.admin-backend .page-title-box,
+body.admin-backend .xk-page-head {
+  background: var(--xk-surface);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: var(--xk-radius);
+  box-shadow: var(--xk-shadow);
+  padding: 14px 16px;
+  margin: 0 0 15px;
+}
+body.admin-backend .page-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+body.admin-backend .page-title {
+  display: flex;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--xk-text);
+  white-space: nowrap;
+  flex: 0 0 auto;
+  line-height: 1.3;
+  min-width: 4em;
+}
+body.admin-backend .page-title i {
+  color: var(--xk-primary);
+  margin-right: 8px;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+body.admin-backend .page-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+/* 标题右侧灰色计数（旧 student_list.css:12-17 .sl-count 同值） */
+body.admin-backend .sl-count,
+body.admin-backend .xk-count {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+body.admin-backend .xk-page-head h1 { gap: 0; }
+body.admin-backend .xk-page-head h1 i {
+  color: var(--xk-primary);
+  margin-right: 8px;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+body.admin-backend .xk-page-head h1 .xk-tag { margin-left: 8px; }
+/* 页头操作按钮（§1.3：实心蓝 20px 圆角、高 36px） */
+body.admin-backend .xk-page-actions .xk-btn { min-height: 36px; padding: 0 14px; }
+/* 页头圆形绿色新增按钮（旧 .page-title-btn-add，style.css:3505 / admin-ui.css:84） */
+body.admin-backend .xk-btn-add {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  border: 0;
+  background: linear-gradient(135deg, #1cc88a, #169b6b);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(28, 200, 138, 0.3);
+}
+body.admin-backend .xk-btn-add:hover { filter: brightness(1.05); background: linear-gradient(135deg, #1cc88a, #169b6b); color: #fff; }
+/* 绿色实心胶囊（旧 .page-title-btn.green，style.css:3468） */
+body.admin-backend .xk-btn-success { background: #1cc88a; border-color: #1cc88a; color: #fff; }
+body.admin-backend .xk-btn-success:hover { background: #169b6b; border-color: #169b6b; color: #fff; }
+/* 小按钮（§1.3：padding 6px 12px / 12px 字号） */
+body.admin-backend .xk-btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+/* 行内操作按钮 = 旧 .sl-act（css/student_list.css:267-299 原值移植） */
+body.admin-backend .xk-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #eee;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+body.admin-backend .xk-link-btn:hover {
+  background: #eef3ff;
+  color: #4e73df;
+  border-color: #c5d4f7;
+  text-decoration: none;
+}
+body.admin-backend .xk-link-btn.is-main { background: #0f766e; border-color: #0f766e; color: #fff; }
+body.admin-backend .xk-link-btn.is-main:hover { background: #0d9488; border-color: #0d9488; color: #fff; }
+/* 危险项 = 旧 .sl-more-menu a.is-danger：描边按钮红字（非实心红） */
+body.admin-backend .xk-link-btn.is-danger { background: #f8fafc; border-color: #eee; color: #dc2626; }
+body.admin-backend .xk-link-btn.is-danger:hover { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+/* 启用/已结算等绿色 tag（旧 spm-record-badge.done / copybook-status-on 同族） */
+body.admin-backend .xk-tag-success { background: #d1fae5; color: #065f46; }
+/* 表单控件（§1.3：42px 高 / #e2e8f0 / 10px 圆角 / focus #93c5fd + ring rgba(30,107,255,.12)） */
+body.admin-backend .xk-input,
+body.admin-backend .xk-select {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+body.admin-backend .xk-input:focus,
+body.admin-backend .xk-select:focus,
+body.admin-backend input:focus,
+body.admin-backend select:focus,
+body.admin-backend textarea:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.12);
+}
+/* 容器宽度对齐旧 .container（style.css:3386 ≥1024px 视口取 1024px） */
+body.admin-backend .xk-wrap { max-width: 1024px; }
+
+/* ---- 旧分页（css/style.css:2619-2808 renderPagination 配套样式原值移植） ---- */
+body.admin-backend .pagination { display: block; margin-top: 12px; padding: 0; }
+body.admin-backend .pagination-inner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+body.admin-backend .pagination-nav-group { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+body.admin-backend .pagination-nav-group.is-end { justify-content: flex-end; }
+body.admin-backend .pagination-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 16px;
+  background: #f5f7fa;
+  color: #4e73df;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+body.admin-backend .pagination-nav-btn:hover:not(.is-disabled) { background: #4e73df; color: #fff; text-decoration: none; }
+body.admin-backend .pagination-nav-btn.is-disabled { opacity: 0.45; pointer-events: none; color: #999; }
+body.admin-backend .pagination-pages { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
+body.admin-backend .pagination-jump { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; }
+body.admin-backend .pagination-jump-label { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+body.admin-backend .pagination-jump-select {
+  max-width: 92px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  outline: none;
+}
+body.admin-backend .pagination-jump-select:focus { border-color: #4e73df; background: #fff; box-shadow: none; }
+@media (max-width: 480px) {
+  body.admin-backend .pagination-inner { gap: 4px; padding: 10px 6px; }
+  body.admin-backend .pagination-nav-btn { min-height: 30px; padding: 0 7px; font-size: 11px; }
+  body.admin-backend .pagination-jump-label { display: none; }
+  body.admin-backend .pagination-jump-select { max-width: 78px; }
+}
+
+/* ---- 学生列表专属（css/student_list.css v6 原值移植；卡片外边距改由 .xk-wrap 内边距承担） ---- */
+body.admin-backend .sl-head .page-title-row { flex-wrap: nowrap; }
+body.admin-backend .sl-card {
+  background: #fff;
+  margin: 0 0 15px;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  overflow: visible;
+}
+body.admin-backend .sl-search-bar { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid #f1f5f9; }
+body.admin-backend .sl-sort {
+  flex: 0 0 72px;
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+}
+body.admin-backend .sl-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #fff;
+  outline: none;
+}
+body.admin-backend .sl-search-input:focus { border-color: #4e73df; box-shadow: none; }
+body.admin-backend .sl-search-btn {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #4e73df;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.admin-backend .sl-search-btn:hover { background: #3a5fc8; }
+body.admin-backend .sl-batch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #fafbfc;
+  border-bottom: 1px solid #f1f5f9;
+}
+body.admin-backend .sl-check-all { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b; cursor: pointer; }
+body.admin-backend .sl-check-all input,
+body.admin-backend .sl-check input { width: 15px; height: 15px; accent-color: #4e73df; cursor: pointer; }
+body.admin-backend .sl-batch-del {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+body.admin-backend .sl-empty { text-align: center; color: #94a3b8; padding: 40px 12px; font-size: 14px; }
+body.admin-backend .sl-list { display: flex; flex-direction: column; }
+body.admin-backend .sl-row { padding: 12px; border-bottom: 1px solid #f1f5f9; }
+body.admin-backend .sl-row:last-child { border-bottom: 0; }
+body.admin-backend .sl-row-main { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+body.admin-backend .sl-check { display: inline-flex; align-items: center; flex-shrink: 0; }
+body.admin-backend .sl-info { flex: 1; min-width: 0; }
+body.admin-backend .sl-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.admin-backend .sl-tag {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #fff7ed;
+  color: #ea580c;
+}
+body.admin-backend .sl-tag.is-off { background: #f1f5f9; color: #64748b; }
+body.admin-backend .sl-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.admin-backend .sl-hours {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #4e73df;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+body.admin-backend .sl-hours span { font-size: 11px; font-weight: 600; color: #94a3b8; }
+body.admin-backend .sl-hours.is-warn { color: #d97706; }
+body.admin-backend .sl-hours.is-low { color: #dc2626; }
+body.admin-backend .sl-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+body.admin-backend .sl-actions.is-simple { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.admin-backend .sl-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+body.admin-backend .sl-act.is-main { background: #0f766e; border-color: #0f766e; color: #fff; }
+body.admin-backend .sl-act:hover { background: #eef3ff; color: #4e73df; border-color: #c5d4f7; text-decoration: none; }
+body.admin-backend .sl-act.is-main:hover { background: #0d9488; border-color: #0d9488; color: #fff; }
+body.admin-backend .sl-more { position: relative; min-width: 0; }
+body.admin-backend .sl-more-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 108px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  z-index: 40;
+  overflow: hidden;
+}
+body.admin-backend .sl-more.is-open .sl-more-menu { display: block; }
+body.admin-backend .sl-more-menu a { display: block; padding: 10px 12px; font-size: 13px; color: #334155; text-decoration: none; }
+body.admin-backend .sl-more-menu a:hover { background: #f8fafc; text-decoration: none; }
+body.admin-backend .sl-more-menu a.is-danger { color: #dc2626; border-top: 1px solid #f1f5f9; }
+body.admin-backend .sl-member { position: relative; }
+body.admin-backend .sl-member-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  font-size: 15px;
+}
+body.admin-backend .sl-member-btn:hover,
+body.admin-backend .sl-member.is-open .sl-member-btn { background: #eef4ff; border-color: #bfdbfe; color: #1e6bff; }
+body.admin-backend .sl-member-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 148px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  z-index: 50;
+  overflow: hidden;
+}
+body.admin-backend .sl-member.is-open .sl-member-menu { display: block; }
+body.admin-backend .sl-member-menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  text-decoration: none;
+}
+body.admin-backend .sl-member-menu a i { width: 16px; text-align: center; color: #64748b; }
+body.admin-backend .sl-member-menu a:hover { background: #f8fafc; text-decoration: none; }
+body.admin-backend .sl-head .page-title-btn-add {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  background: #0f766e;
+  box-shadow: none;
+  border-radius: 10px;
+}
+body.admin-backend .sl-head .page-title-btn-add:hover { background: #0d9488; color: #fff; }
+body.admin-backend .sl-card .pagination { margin: 0; padding: 10px 12px 12px; border-top: 1px solid #f1f5f9; }
+body.admin-backend .sl-card .pagination-inner { box-shadow: none; padding: 0; background: transparent; }
+
+/* ---- 字帖生成（css/pages/copybook.css 管理卡片原值移植） ---- */
+body.admin-backend .copybook-admin-page { padding: 0 0 20px; }
+body.admin-backend .copybook-admin-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+body.admin-backend .copybook-admin-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+body.admin-backend .copybook-list-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'KaiTi', '楷体', 'STKaiti', serif;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+body.admin-backend .copybook-admin-card-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.admin-backend .copybook-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+body.admin-backend .copybook-type-gen { background: #eef3ff; color: #4e73df; }
+body.admin-backend .copybook-type-file { background: #fff3e0; color: #d97706; }
+body.admin-backend .copybook-status { flex-shrink: 0; font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 500; }
+body.admin-backend .copybook-status-on { background: #e8f5e9; color: #2e7d32; }
+body.admin-backend .copybook-status-off { background: #fff3e0; color: #ef6c00; }
+body.admin-backend .copybook-admin-meta { font-size: 13px; color: #888; margin-bottom: 12px; line-height: 1.5; }
+body.admin-backend .copybook-admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+body.admin-backend .copybook-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  background: #f4f6fb;
+  color: #555;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+body.admin-backend .copybook-action-btn:hover { background: #4e73df; color: #fff; text-decoration: none; }
+body.admin-backend .copybook-action-btn.danger:hover { background: #e74a3b; color: #fff; }
+body.admin-backend .copybook-empty {
+  background: #fff;
+  border-radius: 18px;
+  padding: 36px 24px 32px;
+  text-align: center;
+  box-shadow: 0 4px 18px rgba(78, 115, 223, 0.08);
+  border: 1px solid rgba(78, 115, 223, 0.08);
+}
+body.admin-backend .copybook-empty-title { font-size: 17px; font-weight: 600; color: #333; margin-bottom: 8px; }
+body.admin-backend .copybook-empty-desc { font-size: 14px; color: #999; line-height: 1.6; margin: 0; }
+
 /* ============ 打印 ============ */
 @media print {
   .header.admin-header, .xk-footer-nav, .no-print { display: none !important; }

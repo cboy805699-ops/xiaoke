@@ -3,13 +3,13 @@
 use App\Tenant\TenantResolver;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
-admin_layout_header('积分商品', '教务', TenantResolver::url('/points'));
+admin_layout_header('积分商品管理', '教务', '', false);
 ?>
-<div class="xk-card">
-    <div class="xk-card-head">
-        <strong>商品管理</strong>
-        <a class="xk-btn xk-btn-primary xk-btn-sm" href="<?= e(TenantResolver::url('/points/products/create')) ?>">+ 新增商品</a>
-    </div>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-gift"></i>商品管理</h1>
+  <div class="xk-page-actions">
+    <a class="xk-btn-add" href="<?= e(TenantResolver::url('/points/products/create')) ?>" title="新增商品"><i class="fa-solid fa-plus"></i></a>
+  </div>
 </div>
 
 <div class="xk-card xk-card-flush" style="margin-top:14px">

@@ -9,7 +9,7 @@ admin_layout_header('系统设置', '系统', '', false);
 admin_layout_flash($flash);
 ?>
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-gears" style="color:var(--xk-primary)"></i>系统设置</h1>
+  <h1><i class="fa-solid fa-gear"></i>系统设置</h1>
   <div class="xk-page-actions"><button type="submit" form="settings-form" class="xk-btn xk-btn-primary xk-btn-sm"><i class="fa-solid fa-floppy-disk"></i> 保存</button></div>
 </div>
 

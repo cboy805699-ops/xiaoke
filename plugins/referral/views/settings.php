@@ -28,9 +28,9 @@ if ($flash !== null) {
 admin_layout_header('佣金设置', '教务', '', false);
 ?>
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-cog" style="color:var(--xk-primary)"></i>佣金设置</h1>
+  <h1><i class="fa-solid fa-cog"></i>佣金设置</h1>
   <div class="xk-page-actions">
-    <button type="submit" form="settingsForm" class="xk-btn xk-btn-primary xk-btn-sm"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
+    <button type="submit" form="settingsForm" class="xk-btn xk-btn-success xk-btn-sm"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
   </div>
 </div>
 
@@ -96,7 +96,7 @@ admin_layout_header('佣金设置', '教务', '', false);
 </div>
 
 <div class="xk-form-row" style="margin-top:14px">
-  <button class="xk-btn xk-btn-primary" type="submit" form="settingsForm">保存设置</button>
+  <button class="xk-btn xk-btn-success" type="submit" form="settingsForm">保存设置</button>
   <a class="xk-btn xk-btn-ghost" href="<?= e(TenantResolver::url('/referral/withdraw-review')) ?>">提现审核</a>
 </div>
 

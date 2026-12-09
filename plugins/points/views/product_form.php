@@ -24,7 +24,7 @@ if ($flash !== null) {
 admin_layout_header($pageTitleText, '教务', '', false);
 ?>
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-gift" style="color:var(--xk-primary,#2563eb)"></i><?= e($pageTitleText) ?></h1>
+  <h1><i class="fa-solid fa-gift"></i><?= e($pageTitleText) ?></h1>
   <div class="xk-page-actions">
     <a class="xk-link-btn" href="<?= e($listUrl) ?>"><i class="fa-solid fa-arrow-left"></i> 返回</a>
   </div>

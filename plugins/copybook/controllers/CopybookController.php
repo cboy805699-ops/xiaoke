@@ -22,13 +22,32 @@ final class CopybookController
 
     public function index(Request $req): never
     {
+        // R3-1 功能缺口补回：旧 copybook_list.php 每页 15 条 + renderPagination（functions.php），
+        // 新版此前无分页。仅补 LIMIT/OFFSET 与总数查询，不改排序/字段/状态语义；
+        // 分页参数走 GET 且 intval 白名单校验。
+        $tenantId = TenantResolver::id();
+        $page = max(1, (int)$req->query('page', 1));
+        $perPage = 15;
+        $total = (int)Db::scalar('SELECT COUNT(*) FROM copybooks WHERE tenant_id = ?', [$tenantId]);
+        $pages = max(1, (int)ceil($total / $perPage));
+        if ($page > $pages) {
+            $page = $pages;
+        }
+        $offset = ($page - 1) * $perPage;
         $rows = Db::select(
             'SELECT b.*, c.name AS category_name FROM copybooks b
              LEFT JOIN copybook_categories c ON c.id = b.category_id
-             WHERE b.tenant_id = ? ORDER BY b.status DESC, b.sort_order DESC, b.id DESC',
-            [TenantResolver::id()]
+             WHERE b.tenant_id = ? ORDER BY b.status DESC, b.sort_order DESC, b.id DESC
+             LIMIT ' . $offset . ', ' . $perPage,
+            [$tenantId]
         );
-        Response::html(view('copybook::list', ['rows' => $rows]));
+        Response::html(view('copybook::list', [
+            'rows' => $rows,
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+            'perPage' => $perPage,
+        ]));
     }
 
     public function create(Request $req): never

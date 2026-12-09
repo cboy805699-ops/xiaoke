@@ -345,3 +345,54 @@ b2 非宫格项（ACTION_MAP 已登记或待迁移）：
 ### 8.3 终验结论
 
 **R3-0（全局视觉打底 + 管理首页宫格还原）：通过。** EXEC 42 锚点与三文件 diff 全量符合，F1 保护行原样，footer-nav.css 零改动，控制器/路由/SQL/CSRF 零改动，162/162 全绿，数据自清归零，无驳回项。可进入 commit。
+
+---
+
+## 9. R3-1 高频精修批 · pm 终验（2026-12-09）
+
+> 口径：只读审计。对象为 ui-dev 未 commit 工作区 diff（产品 15 文件 = admin.css + CopybookController.php + 13 视图，另 docs/E1-FUNCTION-GAPS.md 为 F3 缺口补登；qa 侧 docs/QA-R1.md 两节 + 2 个 tests/*.php 断言同步不随本批产品改动 commit 判定）。依据 `docs/R3-VISUAL-ROLLBACK-PLAN.md` §1.3/§1.4 与 R3-1 批次定义；qa 报告见 docs/QA-R1.md「R3-1 验证」+「R3-1 阻断修复复核」。
+
+### 9.1 逐项符合性结论
+
+| # | 核对项 | 结论 | 依据（抽查记录） |
+| --- | --- | --- | --- |
+| 1 | 11 页标题回退 | **符合** | student：`admin_layout_header('学生管理',…)`（文档 title）+ 可见「学生列表 + 共 N 人」（.sl-count）＝旧 student_list.php:119/131-132 逐字一致；course「课程管理」、teachers「老师管理」、settings「系统设置」、points list/manage「积分管理」、products 文档 title 改「积分商品管理」、referral details「推广明细」/settings「佣金设置」/withdraw_review「提现审核」、copybook「字帖生成」（可见+文档 title，与批次定义口径一致，旧版文档 title 字面为「字帖管理」，见 NOTE-3 裁定）。图标内联 `style="color:var(--xk-primary,…)"` 全部移除、由 token 统一。 |
+| 2 | 按钮形态（§1.3） | **符合** | 学生列表操作行 `.sl-act is-main`（详情，绿实心）＋编辑/提醒/更多描边（.sl-act）＋更多下拉删除 `is-danger` 红字＋confirm；批量删除/搜索按钮改旧 .sl-* 形态；teachers/products 添加改 `.xk-btn-add` 圆钮；referral settings 保存改 `xk-btn-success`（旧版保存钮绿实心形态）。 |
+| 3 | 列表行（§1.3） | **符合** | 学生列表行 = 复选框（isAdmin）+ real_name + 副行（手机 · 老师名）+ 课时数，**无圆形头像**（xk-avatar 已移除，username 不再上屏）＝旧版 .sl-row 同构；sl-tag 新生/禁用保留。 |
+| 4 | 分页（§1.3） | **符合** | `xk_legacy_pagination` 为旧 `modules/functions.php:3799 renderPagination` 逐字等价移植（本次对照源函数核实：totalPages≤1 不渲染、首页/尾页链接或禁用 span、`pagination-jump-select`「全部·第N页」下拉、jumpId 派生式相同）；student/teachers/copybook 三页接入，旧 xk-pager「共N条·第x/y页」移除。 |
+| 5 | 边界：布局/学员端/登录页未触碰 | **符合** | git status 18 文件中无 `_admin_layout.php`、`footer-nav.css`、学员端 6 页、`auth/views/login.php`。 |
+| 6 | 边界：admin.css :root 未动、R3-1 段作用域 | **符合** | admin.css diff +478/-0，无任何 :root 行；全部新增规则行（含 @media 内）均 `body.admin-backend` 前缀，仅 @media 包裹行本身裸写、其内部选择器已核全部带作用域。 |
+| 7 | 控制器改动边界 | **符合** | 全部控制器 diff 仅 `CopybookController::index`：新增 COUNT（同 tenant_id 同参）+ LIMIT/OFFSET 15 + GET page `(int)` 白名单 + `max(1,…)`/越界收敛末页 + 视图变量透传；`ORDER BY b.status DESC, b.sort_order DESC, b.id DESC` 与查询口径零改动。toggle/delete 等其余 action 未动。 |
+| 8 | 功能等价：student 13 项动作 | **符合（抽查 3 项）** | 编辑 `student/edit/{id}` 携排序/搜索/页码回跳 query（$editReturnQuery=$listQuery($page)）、提醒 `student/send-reminder?id=`、删除 `student/delete/{id}`+confirm（文案「删除后可在回收站恢复」保留）——href 与参数语义与 HEAD 版一致；批量删除 POST+CSRF、会员下拉三入口、搜索 GET sort+search 均保留（qa 已全量比对 13 项，结论一致）。 |
+| 9 | 功能等价：copybook toggle/delete | **符合** | 仍 GET 链接 `copybook/toggle/{id}`/`delete/{id}` + confirm；confirm 文案「确定切换状态？/确定删除该字帖？」与旧版 POST form confirm（copybook_list.php:141/147）文案一致；控制器未改这两个 action 的路由语义。 |
+| 10 | 功能等价：分页不改查询口径 | **符合** | copybook COUNT 与列表同 tenant_id；teachers 分页参数仅透传 search，URL 构建经 TenantResolver 与原 pageUrl 同源；无任何 SQL 口径变化。 |
+| 11 | 旧版对照抽查（各 2 处） | **符合** | ① `D:/xiaoke/pages/student_list.php:131` 可见标题「学生列表 + sl-count 共 N 人」＝新 diff 同构；`:228 .sl-act is-main` 详情按钮＝新 `.sl-act is-main` 同名同位。② `D:/xiaoke/pages/copybook_list.php:72` 可见标题「字帖生成」＝新一致；`:7-8,17` perPage=15 + LIMIT/OFFSET 分页＝新控制器同参同式。 |
+
+### 9.2 qa 报告 NOTE 裁定（4 条）
+
+| NOTE | 内容 | 裁定 |
+| --- | --- | --- |
+| NOTE-1 | 会员下拉「微信访客」未读计数徽标未移植（旧版 `$wxGuestCount>0` 时 `<em>` 红点） | **立单，排 R3-3 学员域批之后**。属数据透传缺口（控制器未透出计数），非视觉回归；记入 E1-FUNCTION-GAPS「学员域管理视角」关联条目，与 wx-guests 页面同域处理，不阻断本批。 |
+| NOTE-2 | points/referral 列表分页仍新形态（本批未接 xk_legacy_pagination） | **接受，属批次范围切分**。R3-1 批次定义的分页优先项为学生列表/老师管理/字帖生成（§1.3 明示），points/referral 列表分页回退归入 R3-2/R3-4 其余 a 类批，不立单。 |
+| NOTE-3 | copybook 文档 title「字帖管理」→「字帖生成」与旧版字面不同 | **接受，按批次定义口径**。§1.4 #7 明确回退「字帖生成」（旧版可见标题即「字帖生成」，仅 renderHeader 参数为「字帖管理」）；本批文档 title 取「字帖生成」与用户点名口径一致，视为有意决策，不回改、不立单。 |
+| NOTE-4 | payment openssl 环境项 + 真机截图比对建议 | openssl：**接受**——阻断修复复核轮 `OPENSSL_CONF` export 后 payment 16/16 未复现，确证为本机环境问题，与既往口径一致，不立单。真机截图比对：**立单排期（低优先级）**——qa 已完成 DOM/锚点级逐项对照，像素级真机核对留待 R3 全批完成后统一做一轮，避免逐批重复投入。 |
+
+### 9.3 终验结论
+
+**R3-1（高频精修批）：通过，同意合入。** 逐项 11 项核对全部符合；qa 两阻断（B1 details.php PHP 断裂、B2 断言同步）修复经复核 diff 确认在位（details.php `$tabs` 前已重开 `<?php`；tests 6 处断言同步未放宽语义）；全量 10 套件 162/162 全绿（payment 16/16）；样式边界（:root 未动、body.admin-backend 全作用域、布局/学员端/登录页零触碰）与控制器改动边界（仅 index 分页）干净；旧版抽查 4 处关键值逐字一致。4 条 NOTE 均已裁定（接受 2、立单 2，均不阻断）。
+
+**建议 commit 信息：**
+
+```
+R3-1 高频精修批：11 页管理端视觉回退 + copybook 分页补齐
+
+- admin.css：+478 行 R3-1 段（页头白卡 page-title-box / sl-* 列表 / 旧 renderPagination
+  分页 / copybook-admin-card），全部 body.admin-backend 作用域，:root 未动
+- 视图 13 页：标题回退（学生列表/字帖生成/积分商品管理等）、按钮形态对齐旧版
+  （详情绿实心/编辑提醒更多描边/删除红字）、列表行去头像去 username、
+  student/teachers/copybook 接入旧形态分页（首页/尾页+页码下拉）
+- CopybookController::index：补 COUNT + LIMIT 15 分页（GET page 白名单、越界收敛），
+  排序与租户口径零改动；toggle/delete 等其余 action 未动
+- 学员端 6 页/_admin_layout/footer-nav.css/登录页未触碰；测试随 qa 断言同步另行提交
+- 验证：qa 两节报告（docs/QA-R1.md），全量 162/162；pm 终验见 docs/PARITY-R1.md §9
+```

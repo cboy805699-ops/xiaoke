@@ -21,8 +21,8 @@ $links = [
 ];
 ?>
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-book" style="color:var(--xk-primary)"></i>课程管理
-    <span class="xk-tag xk-tag-muted">共 <?= e((string)count($rows)) ?> 门</span>
+  <h1><i class="fa-solid fa-book"></i>课程管理
+    <span class="xk-count">共 <?= e((string)count($rows)) ?> 门</span>
   </h1>
   <div class="xk-page-actions">
     <a class="xk-btn xk-btn-sm" href="<?= e(TenantResolver::url('course/renewal/edit')) ?>"><i class="fa-solid fa-gift"></i> 新增续费包</a>

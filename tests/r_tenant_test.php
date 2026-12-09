@@ -191,6 +191,8 @@ if ($serverUp) {
     $uniq = substr((string)microtime(true), -6);
     $adminName = 'rt_admin_' . $uniq;
     $studentName = 'rt_stu_' . $uniq;
+    // R3-1（qa 阻断修复复核）：列表行不再渲染 username，可见性断言改用 real_name（语义不变）
+    $studentReal = 'RT学员' . $uniq;
     Db::execute(
         'INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES (?, ?, ?, 3, ?, 1, NOW())',
         [$adminName, md5('rt_pass123'), 'RT管理员', PT_TENANT]
@@ -198,7 +200,7 @@ if ($serverUp) {
     $adminId = (int)Db::scalar('SELECT id FROM users WHERE username = ?', [$adminName]);
     Db::execute(
         'INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES (?, ?, ?, 1, ?, 1, NOW())',
-        [$studentName, md5('rt_pass123'), 'RT学员' . $uniq, PT_TENANT]
+        [$studentName, md5('rt_pass123'), $studentReal, PT_TENANT]
     );
     $studentId = (int)Db::scalar('SELECT id FROM users WHERE username = ?', [$studentName]);
     $GLOBALS['__RT_USER_IDS'] = [$adminId, $studentId];
@@ -212,10 +214,10 @@ if ($serverUp) {
         assert_same(302, $code, '登录成功应 302');
     });
 
-    test('HTTP：登录后不带 tenant 参数访问 _r=student，应恢复租户并渲染列表（修复强区分）', function () use ($studentName) {
+    test('HTTP：登录后不带 tenant 参数访问 _r=student，应恢复租户并渲染列表（修复强区分）', function () use ($studentReal) {
         [$code, $html] = http('GET', BASE . '/v2.php?_r=student');
         assert_same(200, $code, '学员列表应 200（修复前 tenant_id=0 列表为空/被拦）');
-        assert_true(str_contains($html, $studentName), '列表应含自建 pt 学员（证明租户上下文已恢复）');
+        assert_true(str_contains($html, $studentReal), '列表应含自建 pt 学员（证明租户上下文已恢复）');
     });
 
     test('HTTP：登录后不带 tenant 参数访问 _r=platform/site/home，应保持公共上下文不 403', function () {

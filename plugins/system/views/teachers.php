@@ -9,20 +9,59 @@ require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 $base = TenantResolver::url('system/teachers');
 $page = (int)($data['page'] ?? 1);
 $pages = max(1, (int)($data['pages'] ?? 1));
-$pageUrl = static fn (int $p): string => TenantResolver::url('system/teachers', array_filter([
-    'search' => $search !== '' ? $search : null,
-    'page' => $p > 1 ? $p : null,
-], static fn ($v) => $v !== null));
+
+/** 旧 modules/functions.php:3799 renderPagination 等价移植（样式见 admin.css R3-1 分页段） */
+if (!function_exists('xk_legacy_pagination')) {
+    function xk_legacy_pagination(int $total, int $page, int $perPage, string $path, array $params = []): void
+    {
+        $totalPages = (int)ceil($total / max(1, $perPage));
+        if ($totalPages <= 1) {
+            return;
+        }
+        $page = max(1, min($page, $totalPages));
+        $buildUrl = static fn (int $p): string => TenantResolver::url($path, array_merge($params, ['page' => $p]));
+        $jumpId = 'paginationJump_' . substr(md5($path . json_encode($params)), 0, 8);
+        ?>
+        <div class="pagination">
+            <div class="pagination-inner">
+                <div class="pagination-nav-group">
+                    <?php if ($page > 1): ?>
+                    <a href="<?= e($buildUrl(1)) ?>" class="pagination-nav-btn" title="首页">首页</a>
+                    <?php else: ?>
+                    <span class="pagination-nav-btn is-disabled">首页</span>
+                    <?php endif; ?>
+                </div>
+                <div class="pagination-pages">
+                    <label class="pagination-jump" for="<?= e($jumpId) ?>">
+                        <span class="pagination-jump-label">全部</span>
+                        <select id="<?= e($jumpId) ?>" class="pagination-jump-select" aria-label="跳转到页码"
+                            onchange="if(this.value){window.location.href=this.value;}">
+                            <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                            <option value="<?= e($buildUrl($i)) ?>"<?= $i === $page ? ' selected' : '' ?>>第<?= $i ?>页</option>
+                            <?php endfor; ?>
+                        </select>
+                    </label>
+                </div>
+                <div class="pagination-nav-group is-end">
+                    <?php if ($page < $totalPages): ?>
+                    <a href="<?= e($buildUrl($totalPages)) ?>" class="pagination-nav-btn" title="尾页">尾页</a>
+                    <?php else: ?>
+                    <span class="pagination-nav-btn is-disabled">尾页</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+}
 
 admin_layout_header('老师管理', '系统', '', false);
 admin_layout_flash($flash);
 ?>
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-chalkboard-user" style="color:var(--xk-primary)"></i>老师管理
-    <span class="xk-tag xk-tag-muted">共 <?= e((string)$data['total']) ?> 人</span>
-  </h1>
+  <h1><i class="fa-solid fa-user-tie"></i>老师管理</h1>
   <div class="xk-page-actions">
-    <a class="xk-btn xk-btn-primary xk-btn-sm" href="<?= e(TenantResolver::url('system/teachers/edit')) ?>"><i class="fa-solid fa-plus"></i> 添加老师</a>
+    <a class="xk-btn-add" href="<?= e(TenantResolver::url('system/teachers/edit')) ?>" title="添加老师"><i class="fa-solid fa-plus"></i></a>
   </div>
 </div>
 
@@ -62,7 +101,7 @@ admin_layout_flash($flash);
           <form method="post" action="<?= e($base) ?>" style="margin:0" onsubmit="return confirm('确定删除该老师？')">
             <?= Csrf::field() ?>
             <input type="hidden" name="delete_id" value="<?= (int)$t['id'] ?>">
-            <button type="submit" class="xk-link-btn is-danger" style="border:0;background:transparent">删除</button>
+            <button type="submit" class="xk-link-btn is-danger">删除</button>
           </form>
         </div>
       </div>
@@ -70,9 +109,10 @@ admin_layout_flash($flash);
   <?php endif; ?>
 </div>
 
-<div class="xk-pager">
-  <span>共 <?= e((string)$data['total']) ?> 条 · 第 <?= e((string)$page) ?>/<?= e((string)$pages) ?> 页</span>
-  <?php if ($page > 1): ?><a href="<?= e($pageUrl($page - 1)) ?>">上一页</a><?php endif; ?>
-  <?php if ($page < $pages): ?><a href="<?= e($pageUrl($page + 1)) ?>">下一页</a><?php endif; ?>
-</div>
+<?php
+$perPage = $pages > 0 ? max(1, (int)ceil((int)$data['total'] / $pages)) : 15;
+xk_legacy_pagination((int)$data['total'], $page, $perPage, 'system/teachers', array_filter([
+    'search' => $search !== '' ? $search : null,
+], static fn ($v) => $v !== null));
+?>
 <?php admin_layout_footer(); ?>

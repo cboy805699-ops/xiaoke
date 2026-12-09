@@ -157,3 +157,23 @@
 4. **E0-b 不可回退**：`assets/portal/css/footer-nav.css` 已由 E0-b 改蓝 `#1e6bff`（`docs/R3-VISUAL-ROLLBACK-PLAN.md:145`），F1/F2/R3 均不得改回绿色；两端底栏继续共用这一份 CSS。
 5. **E0 记录口径**：`docs/PARITY-R2-PLAN.md:180` 声明 E0「功能契约零改动」——本次 F1 正是补回 E0 未覆盖的 P4 初版遗留功能缺口，不推翻该声明；实施后应在 PARITY-R2 §6 后追加 F1 完成记录（视图功能 diff + 测试结果），并把 `homework/submit` 标记为「视觉 E0 已还原 / 功能 F1 已补齐」。
 6. **回归隔离**：F1 用 E0 commit 后的同一基线跑 162 用例；若 E0 尚未落库，只记录差异、不改他人文件、不 stash。F2 并入 R3 后按 R3 既有批次门禁执行。
+
+---
+
+## 5. F3 缺口补登（2026-12-09，协调者）：学员页误挂管理端顶栏（R3-0 波及，用户实测报告）
+
+**现象**：R3-0（8d050c9）重做 `_admin_layout.php` 顶栏后，走该布局的 6 个学员页（`checkin/{mine,checkin_form,record_edit,task_student}`、`homework/{mine,submit}`）顶部渲染出**管理端蓝紫渐变顶栏**（`header admin-header student-header`：机构名/校区切换/铃铛/管理设置下拉），学员视角视觉错误。用户以 `homework/mine` 与 `checkin/mine` 截图实测报告。
+
+**旧版基准**：学员端头部为独立组件 `D:/xiaoke/templates/student_header.php`（99 行，`renderHeader()` 按 `isAdminBackend()` 分流，modules/functions.php:3306-3316）：
+- 左：`logo-box logo-home-link`（点击回 `index.php?action=home`）+ 36px siteLogo（无则 `fa-graduation-cap`）+ `school-name` + `campus-name-sub`（is_head 态）
+- 右（登录学员）：铃铛 `msg-circle-btn` + 未读红点 + 消息弹窗（**最近 3 条**，点击跳 message_detail，底部「查看全部」）+ `avatar-btn` 32px 头像 + `userPopup`（标题「我的信息」：**剩余课时** stat / 个人中心 / 退出登录）
+
+**修复方案（F3 批）**：
+1. `_admin_layout.php` 新增 `admin_layout_student_topbar()`，按旧 student_header.php 移植；数据走 `PortalService::siteName/siteLogo/campusDisplay/unreadMessageCount` + `MessageService::list($uid,0,1,3)` + 剩余课时（新框架内等价实现，不调用旧 CampusService/renderUserAvatar）；JS `toggleMsgPopup/toggleUserPopup/closeUserPopup` 成对移植（与管理端三弹窗命名隔离，避免冲突）。
+2. 分流判定：`admin_layout_header()` 第 2 参 `$group === '学员'` 时渲染学员顶栏（6 页全部传 '学员'，已核实）；`admin_layout_nav()` 的 `$studentNav` 同步联动顶栏选择。
+3. `admin.css` 追加 `body.admin-backend` 下学员头样式（旧 style.css 中 `.header.student-header/.msg-*/.avatar-btn/.user-popup/.user-stat-*` 数值移植），不改 R3-0 已落的 token 与管理端规则行。
+4. `admin_layout_student_footer_nav()`（学员底栏）保持不变。
+
+**验收锚点（qa）**：S1 6 页顶部为 `header student-header`（无 `admin-header`）；S2 logo-box 可点击回 portal/home；S3 铃铛弹窗 ≤3 条 + 查看全部经 menuUrl；S4 头像 32px + userPopup 含剩余课时/个人中心/退出；S5 管理端页（admin-home 等）顶栏不受影响（仍 admin-header）；S6 学员底栏 5 项不变；S7 全量 162/162。
+
+**排期**：R3-1 高频批交付验证后立即执行（F3 只改 `_admin_layout.php` + `admin.css` 追加区块，与 R3-1 页面级 CSS 串行避免撞车）。

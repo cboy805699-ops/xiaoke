@@ -9,7 +9,7 @@ $reviewUrl = TenantResolver::url('/referral/withdraw-review');
 $tabs = ['pending' => '待审核(' . $counts['pending'] . ')', 'approved' => '待打款(' . $counts['approved'] . ')', 'done' => '已处理', 'all' => '全部'];
 ?>
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-clipboard-check" style="color:var(--xk-primary)"></i>提现审核</h1>
+  <h1><i class="fa-solid fa-clipboard-check"></i>提现审核</h1>
   <div class="xk-page-actions">
     <a class="xk-btn xk-btn-ghost xk-btn-sm" href="<?= e(TenantResolver::url('portal/admin-home')) ?>">返回</a>
     <a class="xk-btn xk-btn-ghost xk-btn-sm" href="<?= e(TenantResolver::url('/referral/settings')) ?>"><i class="fa-solid fa-cog"></i> 佣金设置</a>

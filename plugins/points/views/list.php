@@ -11,8 +11,11 @@ if ($pointsPresets === []) {
 }
 $presetsSaveUrl = TenantResolver::url('/points/presets/save');
 
-admin_layout_header('积分管理', '教务');
+admin_layout_header('积分管理', '教务', '', false);
 ?>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-star"></i>积分管理</h1>
+</div>
 <style>
 /* 旧 points_list 档位卡/弹窗的 xk- 等价实现（页面内 scoped） */
 .pl-preset-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}

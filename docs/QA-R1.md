@@ -604,3 +604,138 @@ E0-b 为纯 CSS 改动，无写操作；与 E0 共用一轮数据终核，全部
 ### R3-0 结论
 
 **通过（0 阻断，5 条非阻断 NOTE）。** 42 锚点：39 项运行时/静态实测 PASS，3 项（A13/B12/B13 相关）以声明值/静态分支核验并注明原因；全量 10 套件 162/162 全绿；测试数据自建自清归零；产品 3 文件 diff 范围与 R3-0-EXEC §0 上限一致，控制器/路由/CSRF/SQL 零改动。
+
+---
+
+## R3-1 验证（2026-12-09 · qa 独立验证）
+
+对象：ui-dev 未 commit 工作区 diff（15 文件）：`assets/portal/css/admin.css`（+478/-0）、`plugins/copybook/controllers/CopybookController.php`（唯一控制器改动）、`plugins/copybook/views/list.php`、`plugins/student/views/list.php`、`plugins/course/views/list.php`、`plugins/system/views/teachers.php`、`plugins/system/views/settings.php`、`plugins/points/views/{list,manage,product_form,products}.php`、`plugins/referral/views/{details,settings,withdraw_review}.php`、`docs/E1-FUNCTION-GAPS.md`。基线 HEAD=8d050c9（R3-0）。环境：8910 已有常驻服务（curl `_r=auth/login&tenant=demo` 200 直接复用，未自起）；旧基线 `D:/xiaoke` 全程只读；产品代码未 commit、qa 未改任何产品文件。
+
+### 1. 新旧逐页对照（12 页）
+
+对照基线：`D:/xiaoke/pages/*.php` + `css/admin-ui.css` / `css/student_list.css` / `css/pages/copybook.css`。
+
+| # | 页面 | 对照结论 | 关键实测 |
+| --- | --- | --- | --- |
+| 1 | student/list（旧 student_list.php+student_list.css v6） | **PASS** | 文档 title「学生管理」、可见标题「学生列表 + 共 N 人」；`.page-title-box/.sl-head/.sl-card/.sl-search-bar/.sl-row` 结构与旧版同构；行=复选框+姓名（real_name）+副行（手机 · 老师名）+课时数，**无头像**（sl-avatar 0 次）；sl-tag 新生(7日内)/禁用(status=0)；操作行「详情(sl-act is-main 绿实心)·编辑·提醒·更多下拉(赠课/退费/删除 is-danger 红+confirm)」；搜索栏 sort 三档 selected 回显 + search 回显；会员下拉 微信访客/绑定审核/回收站 + 绿色 + 新增；旧分页 `pagination-jump-select`（首页/尾页+「全部·第N页」下拉）与旧 `functions.php:3799 renderPagination` 逐字同构（xk_legacy_pagination 为原样移植）。**实测 15 行/页、pagination 三件套各 1 次** |
+| 2 | course/list（旧 course_list.php） | PASS | title「课程管理」、「共 N 门」改 `xk-count`（旧版同款灰字）、图标内联色移除由 token 统一；入口保留。HTTP 200 |
+| 3 | system/teachers（旧 teacher_list.php） | PASS | title「老师管理」、添加改 `xk-btn-add` 圆钮、删除红字按钮去内联样式、`xk-pager`「共N条·第x/y页」替换为旧版 pagination 形态（与旧版一致，旧版分页亦无“共N条”文案）。HTTP 200 |
+| 4 | system/settings（旧 system_settings.php） | PASS | title「系统设置」、保存按钮保留、图标改 fa-gear + token 色。HTTP 200 |
+| 5 | points/list（旧 points_list.php） | PASS | title「积分管理」+ 新增 `xk-page-head` 页头（demo 原被 points.manage 门禁，旗舰租户实测 200） |
+| 6 | points/products（旧 point_product_list.php） | PASS | title 对齐旧版「积分商品管理」（原为「积分商品」）、卡头改页头 + `xk-btn-add`。旗舰租户实测 200 |
+| 7 | points/manage、points/product_form | PASS（静态） | 仅图标内联色移除（对齐 token 图标色），结构/文案未动 |
+| 8 | referral/details（旧 referral_list.php） | **FAIL（阻断 B1）** | 见问题清单：页头 div 插入处 PHP 模式断裂 |
+| 9 | referral/settings（旧 commission_settings.php） | PASS | title「佣金设置」、保存改 `xk-btn-success`（绿实心，对齐旧版保存钮形态）。旗舰租户实测 200 |
+| 10 | referral/withdraw_review（旧 commission_withdraw_review.php） | PASS | title「提现审核」、图标 token 化、返回/佣金设置入口保留。旗舰租户实测 200 |
+| 11 | copybook/list（旧 copybook_list.php + copybook.css） | PASS | title「字帖生成」（按 R3-1 计划口径；旧版字面为「字帖管理」，见 NOTE-4）、页头三钮（字库管理/上传字帖/＋新建）、`copybook-admin-card` 卡片（楷体首字图标/类型徽标 PDF·图片·生成/状态胶囊 已启用·已停用/操作按钮 预览·编辑·停用·删除红字+confirm）。旗舰租户实测 200 |
+| 12 | 样式边界（admin.css R3-1 段） | PASS | diff +478/-0；新增选择器**全部** `body.admin-backend` 作用域（含 @media 内）、`:root` 未动（diff 零命中）、`footer-nav.css` 未动、`_admin_layout.php` 未动（git status 证实）、学员端/登录页文件未动、无裸全局选择器 |
+
+### 2. copybook 分页功能实测（旗舰租户 u13785082027，预存 3 条 + 自建 `ui_qa` 17 条 = 20 条）
+
+| 用例 | 实测 |
+| --- | --- |
+| 第 1 页（无参） | 15 卡（`copybook-admin-card` 45 次 ÷3 子串），页码下拉选中「第1页」 |
+| `&page=2` | 5 卡，选中「第2页」，首页=可点链接、尾页=禁用 span |
+| `&page=99`（越界） | 收敛末页：选中「第2页」、5 卡 |
+| `&page=0` / `&page=abc`（白名单外） | 收敛第 1 页、15 卡（`(int)` 强转 + `max(1,…)`） |
+| COUNT 与列表同条件 | 控制器 `SELECT COUNT(*) … WHERE tenant_id = ?` 与列表 `WHERE b.tenant_id = ?` 同参同租户（diff 证实）；20 条全部计入本租户 |
+| 控制器改动边界 | `git diff` 复核：仅新增 COUNT + LIMIT/OFFSET + page 白名单 + 越界 clamp + 视图变量透传；`ORDER BY` 字段与排序语义零改动 |
+
+### 3. 学员链回归
+
+- `homework/mine`、`checkin/mine` GET 均 200；demo（基础版）下为「功能未开通 homework.student / checkin.student」门禁页——**HEAD（8911 临时 worktree @8d050c9）复核表现完全相同**，非本批波及（本批 diff 未触碰 homework/checkin/portal 布局任何文件）。
+- `git status` 复核：本批 15 文件中无 `_admin_layout.php`、`footer-nav.css`、学员端 6 页、登录页。
+
+### 4. 功能零改动比对（student/list）
+
+- 渲染页提取全部动作 href 与 `git show HEAD:plugins/student/views/list.php` 逐一比对，**动作集合与参数语义完全一致**（13 项）：`student/detail/{id}`、`student/edit/{id}`(+排序/搜索/页码回跳 query)、`student/send-reminder?id=`、`student/gift-hours?id=`、`student/refund?id=`、`student/delete/{id}`+confirm、`student/batch-delete` POST+CSRF、`student/create`、`student/wx-guests`、`student/wx-bind`、`student/trash`、搜索 GET `student`(sort+search)、分页 URL 保留 search+sort+page。URL 编码形态（`%2F`）为框架层 `TenantResolver::url` 统一行为，非本批引入。
+- 写操作语义不变：批量删除/单个删除 confirm 文案保留（“删除后可在回收站恢复”），POST+CSRF 结构不变；老师角色操作收敛「详情+提醒」分支保留。
+- 全部动作路由 HTTP 抽测可达（detail/edit/send-reminder 学员角色 403 为既有权限语义，管理员侧正常）。
+
+### 5. 全量 10 套件结果（8910 常驻实例）
+
+| 套件 | 结果 |
+| --- | --- |
+| payment | 14/16（2 FAIL：`openssl_pkey_export` 无法导出私钥致 RSA2 两例失败，**本机 OpenSSL 环境问题**，本批 diff 无支付相关文件） |
+| referral | 18/18 |
+| p11a / p11b / p11c / p11d / p11e / p11f | 8/8、15/15、22/22、14/14、19/19、20/20 |
+| r_tenant | 7/8（1 FAIL，见 B2 根因②） |
+| ui_sample | **17/22（5 FAIL，见 B2 根因①）** |
+| 合计 | **154/162，未达 162/162 门禁**（无 [skip]） |
+
+**B2 根因分析（qa 独立定位，非臆测）**：
+① ui_sample 5 FAIL 中 4 条为**断言未随 R3-1 视觉口径同步**（R3-1 按旧版重写后为**正确行为**）：`xk-page-head` 唯一性断言（学生列表已改 `page-title-box`，与旧版一致）×1；username 上屏断言 ×2（旧版列表行本就只显示 real_name+手机副行，R3-1 对齐旧版后 username 不再出现在 HTML，实测 `ui_qa_stu` 0 次、`QA学员` 2 次）；老师页分页文案断言 ×1（「共 N 条」随 xk-pager 一并移除，对齐旧版）。第 5 条（homework/mine 应载 footer-nav.css）为**环境功能门**：demo 无 homework.student，页面为「功能未开通」，HEAD 复核同样表现，非本批回归。
+② r_tenant 1 FAIL 同根因①：租户恢复功能本身正常（页面 200、列表正常渲染），仅断言串 `rt_stu_*` 为 username，不再上屏。
+→ **需 ui-dev 按新口径同步 ui_sample 4 条 + r_tenant 1 条断言（或产品裁定恢复 username 上屏），同步后复跑至 22/22 与 8/8 方可合入。**
+
+### 6. 数据自清确认
+
+- 自建自清：`ui_qa` 用户 4（demo 管理员/学员 + 旗舰租户管理员）→ 0；`ui_qa` copybooks 17（旗舰租户）→ 0，**租户预存 3 条真实字帖未触碰**。
+- 套件自清复核：`ui_/rt_/pt_/wx_ui_` 前缀用户 = 0、`ui_` copybooks = 0。
+- 探针临时文件（qa_probe/r31_*、HEAD worktree 及 8911 临时服务）已全部删除/停止；`git status` 恢复为 15 文件产品 diff。未改任何台账正文（本节为追加）；未 commit；`D:/xiaoke` 只读。
+
+### 7. 问题清单
+
+**阻断：**
+- **B1 `plugins/referral/views/details.php:7-15` PHP 模式断裂**：R3-1 在 `admin_layout_header(...); ?>` 后插入 `xk-page-head` div 时未重开 `<?php`，导致 `$tabs = [...]` 数组与孤立 `?>` 以**源码文本直接上屏**（旗舰租户实测页面含字面 `$tabs = [`），且第 27 行 `foreach ($tabs …)` 的三个 tab 按钮（推荐关系/用户佣金/推广人佣金）全部消失。修复：`</div>` 后补 `<?php`（或将 `$tabs` 移回页头之前）。
+- **B2 测试断言未随 R3-1 同步（合入门禁）**：ui_sample 17/22 + r_tenant 7/8（根因见 §5）。产品行为本身与旧版一致、无功能回归，但 162/162 门禁未达成，需断言同步后复跑全绿。
+
+**非阻断 NOTE：**
+1. 会员下拉「微信访客」旧版带 `<em>` 未读计数徽标（`$wxGuestCount>0` 时），新版未移植（demo 0 访客不显现）；如需还原需控制器透传计数。
+2. payment 2 FAIL 为本机 openssl 私钥导出环境问题（本批无支付文件改动），建议按既往口径 `OPENSSL_CONF` export 后复跑确认。
+3. copybook 文档标题「字帖管理」→「字帖生成」：与 R3-1 任务口径一致，与旧版字面不同，备查。
+4. 老师页头「共 N 人」计数移除：对齐旧版（旧版计数仅在分页区/无），ui_sample 断言需同步（已并入 B2）。
+
+### R3-1 结论
+
+**有条件通过（2 阻断待处理）。** 逐页对照 12 页中 11 页 PASS（结构/标题/按钮形态/tag 色/分页形态与旧版一致，样式边界全部合规）；copybook 分页功能实测全过（15/页、翻页、越界/非法参数收敛、COUNT 同租户、控制器改动边界干净）；学生列表功能零改动比对 13 项动作全一致；学员链未被波及（HEAD 复核证实）。**合入前须：① 修复 B1 referral/details PHP 断裂；② 同步 B2 相关 5 条测试断言并复跑 ui_sample 22/22 + r_tenant 8/8 + 全量 162/162。** 数据已全部自清归零。
+
+---
+
+## R3-1 阻断修复复核（2026-12-09 · qa）
+
+对象：协调者修复的阻断①（`plugins/referral/views/details.php` $tabs 前重开 `<?php`）+ 阻断②断言同步（qa 改 `tests/ui_sample_test.php` + `tests/r_tenant_test.php`，不 commit）。环境：8910 常驻服务复用（curl `_r=auth/login&tenant=demo` 200）；`OPENSSL_CONF` 已 export；旧基线 `D:/xiaoke` 只读；产品代码零改动（git status 产品 diff 维持 15 文件 + docs/QA-R1.md 本节追加）。
+
+### 1. 阻断①（details.php）复核实测——通过
+
+旗舰租户（id=9，slug u13785082027，plan 3 含 referral.system）探针 `qa_probe/r31fix_probe.php`（qaf_ 前缀自建自清）：**22 ok / 0 FAIL**。实测值：
+
+- `php -l` 通过；登录 302；GET `/v2.php?_r=referral/details&tenant=u13785082027` **200**；
+- **源码不上屏**：响应无字面 `$tabs`、无字面 `foreach ($tabs`、无孤立 `?>` 文本；
+- **三个 tab 按钮渲染**：「推荐关系」「用户佣金」「推广人佣金」三个 `<a class="xk-btn …">` 齐全，默认 tab=referrals 为 `xk-btn-primary` 激活态；
+- **tab 切换链接正确**：三条 href 实测 `/v2.php?_r=referral%2Fdetails&amp;tab={referrals|commissions|promoter_commissions}`（`&` 转义为 `&amp;` 系 e() 输出，URL 语义正确）；tab=commissions / promoter_commissions / 回切 referrals 实测均 200、无源码上屏、激活态随 tab 正确切换；数据概览卡/设计系统卡片渲染正常。
+
+### 2. 阻断②：断言同步逐条说明（qa 改动，仅测试文件）
+
+原则：只改断言目标串/表达式至产品新行为（=旧版行为），不放宽语义；原断言错误行为的改为断言正确行为。
+
+| # | 文件:原行 | 旧断言 | 新断言 | 理由（产品新行为 = 旧版） |
+| --- | --- | --- | --- | --- |
+| 1 | ui_sample_test.php:158 | `substr_count($html,'class="xk-page-head"')===1` | `substr_count($html,'class="page-title-box')===1` | 学生列表页头已对齐旧版 `.page-title-box` 形态（list.php:78），`xk-page-head` 不再渲染；唯一性语义不变 |
+| 2 | ui_sample_test.php:160 | `str_contains($html, $linked['username'])`（用户名应保留在副行） | `str_contains($html,'UI关联学员')` + `assert_false_ui(str_contains($html,$linked['username']))` | 旧版列表行本就只显示 real_name+手机副行，username 不再上屏（实测 0 次）；改为断言正确行为（姓名上屏 + username 不上屏） |
+| 3 | ui_sample_test.php:184-185 | 管理员应见 `$other['username']` / 访客排除按 `$guest['username']` | 改按 real_name（`UI其他学员` / `UI访客`） | 同上：页面不再渲染 username，原 username 目标串已失效/恒真；real_name 语义等价（可见性/过滤判定） |
+| 4 | ui_sample_test.php:190-191 | 老师应见关联 `$linked['username']` / 不应见 `$other['username']` | 改按 real_name（`UI关联学员` / `UI其他学员`） | 同上 |
+| 5 | ui_sample_test.php:231 | `str_contains($html,'共 ') && str_contains($html,'页')` | 单页：`assert_false_ui(共…条)`；若渲染分页则须含 `pagination-jump-select` | 旧断言由 R3-1 已移除的 xk-pager「共N条·第x/y页」满足；新分页为旧版 `renderPagination` 原样移植（functions.php:3799-3803：totalPages≤1 整体不渲染，旧版无「共N条」文案）。demo 仅 2 名老师（单页）不渲染分页组件，与旧版同构。多页形态另由 qa 探针实测：自建 16 名老师（qaf_tch_，用后即删）共 18 名 → 2 页，`pagination-jump-select` 渲染、「第2页」option 在、page=2 selected、首页链接在、无「共N条」 |
+| 6 | r_tenant_test.php:218 | `str_contains($html, $studentName)`（rt_stu_* username） | `str_contains($html, $studentReal)`（`RT学员{uniq}`） | 同 #2：列表行不再渲染 username；real_name 含同一 $uniq 唯一性等价，「租户上下文已恢复」判定语义不变 |
+
+附注：ui_sample 文件头 docblock「用户名保留」同步改为「姓名上屏（username 不再上屏，对齐旧版）」。
+
+### 3. 环境数据回归发现与修复（非产品代码问题）
+
+复跑时 ui_sample 第 5 条 FAIL（homework/mine 应载 footer-nav.css）未随断言同步消失。定位：`plan_features` plan 1（demo）现仅 16 行，缺失 `homework.student`(feature_id 7) 与 `checkin.student`(9)——而 2026-09-11 生产备份（`D:/xiaoke/sql/news/school_hdbjwl_cn_20260911004343_backup.sql`，plan 1 = 18 行：feature_id 1-9,15-17,19-22,24,25）与 R3-0 终核记录（「plan_features plan_id=1 恢复 18 行原值」）均证实两行系原始数据；旧版 `modules/saas/routes.php:33-38` 亦以 `homework.student` 门控学员作业。**判定：共享库数据回归（R3-0 之后、R3-1 期间被删，无任何文档记载为 deliberate 改动），非产品缺陷。** 处置：当前 16 行先备份（`qa_probe/backup_plan_features_plan1_before_r31fix_20261209.json`）后补回 2 行，恢复至 18 行原值。恢复后 demo 学员 homework/mine 恢复正常渲染（底栏/菜单锚点齐），旧版同库同门控行为一致。
+
+### 4. 受影响套件复跑 + 全量回归门禁
+
+- 断言同步后即时复跑：**ui_sample 22/22、r_tenant 8/8**。
+- 全量 10 套件串行一轮（8910 常驻实例，`OPENSSL_CONF` 已 export；日志存 `qa_probe/r31fix_run/*.log`）：**payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22 = 162/162 全过，exit 全 0，无 FAIL、无 [skip]**。payment 本轮 **16/16**（此前 R3-1 轮 14/16 的 2 例 openssl 私钥导出环境 FAIL 在 export OPENSSL_CONF 后未复现，与既往口径一致，非产品问题）。
+
+### 5. 数据清理核对
+
+- 本轮自建自清：`qaf_` 前缀用户（4 名复核管理员 + 16 名 qaf_tch_ 多页实测老师）= 0，messages/student_courses 关联 0，cookie 临时文件已删。
+- 非本轮残留清理：`ui_diff_admin`/`ui_diff_stu`（tenant 9，2026-12-09 09:55:34 创建，疑为阻断①修复验证遗留）已备份 `qa_probe/backup_ui_diff_users_20261209.json` 后删除（关联表计数 0）。
+- 终核：users `ui_/rt_/pt_/wx_ui_/qaf_` 全 0；copybooks ui_qa 0；commission_settings 0；promoters 0；`plan_features` plan 1 = 18（原值，非残留）。
+- 探针 `qa_probe/r31fix_probe.php` 与两份备份 JSON 留档工作区；`D:/xiaoke` 只读；测试文件改动（2 个 tests/*.php）与 docs 本节均不 commit。
+
+### 阻断修复复核结论
+
+**通过，R3-1 达成合入条件。** ① 阻断①修复经旗舰租户 HTTP 实测 22/22（200、源码不上屏、三 tab 渲染、链接与激活态正确）；② 阻断② 6 处断言（ui_sample 5 处 + r_tenant 1 处，覆盖任务所指 4+1 条及同因失效的 2 处可见性负断言翻译）已按「与旧版一致」口径同步，未放宽任何功能语义；③ 附带定位并修复 plan 1 功能码数据回归（2 行，有备份有依据）；④ 全量 10 套件 162/162 全绿、无 FAIL 无 [skip]（payment 16/16）；⑤ 数据自建自清归零（含他人遗留 2 用户备份清理）。产品 15 文件 diff 未再动，可合入。

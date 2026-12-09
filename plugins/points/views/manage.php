@@ -64,7 +64,7 @@ $balance = (int)$balance;
 </style>
 
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-star" style="color:var(--xk-primary,#2563eb)"></i>积分管理
+  <h1><i class="fa-solid fa-star"></i>积分管理
     <span class="xk-tag"><?= e($student['real_name']) ?></span>
   </h1>
 </div>
