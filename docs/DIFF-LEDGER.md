@@ -160,3 +160,10 @@ Commit 建议：`fix(portal): 批次 A ACTION_MAP 补登 14 项（DF-001/002 兜
 
 结论：批次 B 通过（verified 待 qa 归档），准予提交；DF-001/DF-003 主路径缺口闭合，剩余兜底项均在批次 A 已登记或后续微批范围。
 Commit 建议：`fix(course,student): 批次 B 页面入口补回（DF-001/003）+ commissionUrl 落新路由（DF-002）\n\n- student/detail 补回 选择课程(adminOnly)/销课录入/课时记录 三入口，指向新路由（DF-003）\n- student_course_list 三类链接改直连 course/create|edit|delete|record-add、renewal/edit|delete（DF-001）；页面 0 处旧站 action 链接\n- 续费包删除 GET 链接改内联 POST+CSRF 表单（CoursePlugin:69 POST-only），confirm 文案/按钮形态与旧版逐字一致——守卫收紧已裁定接受\n- CoursePortalController addUrl 走新路由，legacy()/menuUrl 兜底保留\n- UserCenterController commissionUrl 改 /referral/commissions（referralUrl 仍 legacy，范围外备案）\n- QA：dfb 探针 28/28（2026-12-09 复跑）+ 全量 162/162 在册；QA-R1.md 待 qa 补记本批探针节`
+
+## 批次 C 首批（2026-12-09 · 协调者记录）
+- DF-005 id=0 创建分支：Banner/News/Points::productEdit/Course 四控制器（提交 4d16387）
+- DF-008 打卡详情 404→两分支 302（提交 4d16387）
+- DF-007 补卡开关 toggleMakeup（存储沿用 checkin_tasks.allow_makeup 列；任务书 getSetting 模式与旧行为不符，按旧行为执行）（提交 4d16387）
+- 测试：p11d 17/17、p11c 23/23、p11e 20/20、qa_dfc 探针 18/18；payment_test 2/16 与 d1_acceptance 2 为既有环境问题（stash 复跑确认与本批无关）
+- 遗留尾项：DF-004 KindEditor 富文本、DF-006 上传设置存根页、mc_ajax/register 择机
