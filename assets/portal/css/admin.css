@@ -1342,3 +1342,328 @@ body.admin-backend .copybook-empty-desc { font-size: 14px; color: #999; line-hei
   .xk-wrap, .wrap { margin: 0; padding: 0; max-width: none; }
   .xk-card, .panel, .bar { box-shadow: none; border-color: #ccc; }
 }
+
+/* ============ F3 学员端顶栏（旧 css/style.css:65-235,558-616,788-1160 原值移植） ============
+   作用域 body.admin-backend + .header.student-header:not(.admin-header)：
+   学员顶栏 class 为 "header student-header"（无 admin-header），
+   管理端顶栏 "header admin-header student-header" 不会被命中，R3-0 规则零改动。 */
+body.admin-backend .header.student-header:not(.admin-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 15px;
+  background: white;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 99;
+}
+body.admin-backend .header.student-header:not(.admin-header) .header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  flex-shrink: 0;
+}
+body.admin-backend .header.student-header:not(.admin-header) .logo-box {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+body.admin-backend .header.student-header:not(.admin-header) .logo-home-link {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+body.admin-backend .header.student-header:not(.admin-header) .logo-home-link:hover { text-decoration: none; }
+body.admin-backend .header.student-header:not(.admin-header) .logo-home-link:hover .school-name {
+  color: #224abe;
+}
+body.admin-backend .header.student-header:not(.admin-header) .logo {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  background: linear-gradient(135deg, #4e73df, #224abe);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+  margin-right: 8px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+body.admin-backend .header.student-header:not(.admin-header) .logo img,
+body.admin-backend .header.student-header:not(.admin-header) .site-header-logo {
+  width: 36px;
+  height: 36px;
+  max-width: 36px;
+  max-height: 36px;
+  object-fit: cover;
+  display: block;
+  border: 0;
+  vertical-align: top;
+}
+body.admin-backend .header.student-header:not(.admin-header) .school-name {
+  font-size: 17px;
+  font-weight: bold;
+  color: #4e73df;
+}
+body.admin-backend .header.student-header:not(.admin-header) .logo-text-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  position: relative;
+}
+body.admin-backend .header.student-header:not(.admin-header) .logo-box .school-name {
+  line-height: 1.25;
+  font-size: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+body.admin-backend .header.student-header:not(.admin-header) .campus-name-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.2;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.admin-backend .header.student-header:not(.admin-header) .campus-name-sub.is-head {
+  color: #059669;
+}
+body.admin-backend .header.student-header:not(.admin-header) .avatar-btn,
+body.admin-backend .header.student-header:not(.admin-header) .msg-circle-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-circle-btn {
+  position: relative;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-circle-btn i {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f5f7fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #666;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-circle-btn .msg-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  background: #e74a3b;
+  border-radius: 50%;
+  display: none;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-circle-btn .msg-badge.active {
+  display: block;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup-wrap {
+  position: relative;
+  flex-shrink: 0;
+  overflow: visible;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  transform: none;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+  width: 260px;
+  max-width: min(280px, calc(100vw - 24px));
+  z-index: 1200;
+  margin-top: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup.active {
+  display: block;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup-header {
+  padding: 12px 15px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #333;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup-close {
+  background: none;
+  border: none;
+  color: #999;
+  font-size: 14px;
+  cursor: pointer;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup-body {
+  max-height: 200px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-empty {
+  padding: 20px;
+  text-align: center;
+  color: #999;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-item {
+  padding: 12px 15px;
+  border-bottom: 1px solid #f5f5f5;
+  cursor: pointer;
+  text-align: center;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-item:last-child {
+  border-bottom: none;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-item-title {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 5px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-item-time {
+  font-size: 12px;
+  color: #999;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-item-new {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #ff4d4f;
+  vertical-align: 2px;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup-footer {
+  padding: 12px 15px;
+  text-align: center;
+  border-top: 1px solid #eee;
+}
+body.admin-backend .header.student-header:not(.admin-header) .msg-popup-footer a {
+  color: #4e73df;
+  font-size: 14px;
+  text-decoration: none;
+}
+body.admin-backend .header.student-header:not(.admin-header) .avatar-btn { line-height: 0; }
+body.admin-backend .header.student-header:not(.admin-header) .user-avatar {
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+  line-height: 1;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-avatar-initial {
+  background: linear-gradient(135deg, #4e73df, #224abe);
+  color: #fff;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-avatar-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  width: 200px;
+  z-index: 100;
+  margin-top: 5px;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup.active {
+  display: block;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-header {
+  padding: 12px 15px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #333;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-close {
+  background: none;
+  border: none;
+  color: #999;
+  font-size: 14px;
+  cursor: pointer;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-body {
+  padding: 15px;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-stats-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 15px;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-stat-box {
+  text-align: center;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-stat-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #4e73df;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-stat-label {
+  font-size: 12px;
+  color: #666;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-btn {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  background: #4e73df;
+  color: white;
+  border-radius: 6px;
+  text-align: center;
+  text-decoration: none;
+  font-size: 14px;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-btn:hover {
+  background: #224abe;
+  text-decoration: none;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-btn.logout {
+  background: #e74a3b;
+  margin-top: 10px;
+}
+body.admin-backend .header.student-header:not(.admin-header) .user-popup-btn.logout:hover {
+  background: #be2617;
+}

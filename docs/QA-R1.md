@@ -739,3 +739,65 @@ E0-b 为纯 CSS 改动，无写操作；与 E0 共用一轮数据终核，全部
 ### 阻断修复复核结论
 
 **通过，R3-1 达成合入条件。** ① 阻断①修复经旗舰租户 HTTP 实测 22/22（200、源码不上屏、三 tab 渲染、链接与激活态正确）；② 阻断② 6 处断言（ui_sample 5 处 + r_tenant 1 处，覆盖任务所指 4+1 条及同因失效的 2 处可见性负断言翻译）已按「与旧版一致」口径同步，未放宽任何功能语义；③ 附带定位并修复 plan 1 功能码数据回归（2 行，有备份有依据）；④ 全量 10 套件 162/162 全绿、无 FAIL 无 [skip]（payment 16/16）；⑤ 数据自建自清归零（含他人遗留 2 用户备份清理）。产品 15 文件 diff 未再动，可合入。
+
+## F3 验证（2026-12-09 · qa 独立验证）
+
+**范围**：ui-dev 未提交改动 2 文件——`plugins/portal/views/_admin_layout.php`（+155/-4）+ `assets/portal/css/admin.css`（+325）；新增 `admin_layout_student_topbar()`，`admin_layout_header()` 按 `$group==='学员'` 分流、`admin_layout_nav()` 按 `$studentNav` 分流；旧基准 `D:/xiaoke/templates/student_header.php` + `css/style.css`。环境：8910 常驻实例复用（探针前 curl 200），租户 u13785082027（id 9），探针 `qa_f3_` 前缀自建自清。
+
+### 1. 运行时探针（qa_f3_ 学员/管理员双会话，22/22 PASS，exit 0）
+
+| # | 锚点 | 结论 | 实测值 |
+| --- | --- | --- | --- |
+| S1-1 | checkin/mine | PASS | HTTP 200；`class="header student-header"` 命中；无 `class="header admin-header` |
+| S1-2 | checkin/checkin_form（checkin/checkin/{task_id}） | PASS | 同上 |
+| S1-3 | checkin/record_edit（checkin/record-edit/{record_id}） | PASS | 同上（自建打卡任务+记录供 200） |
+| S1-4 | checkin/task_student（checkin/task-student） | PASS | 同上 |
+| S1-5 | homework/mine | PASS | 同上 |
+| S1-6 | homework/submit | PASS | 同上 |
+| S2 | logo-box 回首页 | PASS | href=`/v2.php?_r=portal%2Fhome`（menuUrl 映射 portal/home），GET 200 |
+| S3a | 铃铛未读红点 | PASS | 插入 3 条 qa_f3_ 未读消息后 `msg-badge active` 命中 |
+| S3b | 消息弹窗 ≤3 条 | PASS | `class="msg-item"` 计数 = 3（管理端同函数为 5 条口径，学员页实测 3） |
+| S3c | 查看全部经 menuUrl | PASS | footer href=`/v2.php?_r=portal/message/list`，GET 200；msg-item 详情 `portal/message_detail` 跳转 GET 200 |
+| S3d | 消息自清后空态 | PASS | 删除测试消息后红点熄灭 + `msg-empty`（暂无消息）+ 弹窗无 qa_f3_ 残留 |
+| S4a | avatar-btn 32px | PASS | `avatar-btn` 存在，`avatarHtml(...,32)` 内联 `width:32px;height:32px`（声明值；浏览器级核验工具不可用，样式来源见 §2） |
+| S4b | userPopup 三要素 | PASS | `id="userPopup"` + 「剩余课时」stat + 个人中心（href=`portal/user/center` GET 200）+ 退出登录（portal/logout） |
+| S5-1 | portal/admin-home | PASS | HTTP 200；`class="header admin-header student-header"` 命中；无 `logo-home-link`、无学员 `id="userPopup"`（管理端为 `id="userPopupAdmin"`） |
+| S5-2 | checkin/index（管理端） | PASS | 同上 |
+| S6 | 学员底栏 | PASS | `<nav class="xk-footer-nav footer-nav">` ×1，底栏项实测 5 项，无 `admin-footer-nav` |
+| — | 学员/管理员登录 | PASS | 学员/管理员 md5 密码登录均 302 → portal/home（学员走 Auth::login md5 兼容路径） |
+
+### 2. CSS 边界核验
+
+- `git diff assets/portal/css/admin.css`：**纯末尾追加**（@@ -1342,3 +1342,328 @@，删除行 0），`:root` 与 R3-0/R3-1 已落规则行零触碰（diff 中无任何 `-` 行、无 `:root` 行）。
+- 作用域隔离：新增规则全部为 `body.admin-backend .header.student-header:not(.admin-header)` 前缀；管理端顶栏 class 为 `header admin-header student-header`，被 `:not(.admin-header)` 排除，不会被新规则命中（管理页 S5 实测佐证）。学员页 HTML 中出现的 `admin-header` 字符串仅为本顶栏自身 JS 的 `:not(.admin-header)` 选择器（2 处），属预期隔离写法。
+- 声明值抽查（新 admin.css vs 旧 `D:/xiaoke/css/style.css`，逐值一致）：顶栏 padding 12px 15px / 白底 / shadow `0 2px 5px rgba(0,0,0,.05)` / sticky z-99；logo 36px 圆形渐变 `linear-gradient(135deg,#4e73df,#224abe)`；school-name 17px bold `#4e73df`；campus-name-sub 12px 500 `#64748b`（is-head 绿）；msg-badge 8px `#e74a3b`（active 显）；msg-popup `top calc(100%+8px)` / 圆角 10 / shadow `0 8px 28px rgba(15,23,42,.18)` / width 260px / max-width min(280px,calc(100vw-24px)) / z-1200；avatar 32px。浏览器级 computed 样式核验工具本轮不可用，以声明值逐值核对替代并如实注明。
+- 缓存版本号 `?v=20261208r3` → `?v=20261209f3`（_admin_layout.php 内，防缓存常规做法）。
+
+### 3. 功能零改动核验
+
+- `git status --short`：仅 2 个修改文件（_admin_layout.php、admin.css），6 个学员视图（checkin/{mine,checkin_form,record_edit,task_student}、homework/{mine,submit}）、全部控制器、路由、SQL **零触碰**。
+- 函数体逐字节比对（HEAD vs 工作区，PHP AST 级括号配对提取）：`admin_layout_topbar()` **函数体一致（零改动）**；`admin_layout_student_footer_nav()` **函数体一致（零改动）**。diff 中布局文件其余改动仅为：新增 student_topbar 函数、header/nav 两处分流分支、CSS 版本号。
+
+### 4. 全量回归（S7）
+
+- 10 套件串行一轮（8910 常驻实例，`OPENSSL_CONF` 已 export；日志存 `qa_probe/f3_full_run/*.log`）：**payment 16 / r_tenant 8 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / ui_sample 22 = 162/162 全过，exit 全 0，无 FAIL、无 [skip]**。
+- 备注：不 export `OPENSSL_CONF` 时 payment 的 RSA2 两例因本机 PHP CLI `openssl_pkey_new` 无法生成密钥而 FAIL（与 QA-R1 §R3-1 阻断修复复核 §4 记载同因，环境问题非产品缺陷）；export 后 16/16。日志中「FAIL XML」为微信回调协议文案，非用例失败。
+
+### 5. 数据自清确认
+
+- 本轮自建：qa_f3_stu*/qa_f3_adm*（tenant 9，role 1/3）、checkin_tasks/checkin_records 各 1、messages×3（qa_f3_ 前缀标题）。
+- 探针 finally 块按自建 id 精确清理；终核 `users LIKE 'qa\_f3\_%'`=0、`messages title LIKE 'qa\_f3\_%'`=0。未触碰其他前缀（ui_/pt_/rt_/qaf_/wx_ui_ 等）任何数据。
+- 8910 为既有常驻实例（非本轮自起），保持运行未停。
+
+### 6. 问题分级清单
+
+| 级别 | 项 | 说明 |
+| --- | --- | --- |
+| 阻断 | 无 | — |
+| 非阻断 NOTE-1 | 学员头像 32px 与弹窗样式为声明值核验 | 本轮浏览器级 DOM/computed 样式核验工具不可用；值均与旧 style.css 逐值一致且作用域隔离已实测，风险极低。后续如有浏览器核验条件可补一轮目检 |
+| 非阻断 NOTE-2 | `admin_layout_nav()` 分流处注释缩进异常（无害） | 新增分流注释行缩进与原结构不一致，纯外观，不影响行为 |
+| 非阻断 NOTE-3 | 学员 md5 密码登录成功即被升级为 password_hash | 既有 Auth::login 兼容行为（旧版等价），测试账号随清理删除，无影响 |
+
+### F3 验证结论
+
+**通过（0 阻断，3 条非阻断 NOTE），F3 达成合入条件。** 6 学员页顶栏全部切换为旧版形态学员头（`header student-header`，无 admin-header）、logo 回首页、铃铛红点+3 条弹窗+查看全部、32px 头像+我的信息弹窗（剩余课时/个人中心/退出）实测可用；管理端两页顶栏形态与弹窗 id 零波及；学员底栏 5 项不变；CSS 纯追加且作用域隔离正确、旧值逐值一致；管理端顶栏函数体与 6 个学员视图/控制器逐字节零改动；全量 162/162 全绿；qa_f3_ 数据自清归零。

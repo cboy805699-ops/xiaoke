@@ -396,3 +396,62 @@ R3-1 高频精修批：11 页管理端视觉回退 + copybook 分页补齐
 - 学员端 6 页/_admin_layout/footer-nav.css/登录页未触碰；测试随 qa 断言同步另行提交
 - 验证：qa 两节报告（docs/QA-R1.md），全量 162/162；pm 终验见 docs/PARITY-R1.md §9
 ```
+
+---
+
+## 10. F3 学员顶栏还原 · pm 终验（2026-12-09 追加）
+
+> 对象：ui-dev 未提交 diff——`plugins/portal/views/_admin_layout.php`（+155/-4）+ `assets/portal/css/admin.css`（+325）。依据 `docs/E1-FUNCTION-GAPS.md` §5 缺口单与 `docs/QA-R1.md`「F3 验证」节（qa：S1~S7 全 PASS、162/162）。pm 本节为只读静态复核，未跑任何用例、未改代码。
+
+### 10.1 逐项核对结论
+
+| # | 核对项 | 结论 | 依据 |
+| --- | --- | --- | --- |
+| 1a | `admin_layout_student_topbar()` 与旧 `student_header.php` 逐段对照（抽查 logo-box / 铃铛弹窗 3 条上限 / avatar-btn 32px / userPopup 我的信息三要素） | **符合** | 四要素逐段一致：logo-box 整体可点回 `index.php?action=home`（经 menuUrl 落 portal/home）+ 36px logo（无则 `fa-graduation-cap`）+ school-name + campus-name-sub is-head 态；铃铛 `msg-circle-btn`+红点 active 态+弹窗 `MessageService::list($uid,0,1,3)` 取 3 条（管理端同函数为 5 条，学员页实测 3，qa S3b）+ 详情跳 message_detail + 底部「查看全部」→ message_list；`avatar-btn` 内联 `avatarHtml(...,32)`；userPopup 标题「我的信息」+ 剩余课时 stat + 个人中心 + 退出登录。JS 四函数成对移植且与管理端命名隔离（QA-R1 F3 §1 S2~S4 全 PASS） |
+| 1b | 分流条件覆盖与不误伤 | **符合** | 全库 grep `admin_layout_header(`：第 2 参 `'学员'` 恰好仅 6 处——`checkin/{mine,checkin_form,record_edit,task_student}` + `homework/{mine,submit}`，与缺口单 6 页名单逐页一致；其余全部为 教务/系统/内容/管理页。`admin_layout_nav(` 全部 14 处调用均为 `('教务')` 且未传第 2 参（studentNav 恒 false → 走管理端顶栏），`$studentNav=true` 分支当前无调用点、为缺口单方案 §2 预留，不误伤任何管理页。管理页实测 S5-1/S5-2（admin-home、checkin/index）仍 `header admin-header student-header`，零波及 |
+| 2a | 管理端 `admin_layout_topbar()` 函数体零改动 | **符合** | 以 `sed` 括号配对提取 HEAD 与工作区函数体逐字节 diff：**完全一致**（TOPBAR_IDENTICAL）；`admin_layout_student_footer_nav()` 同法比对亦一致（FOOTER_IDENTICAL）。布局文件其余改动仅为：新增 student_topbar 函数、header/nav 两处分流分支、CSS 版本号 `?v=20261209f3` |
+| 2b | admin.css 纯末尾追加、`:root` 未动 | **符合** | `git diff assets/portal/css/admin.css` 删行 0（唯一 `-` 行为 diff 头），追加自 @@ -1342,3 起 325 行；diff 中无 `:root` 行，R3-0/R3-1 已落规则零触碰。新增规则全部 `body.admin-backend .header.student-header:not(.admin-header)` 前缀，与管理端顶栏 class 互斥 |
+| 2c | 无控制器/视图/SQL 改动 | **符合** | `git status --short`：产品改动仅 2 文件（admin.css、_admin_layout.php）+ `docs/QA-R1.md`（qa 自身报告追加）；无任何控制器/路由/业务视图/SQL；6 个学员视图文件零触碰。注：工作区另有未跟踪 `docs/SKIN-PROPOSALS.md`，非本批产物，不并入本 commit |
+| 3 | 数据来源合规 + 剩余课时 SQL 语义等价 | **符合** | 顶栏未调用旧 `CampusService`/`renderUserAvatar`/`getStudentRemainingHours`；数据全部走 `PortalService::siteName/siteLogo/campusDisplay/unreadMessageCount/avatarHtml/formatDate/formatHours/remainingHours` + `MessageService::list`。`PortalService::remainingHours`（PortalService.php:77-89）与旧 `functions.php:459-472 getStudentRemainingHours` 逐项等价：同为 `course_records` 按 `student_id` 过滤、`SUM(hours)`、record_type 常量一致（新 `RECORD_TYPE_RECHARGE=2/DEDUCT=1` ↔ 旧 `config.php:149-150` 同值）、`购买−扣除` 口径、租户条件同为拼接 `tenantAnd`/`sqlTenantAnd`；仅返回形态 fetchOne 数组→scalar 浮点，语义不变 |
+| 4 | qa 三条 NOTE 裁定 | 见 10.2 | — |
+| 5 | 未移植项裁定 | 见 10.3 | — |
+
+### 10.2 qa NOTE 裁定（3 条）
+
+| NOTE | 内容 | 裁定 |
+| --- | --- | --- |
+| NOTE-1 | 头像 32px 与弹窗样式为声明值核验（浏览器级 computed 工具本轮不可用） | **接受。** 声明值已与旧 `style.css` 逐值一致（顶栏 padding/shadow/sticky、logo 36px 渐变、school-name 17px、campus-sub 12px、msg-popup 260px/z-1200、avatar 32px 等），且作用域 `:not(.admin-header)` 隔离已经 S5 运行时实测；纯 CSS 值核对的可信度足够，不构成合入风险。同意 qa 建议：R3 全批完成后统一做一轮真机/浏览器目检（与 R3-1 终验 NOTE-4 真机截图比对项并轨），不立新单 |
+| NOTE-2 | `admin_layout_nav()` 分流处注释缩进与原结构不一致 | **接受，不修。** 纯注释外观，php -l 与运行行为无影响；要求 ui-dev 为缩进返工会引入无意义 diff 噪音 |
+| NOTE-3 | 学员 md5 密码登录成功即被升级为 password_hash | **接受。** 属新框架 `Auth::login` 既有兼容行为（旧版登录同为 md5 校验语义，升级 hash 为安全增益），测试账号随探针清理删除，无数据残留、无行为回退风险，不需任何处置 |
+
+### 10.3 未移植项裁定（旧 student_header.php 的 menu-circle-btn / nav-login-btn）
+
+| 项 | 裁定 |
+| --- | --- |
+| `menu-circle-btn` 汉堡菜单 + `student-dropdown-menu`（关于我们/课程展示/师资力量/新闻中心/公开课程/收费标准/联系我们 7 个公开页链接） | **接受不移植，不立单。** 该汉堡菜单服务旧站公开页访客场景；本批 6 个学员页均为登录态功能页（checkin/homework 域），其导航职责已由学员底栏 5 项（S6 实测）承担，公开页入口在学员首页（portal/home）另行承载。缺口单 §5 修复方案亦未将其列入移植范围，属批次定义内的有意裁剪而非遗漏 |
+| `nav-login-btn` 未登录「登录」按钮 + `openLoginModal()` | **接受不移植，不立单。** 6 页均挂登录守卫：未登录访问 302 去登录页（旧版同语义），学员顶栏的未登录分支在本布局下不可达（`$isLoggedIn=false` 时 header-right 渲染为空，不影响页面守卫行为），按钮无实际触发场景 |
+
+### 10.4 终验结论
+
+**F3：通过，同意合入（0 阻断，qa 3 条 NOTE 全部裁定为接受，2 项未移植项裁定为有意裁剪不立单）。** 依据：① diff 与缺口单 §5 方案逐条一致（新函数、双分流、CSS 追加、底栏不动四项全中）；② 学员顶栏四要素抽查与旧 student_header.php 逐段一致；③ 分流恰覆盖 6 学员页且管理页零误伤（grep 全调用点 + S5 实测双证）；④ 管理端顶栏/学员底栏函数体与 HEAD 逐字节零改动、admin.css 纯追加且 `:root` 未动、无控制器/视图/SQL 改动；⑤ 剩余课时为新框架等价实现，SQL 口径与旧 `getStudentRemainingHours` 语义相同（购买−扣除、同表同常量同租户条件）；⑥ qa S1~S7 全 PASS + 全量 162/162 全绿。
+
+**建议 commit 信息：**
+
+```
+F3 学员顶栏还原：6 学员页退出管理端蓝紫顶栏，按旧 student_header.php 移植学员头
+
+- _admin_layout.php：新增 admin_layout_student_topbar()（logo-box 回首页/36px logo/
+  机构名+校区名、铃铛弹窗最近 3 条+红点+查看全部、32px 头像+我的信息弹窗：
+  剩余课时/个人中心/退出；JS 四函数成对移植并与管理端命名隔离）；
+  admin_layout_header 按 $group==='学员'、admin_layout_nav 按 $studentNav 分流；
+  admin_layout_topbar()/admin_layout_student_footer_nav() 函数体零改动
+- admin.css：末尾追加 325 行学员头样式（旧 style.css 原值移植），
+  全部 body.admin-backend .header.student-header:not(.admin-header) 作用域，
+  :root 与 R3-0/R3-1 规则零触碰；CSS 版本号 ?v=20261209f3
+- 数据走 PortalService/MessageService 新框架实现，不调用旧函数；
+  剩余课时口径与旧 getStudentRemainingHours 语义等价（course_records 购买−扣除）
+- 未移植（有意裁剪）：menu-circle-btn 汉堡菜单 / nav-login-btn（6 页均登录态，
+  见 docs/PARITY-R1.md §10.3）
+- 验证：qa S1~S7 全 PASS（docs/QA-R1.md「F3 验证」节），全量 10 套件 162/162；
+  pm 终验见 docs/PARITY-R1.md §10
+```

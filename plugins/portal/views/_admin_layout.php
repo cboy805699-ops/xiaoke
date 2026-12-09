@@ -10,7 +10,7 @@
 /** 设计系统样式表地址（带时间戳防缓存） */
 function admin_layout_css(): string
 {
-    return '/assets/portal/css/admin.css?v=20261208r3';
+    return '/assets/portal/css/admin.css?v=20261209f3';
 }
 
 /** 图标字体（管理宫格与新版列表均使用 fa-solid 图标） */
@@ -234,6 +234,143 @@ JS;
     echo '<script>' . $js . '</script>';
 }
 
+/** 学员端顶栏（F3 · 旧 templates/student_header.php 逐值移植）：左 logo-box 链接回学员首页
+ *  + 36px logo/机构名/校区名副行；右（登录学员）铃铛消息弹窗（最近 3 条）+ 32px 头像 +
+ *  「我的信息」弹窗（剩余课时/个人中心/退出登录）。数据全部走新框架
+ *  PortalService / MessageService / PortalPlugin::ACTION_MAP，不调用旧函数。
+ *  与管理端 admin_layout_topbar() 同页互斥渲染，class 为 header student-header（无 admin-header）。 */
+function admin_layout_student_topbar(): void
+{
+    $e = 'htmlspecialchars';
+    $uid = (int)\App\Auth\Session::get('user_id', 0);
+    $isLoggedIn = $uid > 0 && \App\Auth\Auth::isUserLoggedIn();
+    $siteName = \Plugin\portal\PortalService::siteName();
+    $logoImg = \Plugin\portal\PortalService::siteLogo();
+    $campus = $isLoggedIn ? \Plugin\portal\PortalService::campusDisplay() : null;
+
+    echo '<div class="header student-header">';
+    // 左区：logo-box 整体可点，回学员首页（旧 index.php?action=home）
+    echo '<a href="' . $e(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=home'), ENT_QUOTES, 'UTF-8') . '" class="logo-box logo-home-link"><div class="logo">';
+    if ($logoImg !== '') {
+        echo '<img src="' . $e($logoImg, ENT_QUOTES, 'UTF-8') . '" alt="" class="site-header-logo" width="36" height="36">';
+    } else {
+        echo '<i class="fa-solid fa-graduation-cap"></i>';
+    }
+    echo '</div><div class="logo-text-wrap"><div class="school-name">' . $e($siteName, ENT_QUOTES, 'UTF-8') . '</div>';
+    if ($campus !== null) {
+        echo '<div class="campus-name-sub' . (!empty($campus['is_head']) ? ' is-head' : '') . '">'
+            . $e((string)($campus['name'] ?? ''), ENT_QUOTES, 'UTF-8') . '</div>';
+    }
+    echo '</div></a>';
+    // 右区：消息铃铛 + 头像（仅登录学员）
+    echo '<div class="header-right">';
+    if ($isLoggedIn) {
+        $unread = \Plugin\portal\PortalService::unreadMessageCount();
+        echo '<div class="msg-popup-wrap">'
+            . '<button type="button" class="msg-circle-btn" onclick="toggleMsgPopup()">'
+            . '<i class="fa-solid fa-bell"></i>'
+            . '<span class="msg-badge' . ($unread > 0 ? ' active' : '') . '"></span></button>'
+            . '<div class="msg-popup" id="msgPopup"><div class="msg-popup-header">'
+            . '<span class="msg-popup-title">最新消息</span>'
+            . '<button type="button" class="msg-popup-close" onclick="closeMsgPopup()">×</button></div>'
+            . '<div class="msg-popup-body">';
+        // 最近 3 条（旧 getStudentNavData recentMessages 口径）
+        $recent = [];
+        try {
+            $recent = \Plugin\portal\MessageService::list($uid, 0, 1, 3)['rows'] ?? [];
+        } catch (\Throwable $e2) {
+            $recent = [];
+        }
+        if ($recent === []) {
+            echo '<div class="msg-empty">暂无消息</div>';
+        } else {
+            foreach ($recent as $msg) {
+                $detail = \Plugin\portal\PortalPlugin::menuUrl('index.php?action=message_detail&id=' . (int)$msg['id']);
+                echo '<div class="msg-item" onclick="location.href=\'' . $e($detail, ENT_QUOTES, 'UTF-8') . '\'">'
+                    . '<div class="msg-item-title">'
+                    . ((int)($msg['is_read'] ?? 1) === 0 ? '<span class="msg-item-new"></span>' : '')
+                    . $e((string)$msg['title'], ENT_QUOTES, 'UTF-8') . '</div>'
+                    . '<div class="msg-item-time">'
+                    . $e(\Plugin\portal\PortalService::formatDate((string)($msg['created_at'] ?? '')), ENT_QUOTES, 'UTF-8')
+                    . '</div></div>';
+            }
+        }
+        echo '</div><div class="msg-popup-footer"><a href="'
+            . $e(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=message_list'), ENT_QUOTES, 'UTF-8')
+            . '">查看全部</a></div></div></div>';
+        // 头像按钮（32px，PortalService::avatarHtml 等价旧 renderUserAvatar）
+        $name = (string)(\App\Auth\Session::get('real_name', '') ?: \App\Auth\Session::get('username', ''));
+        echo '<button type="button" class="avatar-btn" onclick="toggleUserPopup()">'
+            . \Plugin\portal\PortalService::avatarHtml(\App\Auth\Session::get('avatar'), $name, 32)
+            . '</button>';
+        // 我的信息弹窗：剩余课时（course_records 购买-扣除汇总）+ 个人中心 + 退出登录
+        $remaining = 0.0;
+        try {
+            $remaining = \Plugin\portal\PortalService::remainingHours($uid);
+        } catch (\Throwable $e2) {
+            $remaining = 0.0;
+        }
+        echo '<div class="user-popup" id="userPopup"><div class="user-popup-header">'
+            . '<span class="user-popup-title">我的信息</span>'
+            . '<button type="button" class="user-popup-close" onclick="closeUserPopup()">×</button></div>'
+            . '<div class="user-popup-body"><div class="user-stats-row"><div class="user-stat-box">'
+            . '<div class="user-stat-value">' . $e(\Plugin\portal\PortalService::formatHours($remaining), ENT_QUOTES, 'UTF-8') . '</div>'
+            . '<div class="user-stat-label">剩余课时</div></div></div>'
+            . '<a href="' . $e(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=user_center'), ENT_QUOTES, 'UTF-8') . '" class="user-popup-btn">'
+            . '<i class="fa-solid fa-user"></i> 个人中心</a>'
+            . '<a href="' . $e(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=logout'), ENT_QUOTES, 'UTF-8') . '" class="user-popup-btn logout">'
+            . '<i class="fa-solid fa-sign-out-alt"></i> 退出登录</a>'
+            . '</div></div>';
+    }
+    echo '</div></div>';
+    // 顶栏 JS（student_header.php 成对移植：消息弹窗 / 我的信息弹窗开合 + document.click 外闭互斥。
+    //  函数名 toggleMsgPopup/closeMsgPopup/toggleUserPopup/closeUserPopup 与管理端
+    //  toggleMsgPopup/closeMsgPopup/toggleCampusMenu/toggleUserPopupAdmin 隔离：
+    //  两类顶栏同页只渲染其一，学员页内仅本脚本定义这些全局名，行为各自正确）
+    $js = <<<'JS'
+(function () {
+    function msgPopupEl() { return document.getElementById('msgPopup'); }
+    function userPopupEl() { return document.getElementById('userPopup'); }
+    window.closeMsgPopup = function () {
+        var p = msgPopupEl();
+        if (p) p.classList.remove('active');
+    };
+    window.toggleMsgPopup = function () {
+        var p = msgPopupEl();
+        if (!p) return;
+        var u = userPopupEl();
+        if (u) u.classList.remove('active');
+        p.classList.toggle('active', !p.classList.contains('active'));
+    };
+    window.closeUserPopup = function () {
+        var u = userPopupEl();
+        if (u) u.classList.remove('active');
+    };
+    window.toggleUserPopup = function () {
+        var u = userPopupEl();
+        if (!u) return;
+        var p = msgPopupEl();
+        if (p) p.classList.remove('active');
+        u.classList.toggle('active', !u.classList.contains('active'));
+    };
+    document.addEventListener('click', function (e) {
+        var msgWrap = document.querySelector('.header.student-header:not(.admin-header) .msg-popup-wrap');
+        var p = msgPopupEl();
+        if (p && p.classList.contains('active') && msgWrap && !msgWrap.contains(e.target)) {
+            window.closeMsgPopup();
+        }
+        var avatarBtn = document.querySelector('.header.student-header:not(.admin-header) .avatar-btn');
+        var u = userPopupEl();
+        if (u && u.classList.contains('active') && avatarBtn
+            && !avatarBtn.contains(e.target) && !u.contains(e.target)) {
+            window.closeUserPopup();
+        }
+    });
+})();
+JS;
+    echo '<script>' . $js . '</script>';
+}
+
 /** 管理端底部导航（对齐旧 templates/admin_footer.php：menus.role_type=2） */
 function admin_layout_footer_nav(): void
 {
@@ -296,8 +433,13 @@ function admin_layout_nav(string $group = '教务', bool $studentNav = false): v
         . '<link rel="stylesheet" href="' . admin_layout_footer_css() . '">'
         // 简版页 body 已生成：补挂 admin-backend 作用域，使顶栏/宫格规则生效
         . '<script>document.body.classList.add(\'admin-backend\');</script>';
-    admin_layout_topbar();
-    if ($studentNav) {
+        // 顶栏分流（F3）：学员简版骨架（studentNav=true）同样渲染学员顶栏
+        if ($studentNav) {
+            admin_layout_student_topbar();
+        } else {
+            admin_layout_topbar();
+        }
+        if ($studentNav) {
         admin_layout_student_footer_nav();
     } else {
         admin_layout_footer_nav();
@@ -321,7 +463,12 @@ if (!function_exists('admin_layout_header')) {
             . '<link rel="stylesheet" href="' . admin_layout_footer_css() . '">'
             . ($extraCss !== '' ? '<link rel="stylesheet" href="' . $e($extraCss, ENT_QUOTES, 'UTF-8') . '">' : '')
             . '</head><body class="admin-backend">';
-        admin_layout_topbar();
+        // 顶栏分流（F3）：学员页（第 2 参 '学员'）渲染学员顶栏，其余仍管理端顶栏
+        if ($group === '学员') {
+            admin_layout_student_topbar();
+        } else {
+            admin_layout_topbar();
+        }
         echo '<div class="xk-wrap">';
         if ($showHead) {
             echo '<div class="xk-page-head"><h1>' . $e($title) . ' <span class="xk-tag">' . $e($group) . '</span>'
