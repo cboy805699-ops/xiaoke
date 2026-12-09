@@ -167,7 +167,10 @@ function admin_layout_topbar(): void
     echo '<div class="user-popup-divider"></div>'
         . '<a href="' . $e(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=logout'), ENT_QUOTES, 'UTF-8') . '" class="user-popup-menu-item logout">'
         . '<i class="fa-solid fa-right-from-bracket"></i><span>退出</span></a>'
-        . '</div></div></div></div>';
+        . '</div></div></div></div>'
+        // 闭合顶栏 .header（旧 templates/admin_header.php:152 对齐；缺失时 <div class="xk-wrap">
+        // 与整页内容会嵌进 display:flex + sticky 的渐变顶栏，致 logo/铃铛/设置错位重叠）
+        . '</div>';
     // 顶栏 JS（admin_header.php:363-409 成对移植 + 消息弹窗开合；document.click 互斥）
     $js = <<<'JS'
 (function () {
