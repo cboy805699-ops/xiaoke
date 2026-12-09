@@ -3,7 +3,7 @@
 use App\Tenant\TenantResolver;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
-admin_layout_header('推广人详情', '教务', TenantResolver::url('/referral/promoters'));
+admin_layout_header('推广人详情', '教务', '', false);
 $types = [1 => '固定金额', 2 => '按比例', 3 => '课时奖励'];
 $commissionLabel = $types[(int)$promoter['commission_type']] ?? '未知';
 if ((int)$promoter['commission_type'] === 3) {
@@ -14,10 +14,16 @@ if ((int)$promoter['commission_type'] === 3) {
     $commissionValueText = '¥' . number_format((float)$promoter['commission_value'], 2);
 }
 ?>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-user"></i>推广人详情</h1>
+  <div class="xk-page-actions">
+    <a class="xk-link-btn" href="<?= e(TenantResolver::url('/referral/promoters')) ?>">← 返回</a>
+    <a class="xk-btn xk-btn-primary" href="<?= e(TenantResolver::url('/referral/promoters/edit/' . $promoter['id'])) ?>">编辑</a>
+  </div>
+</div>
 <div class="xk-card">
     <div class="xk-card-head">
         <strong><?= e($promoter['name']) ?> <span class="xk-tag <?= (int)$promoter['status'] === 1 ? 'xk-tag-success' : 'xk-tag-muted' ?>"><?= (int)$promoter['status'] === 1 ? '启用' : '禁用' ?></span></strong>
-        <a class="xk-link-btn is-main" href="<?= e(TenantResolver::url('/referral/promoters/edit/' . $promoter['id'])) ?>">编辑</a>
     </div>
     <div class="xk-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
         <div class="xk-stat"><b><?= (int)$promoter['total_referrals'] ?></b><span>推荐人数</span></div>

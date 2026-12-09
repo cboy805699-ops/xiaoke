@@ -801,3 +801,65 @@ E0-b 为纯 CSS 改动，无写操作；与 E0 共用一轮数据终核，全部
 ### F3 验证结论
 
 **通过（0 阻断，3 条非阻断 NOTE），F3 达成合入条件。** 6 学员页顶栏全部切换为旧版形态学员头（`header student-header`，无 admin-header）、logo 回首页、铃铛红点+3 条弹窗+查看全部、32px 头像+我的信息弹窗（剩余课时/个人中心/退出）实测可用；管理端两页顶栏形态与弹窗 id 零波及；学员底栏 5 项不变；CSS 纯追加且作用域隔离正确、旧值逐值一致；管理端顶栏函数体与 6 个学员视图/控制器逐字节零改动；全量 162/162 全绿；qa_f3_ 数据自清归零。
+
+---
+
+## R3-2 验证（qa 独立复核，2026-12-09）
+
+对象：未 commit 工作区 R3-2 批（基线 ee1013e）：referral/{promoter_list,promoter_detail,promoter_form}、copybook/{categories,form,upload}、booking/{fields,field_form,records} 共 9 页 + admin.css 末尾追加 is-settle；admin_home 静态复核零改动。8910 复用既有常驻实例（curl auth/login=200，未自起未停）。
+
+### 1. 逐页新旧对照（D:/xiaoke 只读基线）
+
+| 页 | 旧版（pages/*.php + 旧 css） | 新版实测（GET 200 + markup 断言） | 结论 |
+| --- | --- | --- | --- |
+| promoter_list 推广人管理 | page-title 白卡 + fa-user-plus；列表头圆形绿加号（page-title-btn-add 36px 渐变 135deg #1cc88a→#169b6b，style.css:3505）；行内 详情/编辑/核销/删除 | `<h1><i fa-user-plus>推广人管理</h1>` + `xk-btn-add`（admin.css:923 同值渐变）+ `xk-link-btn is-main` 详情 + `xk-link-btn is-settle` 核销 | 一致 |
+| promoter_detail 推广人详情 | fa-user；页头按钮位「编辑」=.page-title-btn #4e73df 实心蓝（style.css:3450）；返回 chevron | 页头 `<i fa-user>推广人详情` + `xk-btn xk-btn-primary`（#4e73df，admin.css:519）编辑 + 「← 返回」 | 一致 |
+| promoter_form 添加/编辑推广人 | fa-user-plus；edit 态页头「详情」=.page-title-btn.outline 透明蓝描边（style.css:3493）；保存=.pl-form-btn.save 渐变 #1cc88a→#169a6a（promoter_list.css:286） | 页头同构；edit 态 `xk-btn xk-btn-ghost`（透明描边）详情；保存 `xk-btn-success`（#1cc88a 实心，admin.css:937） | 一致（保存为绿实心非渐变，见 NOTE-1） |
+| copybook/categories 字库管理 | fa-book + outline「字帖列表」 | `<i fa-book>字库管理` + ghost 字帖列表，无内联 #2563eb | 一致 |
+| copybook/form 创建/编辑字帖 | fa-pen-fancy + 页头 green 保存（submit form=copybookForm） | `<i fa-pen-fancy>` 动态标题 + 页头保存按钮 form="copybookForm" 保留；但按钮色为 xk-btn-primary 蓝（见 NOTE-2） | 形态一致，按钮色待后续批 |
+| copybook/upload 上传字帖 | fa-file-arrow-up + outline「返回」 | `<i fa-file-arrow-up>上传字帖` + ghost 返回，multipart 表单保留 | 一致 |
+| booking/fields 预约表单管理 | fa-calendar + page-title-btn-add 圆形加号（booking_form_list.php:53） | `<i fa-calendar>预约表单管理` + `xk-btn-add`，href /booking/fields/create 不变，保存排序保留 | 一致 |
+| booking/field_form 编辑预约表单 | fa-edit（旧图标 fa-edit，新统一 fa-pen-to-square，此前批次已定）+ green 保存 | `<i fa-pen-to-square>编辑预约表单` + 页头保存 form="fieldForm"；按钮色蓝（见 NOTE-2） | 形态一致 |
+| booking/records 预约记录 | fa-calendar-check + 页头按钮位 | `<i fa-calendar-check>预约记录` + ghost「表单字段」，bkr-filter 筛选条保留 | 一致 |
+| portal/admin_home（复核） | R3-0 宫格 | 工作区零改动（git status 未列出）；ui_sample 22 用例中宫格相关全过 | 零改动确认 |
+
+核销按钮色值逐值比对：旧 promoter_list.css:160-169 `.pl-action-btn.settle{background:#fff8e6;border-color:#f6d365;color:#d68910}` / hover `#fef3cd/#b9770e` ↔ 新 admin.css:1671-1672 `.xk-link-btn.is-settle` 同值（hover 多带 border-color:#f6d365，无害）。编辑蓝实心 #4e73df 与旧 .page-title-btn 逐值一致。
+
+### 2. 功能零改动比对（git diff 逐行）
+
+- 10 文件 diff 全量人工复核：**无 form name/action/method 增删、无 CSRF 结构改动（referral 表单本就无 csrf，与旧版及路由一致）、无 href 变更、无文案变更、无 PHP 变量/SQL 增删**。
+- 关键点实测（HTTP 级）：
+  - promoter_detail 页头「编辑」href=`/referral/promoters/edit/{id}`（%2F 编码形态）与改前一致（正则断言通过）；
+  - promoter_form 编辑态「详情」入口保留在页头（ghost 描边，href detail/{id} 不变）；新增态无详情按钮；
+  - 核销按钮 href=`/referral/promoters/settle/{id}` GET + `confirm('确定核销该推广人的佣金 ¥xx？')` 原文不变，语义不变（实测走该 href 302 + 「佣金已发放（已核销）」+ DB 归零）；
+  - booking/fields「新建」href=`/booking/fields/create` 不变（仅 class 换 xk-btn-add）。
+- admin.css：唯一 hunk 为文件末尾 @@ -1667,3 +1667,7 @@ 纯追加 2 条规则 + 注释；`:root` 与既有规则零触碰。
+- 边界文件：`_admin_layout.php`、footer-nav、学员端视图、登录页在 R3-2 快照时点均未被触碰（复核后并发代理新出现的 login/checkin/booking-submit 等改动属后续批次，不在本轮范围）。
+
+### 3. 写操作实测（自建 qa_r32_ 前缀，脚本 qa_probe/r32/qa_r32_write_test.php，7/7 全过）
+
+- 推广人链路：POST /referral/promoters/add（qa_r32_推广人甲，code QR32xxxx）→ 302 → 列表出现 → 详情页 200（页头+编辑 href 断言过）→ 预置 total_commission=88.88 → GET settle/{id} → 302 + 「佣金已发放（已核销）」+ DB total_commission='0.00' → 行内核销按钮随佣金归零消失。全部通过。
+- booking 字段保存：POST /booking/fields/create（qa_r32_field，带 csrf）→ 302 → booking_form_fields 入库 → 列表出现。通过。（首两轮 500 为本探针早期清理段表名笔误（booking_fields→booking_form_fields）致残留行唯一键冲突，非产品缺陷，修正后连跑通过。）
+- copybook：创建字帖页 200 + 页头 `<i fa-pen-fancy>创建字帖` + 「从字库填入」JS 入口存在 + name="title" 保留；编辑态（该租户无既有字帖，info 跳过）。
+- 只读核验另覆盖三租户 9 页全部 GET 200（含 r32_probe 同断言集复跑通过）。
+
+### 4. 全量回归
+
+`OPENSSL_CONF` 已 export，10 套件串行（日志存 qa_probe/r32/qa/*.log）：**p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / payment 16 / r_tenant 8 / referral 18 / ui_sample 22 = 162/162 全过，exit 全 0，无 FAIL、无 [skip]**（payment 日志中「FAIL XML」为微信回调协议文案）。ui_sample 单独复跑亦 22/22。
+
+### 5. 数据自清确认
+
+终核（MySQL 直查）：promoters（name/code/username LIKE qa_r32%/QR32%）=0、users username LIKE 'qa_r32%'=0（含 ui_r32% =0）、booking_form_fields field_name LIKE 'qa%'=0、promoter_commissions/referrals 关联行随删。未触碰其他前缀（ui_/pt_/rt_/qa_f3_/wx_ui_ 等）任何数据。8910 既有实例保持运行未停。
+
+### 6. 问题分级清单
+
+| 级别 | 项 | 说明 |
+| --- | --- | --- |
+| 阻断 | 无 | — |
+| 非阻断 NOTE-1 | promoter_form 保存为 xk-btn-success 绿实心（#1cc88a），旧 .pl-form-btn.save 为绿渐变（135deg #1cc88a→#169a6a） | xk-btn-success 为全局共享类（旧 .page-title-btn.green 同源），改渐变会波及他页；视觉差异为绿系同族，建议后续批次以页头局部类补渐变 |
+| 非阻断 NOTE-2 | copybook/form 与 booking/field_form 页头保存按钮仍为 xk-btn-primary 蓝，旧版为 page-title-btn.green 绿 | 旧版两页页头保存为绿色实心；R3-2 对这两文件 scope 仅清内联色，按钮配色未在本次批次内，建议列入后续 a 类尾巴 |
+| 非阻断 NOTE-3 | is-settle hover 带回 border-color:#f6d365（旧 hover 未声明 border-color） | 与旧版静止态边框同值，无视觉偏差，仅记录 |
+
+### R3-2 验证结论
+
+**通过（0 阻断，3 条非阻断 NOTE），R3-2 达成合入条件。** 9 页页头白卡形态/标题文本逐字与旧版一致、按钮形态（详情 is-main 绿实心/核销 is-settle 黄描边逐值一致/编辑蓝实心/返回 ghost/圆形绿加号）到位；功能零改动（diff 逐行 + HTTP 实测关键 href/confirm 语义不变）；推广人新增→详情→核销与 booking 字段保存写链路实测通过；全量 162/162 全绿；qa_r32_ 数据自清归零；admin.css 纯末尾追加、:root 未动、10 页无 #2563eb/#10b981/#ecfdf5 残留。

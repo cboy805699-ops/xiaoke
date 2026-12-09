@@ -4,8 +4,17 @@ use App\Tenant\TenantResolver;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 $isEdit = $item !== null;
-admin_layout_header($isEdit ? '编辑推广人' : '添加推广人', '教务', TenantResolver::url('/referral/promoters'));
+admin_layout_header($isEdit ? '编辑推广人' : '添加推广人', '教务', '', false);
 ?>
+<div class="xk-page-head">
+  <h1><i class="fa-solid fa-user-plus"></i><?= $isEdit ? '编辑推广人' : '添加推广人' ?></h1>
+  <div class="xk-page-actions">
+    <a class="xk-link-btn" href="<?= e($isEdit ? TenantResolver::url('/referral/promoters/detail/' . $item['id']) : TenantResolver::url('/referral/promoters')) ?>">← 返回</a>
+    <?php if ($isEdit): ?>
+    <a class="xk-btn xk-btn-ghost" href="<?= e(TenantResolver::url('/referral/promoters/detail/' . $item['id'])) ?>">详情</a>
+    <?php endif; ?>
+  </div>
+</div>
 <?php if ($isEdit): ?>
 <div class="xk-card">
     <div class="xk-list-row">
@@ -13,7 +22,6 @@ admin_layout_header($isEdit ? '编辑推广人' : '添加推广人', '教务', T
             <div class="xk-list-title"><?= e($item['name']) ?> <span class="xk-tag <?= (int)$item['status'] === 1 ? 'xk-tag-success' : 'xk-tag-muted' ?>"><?= (int)$item['status'] === 1 ? '启用' : '禁用' ?></span></div>
             <div class="xk-list-sub">推荐码 <?= e($item['code']) ?> ｜ 推荐 <?= (int)$item['total_referrals'] ?> 人 ｜ 佣金 ¥<?= number_format((float)$item['total_commission'], 2) ?></div>
         </div>
-        <a class="xk-link-btn is-main" href="<?= e(TenantResolver::url('/referral/promoters/detail/' . $item['id'])) ?>">详情</a>
     </div>
 </div>
 <?php endif; ?>
@@ -79,7 +87,7 @@ admin_layout_header($isEdit ? '编辑推广人' : '添加推广人', '教务', T
     </div>
 
     <div class="xk-form-row" style="margin-top:14px">
-        <button class="xk-btn xk-btn-primary" type="submit">保存</button>
+        <button class="xk-btn xk-btn-success" type="submit">保存</button>
         <a class="xk-btn xk-btn-ghost" href="<?= e($isEdit ? TenantResolver::url('/referral/promoters/detail/' . $item['id']) : TenantResolver::url('/referral/promoters')) ?>">取消</a>
     </div>
 </form>

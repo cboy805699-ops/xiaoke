@@ -455,3 +455,72 @@ F3 学员顶栏还原：6 学员页退出管理端蓝紫顶栏，按旧 student_
 - 验证：qa S1~S7 全 PASS（docs/QA-R1.md「F3 验证」节），全量 10 套件 162/162；
   pm 终验见 docs/PARITY-R1.md §10
 ```
+
+---
+
+## 11. R3-2 终验（pm 功能对照审核，2026-12-09）
+
+对象：未 commit 工作区 R3-2 批（基线 ee1013e）：referral/{promoter_list,promoter_detail,promoter_form} + copybook/{categories,form,upload} + booking/{fields,field_form,records} 共 9 页 + admin.css 末尾 is-settle 追加；qa 报告 docs/QA-R1.md「R3-2 验证」节（162/162 全绿）。
+
+### 11.1 diff 与旧版抽查（D:/xiaoke 只读基线）
+
+| 抽查点 | 旧版 | 新版 | 结论 |
+| --- | --- | --- | --- |
+| promoter_list 标题/加号 | page-title「推广人管理」+ page-title-btn-add 圆形绿加号（promoter_list.php:247-258） | `<h1><i fa-user-plus>推广人管理` + xk-btn-add（绿渐变 #1cc88a→#169b6b 同值） | 一致 |
+| promoter_list 核销色 | .pl-action-btn.settle #fff8e6/#f6d365/#d68910，hover #fef3cd/#b9770e（css/promoter_list.css:160-169） | admin.css:1700-1701 .xk-link-btn.is-settle 逐值同（hover 多带 border-color:#f6d365） | 一致（见 NOTE-3） |
+| promoter_detail 编辑 | 页头 page-title-btn 蓝实心 #4e73df（promoter_list.php:264） | 页头 xk-btn-primary（#4e73df），移出卡片头 | 一致 |
+| promoter_form 标题/详情/保存 | 动态标题；edit 态页头 outline 详情；保存 .pl-form-btn.save 绿渐变 #1cc88a→#169a6a（css:286） | 动态标题 + 编辑态页头 ghost 详情 + 保存 xk-btn-success 绿实心 | 形态一致；保存为绿实心非渐变（NOTE-1） |
+| copybook 三页标题 | 字库管理（char_library.php:74）/编辑·创建字帖（edit.php:88）/上传字帖 | 逐字一致，图标 fa-book/fa-pen-fancy/fa-file-arrow-up 对应 | 一致 |
+| booking 三页标题/新建 | 预约表单管理+圆形加号（form_list.php:50-54）/编辑预约表单/预约记录 | 逐字一致；新建 href=/booking/fields/create 不变 | 一致 |
+| 页头保存（copybook form / booking field_form） | page-title-btn green 绿实心（edit.php:91、form_edit.php:73） | xk-btn-primary 蓝 | 偏差（NOTE-2，超本批 scope） |
+
+### 11.2 功能等价（diff 逐行抽查）
+
+- 核销 href=/referral/promoters/settle/{id} + confirm 原文不变；详情/编辑/删除 href 不变；promoter_form 返回/取消编辑态指 detail/{id}，与旧 cancelUrl（promoter_list.php:338-340）语义一致；booking 新建/字段保存 href、form 结构、CSRF 均未动。
+- 六页（copybook×3 + booking×3）内联色删除仅为 style 内 color/var token 替换与页头 icon 去内联色，无任何业务属性（name/action/method/href/文案）变动。
+- QA HTTP 级实测（新增→详情→核销 DB 归零、booking 字段入库）已复核报告，与 diff 结论互证。
+
+### 11.3 qa 3 条 NOTE 裁定
+
+| NOTE | 裁定 |
+| --- | --- |
+| ① promoter_form 保存绿实心 vs 旧绿渐变 | **接受现态，立低优尾巴单（排期下一 a 类批）**。xk-btn-success 为全局共享类（旧 .page-title-btn.green 同源），改渐变会波及他页；绿系同族非阻断。修法：页头局部类补渐变，勿动全局类 |
+| ② copybook/booking 页头保存仍蓝 vs 旧 green | **立单排期下一批**。本批对该两文件 scope 仅清内联色，按钮配色未在批次定义内；与 NOTE-① 同批处理 |
+| ③ is-settle hover 带 border-color:#f6d365 | **接受，仅记录不立单**。与旧静止态边框同值，hover 背景变化时边框不变，无视觉偏差 |
+
+### 11.4 ui-dev 遗留 4 条裁定
+
+| 遗留 | 裁定 |
+| --- | --- |
+| ① 列表详情绿实心 vs 旧灰描边 | **接受，不立单**。R3-2 将详情从描边升为 is-main 绿实心，承接核销改黄描边后的行内主操作位，与全局列表行内主操作规范（sl-act.is-main 同源）一致；如日后要求逐像素还原再并入 NOTE-① 尾巴单 |
+| ② form 编辑态返回/取消仍指列表 vs 旧指详情 | **不成立（代码已正确）**。promoter_form.php 返回与取消编辑态均指 detail/{id}，与旧 cancelUrl 语义一致；ui-dev 记忆偏差，无需处理 |
+| ③ 新增页文档 title「页名 - 机构名」vs 旧「添加表单字段」 | **接受，不立单**。旧 title 为 renderHeader 历史遗留未按页更新；「勿拼机构名」顾虑仅针对小程序 web-view 同步的学员 H5 页，管理端不适用，统一为改进 |
+| ④ qa_probe/r32/qa_r32_write_test.php 是否入库 | **入库**。脚本自建 qa_r32_ 前缀、结束自清、依赖 tests/lib.php 可复跑，属回归资产；随本批 git add qa_probe/r32/ |
+
+### 11.5 边界与重要说明
+
+- admin.css：`:root` 既有 token 值零改动、is-settle 为末尾纯追加 ✓；**但工作区同文件另含并发 skin 批次改动**（:root 内新增约 30 个 --xk-* 衍生 token 及全文件硬编码色 var() 化），qa 报告「唯一 hunk 为末尾追加」系其快照时点结论，终验时点已不成立，特此说明。
+- admin_home 零改动 ✓（git status 未列出）；无任何控制器改动 ✓。
+- 工作区并发存在 skin 批次未提交内容：plugins/skin/、tests/skin_test.php、docs/SKIN-PROPOSALS.md、_admin_layout.php skin 注入、settings.php 皮肤卡、约 30 个视图 var(--xk-*) 令牌化（qa_probe/skin 日志全绿）。该批不在本轮终验范围，需另行走验收。
+- 提交建议：分两笔。第一笔 R3-2：9 个视图 + admin.css（git add -p 仅取末尾 is-settle hunk）+ docs/QA-R1.md + docs/PARITY-R1.md + qa_probe/r32/；第二笔 skin 批：其余（admin.css 余量 hunk、_admin_layout.php、settings.php、plugins/skin/、tests/skin_test.php、docs/SKIN-PROPOSALS.md、各视图 var 化）。若团队决定合并提交，须在 commit 信息中分段列明两批内容。
+
+### 11.6 R3-2 终验结论
+
+**通过，同意合入（0 阻断；qa 3 NOTE：2 立单排期 + 1 记录；ui-dev 4 遗留：1 不成立 + 3 接受不立单 + 1 入库）。** 9 页页头白卡/标题/按钮形态与旧版逐字逐值一致（核销黄描边 promoter_list.css:160-169 逐值比对通过），功能语义零改动，写链路 QA 实测 + 162/162 全绿佐证；边界（admin_home、控制器、:root 既有值）守住。R3-2 达成合入条件。
+
+**建议 commit 信息（第一笔 R3-2）：**
+
+```
+R3-2 推广人/字帖/预约 9 页页头白卡还原 + 核销黄描边
+
+- referral 三视图：promoter_list 页头白卡+xk-btn-add+详情 is-main+核销
+  is-settle（旧 promoter_list.css:160-169 #fff8e6/#f6d365/#d68910 逐值移植，
+  admin.css 末尾追加）；promoter_detail 编辑移页头（蓝实心=旧 page-title-btn）；
+  promoter_form 动态标题+编辑态页头详情 ghost+保存 xk-btn-success，
+  返回/取消编辑态指详情页（同旧 cancelUrl）
+- copybook/booking 六视图：categories/form/upload + fields/field_form/records
+  清内联 var(--xk-primary,#2563eb)，页头结构对齐旧版，href/confirm/form 零改动
+- admin.css：仅末尾追加 .xk-link-btn.is-settle 2 规则+注释（:root 既有值零改动）
+- docs/QA-R1.md「R3-2 验证」162/162 全绿；qa_probe/r32 写链路探针入库
+- 裁定与尾巴单见 docs/PARITY-R1.md §11（NOTE-1/2 页头保存按钮配色下批处理）
+```

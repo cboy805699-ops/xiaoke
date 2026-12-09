@@ -1667,3 +1667,7 @@ body.admin-backend .header.student-header:not(.admin-header) .user-popup-btn.log
 body.admin-backend .header.student-header:not(.admin-header) .user-popup-btn.logout:hover {
   background: #be2617;
 }
+
+/* ============ R3-2 其余 a 类（§1.3 补充：推广人列表核销按钮，旧 promoter_list.css:160-169） ============ */
+body.admin-backend .xk-link-btn.is-settle { background: #fff8e6; border-color: #f6d365; color: #d68910; }
+body.admin-backend .xk-link-btn.is-settle:hover { background: #fef3cd; border-color: #f6d365; color: #b9770e; }
