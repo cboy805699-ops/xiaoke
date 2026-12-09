@@ -10,7 +10,14 @@
 /** 设计系统样式表地址（带时间戳防缓存） */
 function admin_layout_css(): string
 {
-    return '/assets/portal/css/admin.css?v=20261209f3';
+    return '/assets/portal/css/admin.css?v=20261209skin1';
+}
+
+/** 皮肤注入（skin 插件）：当前租户 ui_skin 非 default 时返回 <style id="xk-skin">，
+ *  须紧跟 admin.css 之后输出（:root 覆盖官方 token，天然全局生效含 body.admin-backend） */
+function admin_layout_skin(): string
+{
+    return class_exists(\Plugin\skin\Skins::class) ? \Plugin\skin\Skins::styleTag() : '';
 }
 
 /** 图标字体（管理宫格与新版列表均使用 fa-solid 图标） */
@@ -428,7 +435,7 @@ function admin_layout_student_footer_nav(): void
 /** 旧简版页在 body 内调用：注入样式、身份条与底部导航 */
 function admin_layout_nav(string $group = '教务', bool $studentNav = false): void
 {
-    echo '<link rel="stylesheet" href="' . admin_layout_css() . '">'
+    echo '<link rel="stylesheet" href="' . admin_layout_css() . '">' . admin_layout_skin()
         . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'
         . '<link rel="stylesheet" href="' . admin_layout_footer_css() . '">'
         // 简版页 body 已生成：补挂 admin-backend 作用域，使顶栏/宫格规则生效
@@ -458,7 +465,7 @@ if (!function_exists('admin_layout_header')) {
         echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
             . '<title>' . $e($title) . ' - ' . $e(\Plugin\portal\PortalService::siteName(), ENT_QUOTES, 'UTF-8') . '</title>'
-            . '<link rel="stylesheet" href="' . admin_layout_css() . '">'
+            . '<link rel="stylesheet" href="' . admin_layout_css() . '">' . admin_layout_skin()
             . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'
             . '<link rel="stylesheet" href="' . admin_layout_footer_css() . '">'
             . ($extraCss !== '' ? '<link rel="stylesheet" href="' . $e($extraCss, ENT_QUOTES, 'UTF-8') . '">' : '')

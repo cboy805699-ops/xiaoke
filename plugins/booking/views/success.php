@@ -14,7 +14,7 @@ portal_layout_header('预约试听');
 .bks-wrap{max-width:640px;margin:0 auto;padding:16px 12px 32px}
 .bks-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:22px 18px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb);box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .bks-success{text-align:center;padding:40px 20px}
-.bks-success i{font-size:60px;color:#1cc88a;margin-bottom:20px;display:block}
+.bks-success i{font-size:60px;color:var(--xk-success,#1cc88a);margin-bottom:20px;display:block}
 .bks-title{font-size:20px;font-weight:600;color:var(--xk-text,#333);margin-bottom:10px}
 .bks-sub{font-size:14px;color:#666;margin-bottom:25px}
 </style>

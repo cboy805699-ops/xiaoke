@@ -863,3 +863,77 @@ E0-b 为纯 CSS 改动，无写操作；与 E0 共用一轮数据终核，全部
 ### R3-2 验证结论
 
 **通过（0 阻断，3 条非阻断 NOTE），R3-2 达成合入条件。** 9 页页头白卡形态/标题文本逐字与旧版一致、按钮形态（详情 is-main 绿实心/核销 is-settle 黄描边逐值一致/编辑蓝实心/返回 ghost/圆形绿加号）到位；功能零改动（diff 逐行 + HTTP 实测关键 href/confirm 语义不变）；推广人新增→详情→核销与 booking 字段保存写链路实测通过；全量 162/162 全绿；qa_r32_ 数据自清归零；admin.css 纯末尾追加、:root 未动、10 页无 #2563eb/#10b981/#ecfdf5 残留。
+
+---
+
+# 皮肤批次 + R3-2 尾部 验证（qa，2026-12-09）
+
+基线 HEAD=60a92a9；验证对象=工作区未提交两批改动：A 皮肤批次（admin.css token 化 + 38 tenant 链 views 品牌色清零 + 新插件 plugins/skin/ + settings 皮肤卡 + tests/skin_test.php）、B R3-2 尾部（copybook/{categories,form,upload}、booking/{fields,field_form,records} 六视图内联品牌色清理）。8910 复用常驻实例（`?_r=` 路由风格实测可用，未重启）。
+
+## 1. 值等价红线（全量证明，非抽样）
+
+方法：将工作区 admin.css 中全部 `var(--xk-*)` 按 `:root` 声明默认值逐层展开，与 `git show 60a92a9:assets/portal/css/admin.css` 解析后全文逐行比对（SequenceMatcher）。**结果：仅 2 处差异** —— ① token 定义块整体插入（27 个衍生 token，属预期新增）；② 1 处 `rgba(30,107,255,0.12)` → `rgba(30,107,255,.12)` 等值写法差。即 **95 对替换声明在默认皮肤下解析值与原字面值 100% 一致**，覆盖并超出抽样 10 类要求：
+
+| 类 | 原值（HEAD） | var() | 解析值 | 结论 |
+| --- | --- | --- | --- | --- |
+| 实心主按钮 .xk-btn-primary / hover | #4e73df / #3a5fc8 | --xk-primary-hover / --xk-btn-hover | #4e73df / #3a5fc8 | 一致 |
+| 链接蓝（独立页 a/button、mc/table a、message_detail 等） | #2563eb | --xk-link-blue（无 token 源页带 ,#2563eb 回退） | #2563eb | 一致 |
+| tag .xk-tag / flash.success | #eef4ff/#1e6bff/#1554d1/#c7d2fe | --xk-primary-soft / --xk-primary / --xk-primary-active / --xk-soft-border | 同值 | 一致 |
+| 宫格竖条 tone 四色 | #4e73df/#1cc88a/#8b5cf6/#f97316 | --xk-tone-blue/green/purple/red | 同值（固定，各套皮肤注入相同值） | 一致 |
+| 学生列表 sl-act 主操作 / hover | #0f766e / #0d9488 / #0d5f58 | --xk-teal / --xk-teal-light / --xk-teal-deep | 同值 | 一致 |
+| sl-member 展开 / 分页搜索 hover | #eef4ff/#bfdbfe/#1e6bff / #3a5fc8 | --xk-primary-soft / --xk-member-border / --xk-primary / --xk-btn-hover | 同值 | 一致 |
+| 学员头渐变深端 / msg ring / header shadow | #224abe / rgba(11,95,255,.45) / rgba(30,107,255,.28) | --xk-brand-deep / --xk-msg-ring / --xk-header-shadow | 同值 | 一致 |
+| focus ring / focus border / icon glow | rgba(30,107,255,.12) / #93c5fd / rgba(30,107,255,.12) | --xk-focus-ring / --xk-focus-border / --xk-icon-glow | 同值 | 一致 |
+| 绿新增钮渐变 + glow + soft 系 | #1cc88a/#169b6b / rgba(28,200,138,.3) / #d1fae5/#065f46 | --xk-success / --xk-success-deep / --xk-success-glow / --xk-success-soft / --xk-success-text | 同值 | 一致 |
+| 字帖卡装饰渐变 / 空态光晕 / 徽标底 | #667eea/#764ba2 / rgba(78,115,223,.08) / #eef3ff | --xk-grad-copy-a/b / --xk-soft-ring / --xk-hover-soft | 同值（固定，皮肤不动） | 一致 |
+| 行内按钮 hover 底/边（#c5d4f7 等） | #c5d4f7 / #eef3ff | --xk-hover-border / --xk-hover-soft | 同值 | 一致 |
+| 顶栏激活项/设置图标 | #eef4ff/#1554d1 / #eef4ff/#0b5fff | --xk-primary-soft/--xk-primary-active / --xk-primary-soft/--xk-icon-blue | 同值 | 一致 |
+
+views 侧同口径核对（40 个 views diff 去色后逐对为空）：R3-2 尾部六视图及 38 tenant 链 views 全部为「字面色 → var()（无 token 源处带原字面回退）」替换，无一处颜色值漂移。切 f 皮肤时 tone/teal/装饰渐变固定值由注入层原值保证（实测注入 CSS 含 `--xk-tone-blue:#4e73df` 等四色与 `--xk-grad-copy-*`）。
+
+## 2. 皮肤切换实测（qa 独立探针 qa_probe/skin_qa_probe.php，qa_skin2_ 前缀自清归零）
+
+32/32 全过，关键项：
+
+- 管理员（role 3，qa_skin2_admin_xxx）登录 → system/settings 200，「界面皮肤」卡片渲染，**7 张预览单选**（substr_count(name="skin")=7）；default 下无 `<style id="xk-skin">`。
+- POST skin/save 选 f（湖光青）→ 302 受理 → 落库读到 f → system/settings 与 portal/admin-home（宫格页）均注入 `<style id="xk-skin">`，内容含 `--xk-primary:#0891b2`，且 tone 四色 `#4e73df/#1cc88a/#8b5cf6/#f97316` 与 teal/装饰渐变固定值在注入层保持；注入位置在 `admin.css?v=20261209skin1` link 之后（覆盖顺序正确）。
+- skin/manage 独立页 200、7 张卡、自身同样注入当前皮肤。
+- 学员端（role 1，qa_skin2_stu_xxx）：portal/home 与 homework/mine 均注入且值为湖光青。
+- 切回 default（显式 POST）→ 落库 default，管理端+学员端均不再注入。
+- 非法值：POST skin=qa_skin2_bad → 回退 default 落库、不注入；GET `?skin=xxx` 无采信通道（按落库值渲染，不注入）。
+- CSRF 缺失 POST skin/save → 403 且值不变；role=2 用户 GET skin/manage → 403、POST skin/save（带其自身 csrf）→ 403 且值不变。
+- 官方 tests/skin_test.php 独立复跑 8/8 全过。
+- 数据自清终核：users LIKE qa_skin2%/qa_skin_% = 0，system_settings ui_skin(tenant 1) 行数 = 0（恢复至未设原状），未触碰其他前缀。
+
+## 3. 全量回归
+
+`OPENSSL_CONF` 已 export，11 套件串行一轮（8910 常驻实例；日志存 qa_probe/skin_full_run/*.log，exit 全 0）：**p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / payment 16 / r_tenant 8 / referral 18 / ui_sample 22 = 162/162 全过，无 FAIL 无 [skip]（payment 日志中「FAIL XML」为微信回调协议文案）；skin_test 8/8**。
+
+## 4. 边界结论
+
+- `plugins/portal/views/_admin_layout.php`：diff 仅 3 处 —— admin.css 版本号 v=20261209f3→skin1、新增 `admin_layout_skin()` 函数、两处注入点拼接；`admin_layout_topbar/student_topbar/footer_nav` 及其余函数体与 HEAD 逐字一致（全文件 diff 仅上述 3 hunk）。
+- `plugins/portal/views/_layout.php`：新增 `<?php if (class_exists(\Plugin\skin\Skins::class)) echo Skins::styleTag(); ?>` 于 footer-nav.css 之后 + 「管理后台」按钮 color→var(--xk-success,#1cc88a)，仅此两处。
+- `plugins/portal/PortalPlugin.php` 未改；`src/` 零改动；全部改动 = 40 个 views + admin.css（git diff --name-only 过滤核实），无任何控制器业务改动（SkinController 为新文件，SkinPlugin 路由挂 requireRole(3)，save 另挂 Csrf 中间件）。
+- platform/H5/打印页：git status 无 platform/* 改动；copybook/view_h5.php 的改动为纯颜色 token 化（--xk-primary-soft/--xk-link-blue 回退形态），copybook 打印页未动。
+- 持久化复用既有 `CourseRecordService::getSetting/setSetting`（system_settings），该文件本批次未改；Skins 白名单外值读取回退 default，写入前双白名单净化。
+
+## 5. R3-2 尾部六视图
+
+六视图（copybook categories/form/upload、booking fields(=GET booking)/field_form(=fields/create)/records）diff 全部为品牌色 token 化：#4e73df→var(--xk-primary-hover)、#2563eb→var(--xk-link-blue)、#0f766e→var(--xk-teal,#0f766e)、#1cc88a→var(--xk-success,#1cc88a)、h1 图标内联回退样式移除（由 admin.css `.xk-page-head h1 i{color:var(--xk-primary)}` 全局规则供色）等，无结构/业务行变化（去色逐对为空 + 全 diff 人工复核）；六页 GET 均 200（qa_skin2 管理员实测）。
+
+## 6. 问题分级清单
+
+| 级别 | 项 | 说明 |
+| --- | --- | --- |
+| 阻断 | 无 | — |
+| 非阻断 NOTE-1 | booking/fields 页头「新建」由 `xk-btn xk-btn-primary xk-btn-sm`+文字 改为 `xk-btn-add` 圆形图标钮（title=新建表单字段） | 非本批次引入：R3-2 验证轮 §2 已记录并接受（href 不变），随工作区携带；仅备案 |
+| 非阻断 NOTE-2 | checkin/homework 独立页 `<style>` 内 body 背景等仍为字面色，仅品牌色行 token 化 | 与批次口径一致（仅品牌色清零），非缺陷 |
+| 非阻断 NOTE-3 | `?skin=xxx` 无 GET 采信通道，非法值仅经 POST 白名单回退（落库为 default） | 行为安全保守，与「回退」语义一致，备案 |
+
+## 皮肤批次 + R3-2 尾部 验证结论
+
+**通过（0 阻断，3 条非阻断 NOTE），两批改动均达成合入条件。** 值等价经 var() 全量展开比对为 100% 一致（非抽样）；皮肤切换管理端/学员端/独立页/守卫/CSRF/回退全链路实测 32/32 + skin_test 8/8；全量 162/162 全绿；边界干净（仅 views+admin.css，布局函数体零改动，无控制器/src 波及）；qa_skin2_ 数据自清归零。
+
+**提交切分建议：可合为一笔提交，亦可按批次拆两笔，推荐拆两笔。**
+- 若合为一笔：风险低（值等价已全量证明、回归全绿），但 diff 混杂 40 views + CSS + 新插件，回滚粒度粗，且 R3-2 尾部（视觉回退线）与皮肤能力（新功能线）语义不同。
+- 推荐拆分：① 先提交 R3-2 尾部六视图（plugins/copybook/views/{categories,form,upload}.php、plugins/booking/views/{fields,field_form,records}.php，注意 fields.php 内含 NOTE-1 的 xk-btn-add 既有改动随行）+ admin.css 中与六视图相关的替换 + login.php 等 38 views 品牌色清零中属于回退线的部分；② 再提交皮肤批次（plugins/skin/ 全新目录、tests/skin_test.php、system/views/settings.php 皮肤卡、_admin_layout.php/_layout.php 注入点、admin.css token 定义块与 var() 替换）。拆分要点：admin.css 的 token 块与 var() 替换同属皮肤批次不可再拆；settings.php 内含 29 对纯色替换+皮肤卡新增，可整文件归皮肤批次。两笔各自独立可编译、skin 插件 class_exists 守卫保证①先行提交时皮肤未就绪也不致错。

@@ -1,0 +1,9 @@
+{
+  "name": "skin",
+  "title": "界面皮肤",
+  "version": "1.0.0",
+  "description": "管理端/学员端界面皮肤切换：7 套预设（默认蓝紫 + A~F），token 层 :root 覆盖注入，system_settings.ui_skin 持久化",
+  "requires": [],
+  "feature": null,
+  "menu": []
+}

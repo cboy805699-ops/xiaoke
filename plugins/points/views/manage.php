@@ -50,7 +50,7 @@ $balance = (int)$balance;
 @media (max-width:640px){.spm-adjust{grid-template-columns:1fr}}
 .spm-adjust-block{border:1px solid var(--xk-border,#e5e7eb);border-radius:12px;padding:12px}
 .spm-adjust-heading{font-weight:600;margin-bottom:8px}
-.spm-adjust-add .spm-adjust-heading{color:var(--xk-primary,#2563eb)}
+.spm-adjust-add .spm-adjust-heading{color:var(--xk-primary)}
 .spm-adjust-sub .spm-adjust-heading{color:#e74a3b}
 .spm-adjust-block .xk-form-row{margin:0 0 8px}
 .spm-adjust-block .xk-input{width:100%}

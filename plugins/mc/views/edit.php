@@ -83,7 +83,7 @@ $selectedMembers = array_map('intval', array_column($members, 'student_id'));
 .mc-rest-day,.mc-member-day{padding:4px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;font-size:13px}
 .mc-empty-inline{color:#94a3b8}
 .mc-form-actions{display:flex;gap:14px;align-items:center;margin-top:18px}
-.mc-btn-primary{padding:9px 18px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer}
-.mc-form-actions a{color:#2563eb;text-decoration:none}
+.mc-btn-primary{padding:9px 18px;background:var(--xk-link-blue);color:#fff;border:none;border-radius:6px;cursor:pointer}
+.mc-form-actions a{color:var(--xk-link-blue);text-decoration:none}
 </style>
 <?php admin_layout_footer(); ?>

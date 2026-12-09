@@ -42,7 +42,7 @@ $presetId = $design['presetId'];
             <?php foreach ($presets as $pid => $meta): ?>
                 <button type="button" class="poster-preset-item<?= $pid === $presetId ? ' active' : '' ?>"
                         data-preset="<?= $e($pid) ?>" data-style="<?= $e($meta['style'] ?? '') ?>"
-                        style="margin:0 8px 8px 0;padding:6px 12px;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:pointer<?= $pid === $presetId ? ';border-color:#2563eb;color:#2563eb' : '' ?>">
+                        style="margin:0 8px 8px 0;padding:6px 12px;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:pointer<?= $pid === $presetId ? ';border-color:var(--xk-link-blue);color:var(--xk-link-blue)' : '' ?>">
                     <strong><?= $e($meta['name']) ?></strong>
                     <span class="muted" style="font-size:12px"> · <?= $e($meta['desc']) ?></span>
                 </button>

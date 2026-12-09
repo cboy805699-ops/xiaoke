@@ -131,8 +131,8 @@ student_admin_flash($flash);
           <?php elseif ($cell['has']): ?>
             <a href="<?= e($filterUrl(['month' => $calMonth, 'day' => $cell['date']])) ?>"
                title="<?= e($crDay($cell['date']) . ' · ' . R::hours((float)$cell['hours']) . '节') ?>"
-               style="font-weight:<?= $cell['selected'] ? '700' : '400' ?>;<?= $cell['selected'] ? 'color:#0f766e' : '' ?>">
-              <?= (int)$cell['day'] ?><span style="display:block;font-size:10px;color:#2563eb">●</span>
+               style="font-weight:<?= $cell['selected'] ? '700' : '400' ?>;<?= $cell['selected'] ? 'color:var(--xk-teal,#0f766e)' : '' ?>">
+              <?= (int)$cell['day'] ?><span style="display:block;font-size:10px;color:var(--xk-link-blue,#2563eb)">●</span>
             </a>
           <?php else: ?>
             <span style="<?= $cell['today'] ? 'font-weight:700' : '' ?>"><?= (int)$cell['day'] ?></span>

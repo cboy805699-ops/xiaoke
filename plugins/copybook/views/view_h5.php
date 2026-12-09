@@ -42,7 +42,7 @@ if ($isMp) {
 .cbv-bar a,.cbv-bar span{display:flex;align-items:center;justify-content:center;text-decoration:none;}
 .cbv-back{width:32px;height:32px;border-radius:9px;background:#f1f5f9;color:#334155;font-size:14px;flex:none;}
 .cbv-title{flex:1;min-width:0;font-size:15px;font-weight:600;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.cbv-dl{width:32px;height:32px;border-radius:9px;background:#eef4ff;color:#2563eb;font-size:14px;flex:none;border:0;cursor:pointer;font-family:inherit;}
+.cbv-dl{width:32px;height:32px;border-radius:9px;background:var(--xk-primary-soft,#eef4ff);color:var(--xk-link-blue,#2563eb);font-size:14px;flex:none;border:0;cursor:pointer;font-family:inherit;}
 .cbv-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#eef1f6;}
 .cbv-doc{box-sizing:border-box;padding:10px 10px 0;width:100%;}
 .cbv-page{position:relative;overflow:hidden;margin:0 auto 10px;max-width:820px;background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(15,23,42,.08);}
@@ -54,7 +54,7 @@ if ($isMp) {
 .cbv-status{flex:none;padding:8px 14px;text-align:center;font-size:12px;line-height:1.6;color:#8494a8;background:#fff;border-top:1px solid #eef2f7;}
 .cbv-status.is-err{color:#dc2626;}
 .cbv-err{padding:40px 16px;text-align:center;font-size:14px;line-height:1.9;color:#64748b;}
-.cbv-err a{color:#2563eb;text-decoration:none;}
+.cbv-err a{color:var(--xk-link-blue,#2563eb);text-decoration:none;}
 @media (max-width:480px){.cbv-doc{padding:8px 8px 0;}.cbv-page{border-radius:4px;margin-bottom:8px;}}
 </style>
 

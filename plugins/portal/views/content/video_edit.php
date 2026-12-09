@@ -99,7 +99,7 @@ document.getElementById('cover_image').addEventListener('change', function (e) {
     var apply = function (result) {
         if (result.success) {
             document.getElementById('uploaded_cover_path').value = result.path;
-            t.textContent = '上传完成！'; t.style.color = '#1cc88a';
+            t.textContent = '上传完成！'; t.style.color = 'var(--xk-success)';
             var img = document.getElementById('previewCover');
             img.src = result.path; img.style.display = 'inline-block';
         } else { t.textContent = result.message || '上传失败'; t.style.color = '#e74a3b'; }
@@ -126,7 +126,7 @@ document.getElementById('video_file').addEventListener('change', function (e) {
         if (result.success) {
             document.getElementById('uploaded_video_path').value = result.path;
             document.getElementById('video_path_input').value = result.path;
-            t.textContent = '上传完成！'; t.style.color = '#1cc88a';
+            t.textContent = '上传完成！'; t.style.color = 'var(--xk-success)';
             var video = document.getElementById('previewVideo');
             video.src = result.path; video.style.display = 'block';
             video.onloadedmetadata = function () {

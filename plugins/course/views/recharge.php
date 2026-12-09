@@ -76,7 +76,7 @@ student_admin_header('学生充值', \App\Tenant\TenantResolver::url('course'));
 </div>
 
 <?php if ($selectedStudent !== null): ?>
-<div class="panel" style="border-left:4px solid #2563eb">
+<div class="panel" style="border-left:4px solid var(--xk-link-blue,#2563eb)">
   <strong>课程充值 — <?= e($selectedStudent['real_name']) ?></strong>
   <span class="muted"><?= e($selectedStudent['phone'] ?: '未绑定') ?> · 剩余 <?= e(R::hours(R::remainingHours((int)$selectedStudent['id']))) ?> 节</span>
   <form method="POST" action="<?= e($postUrl) ?>" style="margin-top:10px" autocomplete="off">
@@ -161,7 +161,7 @@ function selectCourse(id, name, lessons, price, el) {
     currentPrice = price;
     if (el) {
         document.querySelectorAll('.panel button.gray').forEach(function (b) { b.style.outline = ''; });
-        el.style.outline = '2px solid #2563eb';
+        el.style.outline = '2px solid var(--xk-link-blue,#2563eb)';
     }
     calculateAmount();
 }
@@ -176,7 +176,7 @@ function selectRenewal(pkgId, pkgName, courseId, courseName, lessons, price, uni
     currentPrice = Number(unitPrice) || 0;
     if (el) {
         document.querySelectorAll('.panel button.gray').forEach(function (b) { b.style.outline = ''; });
-        el.style.outline = '2px solid #2563eb';
+        el.style.outline = '2px solid var(--xk-link-blue,#2563eb)';
     }
     var totalFee = Number(price) || 0;
     document.getElementById('total_fee').value = '¥' + totalFee.toFixed(2);

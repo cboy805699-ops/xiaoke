@@ -358,7 +358,7 @@ $num = static function ($v): string {
 .mc-sheet-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 .mc-btn-danger,.mc-btn-primary{padding:8px 14px;border:none;border-radius:6px;cursor:pointer}
 .mc-btn-danger{background:#fee2e2;color:#b91c1c}
-.mc-btn-primary{background:#2563eb;color:#fff}
+.mc-btn-primary{background:var(--xk-link-blue);color:#fff}
 .mc-plain{color:#94a3b8;font-size:12px}
 </style>
 <?php admin_layout_footer(); ?>

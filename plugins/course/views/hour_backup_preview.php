@@ -22,7 +22,7 @@ use Plugin\course\CourseRecordService as R;
     .pv-title small { font-weight: 400; color: #64748b; margin-left: 8px; font-size: 12px; }
     .pv-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; font-family: inherit; }
     .pv-btn:hover { border-color: #94a3b8; }
-    .pv-btn-main { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .pv-btn-main { background: var(--xk-teal,#0f766e); border-color: var(--xk-teal,#0f766e); color: #fff; }
     .pv-btn-main:hover { background: #0d6a63; border-color: #0d6a63; }
 
     .pv-scroll { padding: 20px 16px 40px; overflow-x: auto; }

@@ -65,6 +65,7 @@ if (!function_exists('portal_layout_header')) {
     <link rel="stylesheet" href="/assets/portal/css/style.css?v=layout-v12">
     <link rel="stylesheet" href="/assets/portal/css/ui-kit.css?v=layout-v7">
     <link rel="stylesheet" href="/assets/portal/css/footer-nav.css?v=20261207">
+    <?php if (class_exists(\Plugin\skin\Skins::class)) { echo \Plugin\skin\Skins::styleTag(); } ?>
     <?php if ($extraCssFile !== ''): ?>
     <link rel="stylesheet" href="<?= e($extraCssFile) ?>">
     <?php endif; ?>
@@ -91,7 +92,7 @@ if (!function_exists('portal_layout_header')) {
         <div class="header-right">
             <?php if ($isLoggedIn): ?>
             <?php if (in_array((int)Session::get('role'), [2, 3], true)): ?>
-            <a href="<?= e(TenantResolver::url('portal/admin-home')) ?>" class="nav-admin-btn" style="text-decoration:none;display:inline-block;padding:6px 12px;border:1px solid #1cc88a;border-radius:16px;color:#1cc88a;font-size:13px;margin-right:8px;">管理后台</a>
+            <a href="<?= e(TenantResolver::url('portal/admin-home')) ?>" class="nav-admin-btn" style="text-decoration:none;display:inline-block;padding:6px 12px;border:1px solid #1cc88a;border-radius:16px;color:var(--xk-success,#1cc88a);font-size:13px;margin-right:8px;">管理后台</a>
             <?php endif; ?>
             <div class="msg-popup-wrap">
                 <button type="button" class="msg-circle-btn" onclick="toggleMsgPopup()">

@@ -48,16 +48,16 @@ admin_layout_header('打卡辅助', '教务', \App\Tenant\TenantResolver::url('c
 .mc-page{max-width:1100px;margin:0 auto;padding:10px 0}
 .page-title-box{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .page-title{font-size:20px;font-weight:700}
-.page-title-btn{display:inline-block;padding:8px 14px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px}
+.page-title-btn{display:inline-block;padding:8px 14px;background:var(--xk-link-blue);color:#fff;text-decoration:none;border-radius:6px}
 .mc-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:14px}
 .mc-table{width:100%;border-collapse:collapse;font-size:14px}
 .mc-table th,.mc-table td{padding:9px 10px;border-bottom:1px solid #eef0f3;text-align:left}
 .mc-table th{background:#f8fafc;color:#475569;font-weight:600}
-.mc-table a{color:#2563eb;text-decoration:none}
+.mc-table a{color:var(--xk-link-blue);text-decoration:none}
 .mc-badge{padding:3px 9px;border-radius:12px;font-size:12px}
 .mc-badge.on{background:#dcfce7;color:#166534}
 .mc-badge.off{background:#f1f5f9;color:#64748b}
-.mc-ops a,.mc-link-btn{color:#2563eb;text-decoration:none;background:none;border:none;cursor:pointer;padding:0 6px;font-size:14px}
+.mc-ops a,.mc-link-btn{color:var(--xk-link-blue);text-decoration:none;background:none;border:none;cursor:pointer;padding:0 6px;font-size:14px}
 .mc-empty{text-align:center;color:#94a3b8;padding:28px}
 </style>
 <?php admin_layout_footer(); ?>

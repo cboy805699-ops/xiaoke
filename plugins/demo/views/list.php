@@ -16,7 +16,7 @@ $e = fn($v) => \App\Core\View::e($v);
     h1{font-size:20px} .tip{color:#888;font-size:13px}
     form{display:flex;gap:8px;margin:16px 0}
     input[type=text]{flex:1;padding:8px 10px;border:1px solid #ccc;border-radius:6px}
-    button{padding:8px 16px;border:0;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer}
+    button{padding:8px 16px;border:0;border-radius:6px;background:var(--xk-link-blue,#2563eb);color:#fff;cursor:pointer}
     table{width:100%;border-collapse:collapse;font-size:14px}
     td,th{padding:8px 6px;border-bottom:1px solid #eee;text-align:left}
     a.del{color:#dc2626;text-decoration:none}

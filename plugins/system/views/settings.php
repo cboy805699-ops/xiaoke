@@ -60,6 +60,35 @@ admin_layout_flash($flash);
   </div>
 </div>
 
+<?php if (class_exists(\Plugin\skin\Skins::class)): $skinCurrent = \Plugin\skin\Skins::currentKey(); ?>
+<div class="xk-card">
+  <div class="xk-card-head" style="margin:-16px -16px 16px"><i class="fa-solid fa-palette"></i>界面皮肤</div>
+  <form method="POST" action="<?= e(\App\Tenant\TenantResolver::url('skin/save')) ?>">
+    <?= Csrf::field() ?>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <?php foreach (\Plugin\skin\Skins::all() as $skinKey => $skin):
+          $t = $skin['tokens'];
+          [$c1, $c2, $c3, $c4] = $t === []
+              ? ['#1e6bff', '#4e73df', '#1cc88a', '#8b5cf6']
+              : [$t['--xk-primary'], $t['--xk-primary-hover'], $t['--xk-success'], $t['--xk-tone-purple']];
+          $checked = $skinKey === $skinCurrent; ?>
+      <label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border:2px solid <?= $checked ? 'var(--xk-primary)' : 'var(--xk-border)' ?>;border-radius:10px;cursor:pointer;background:var(--xk-surface)">
+        <input type="radio" name="skin" value="<?= e((string)$skinKey) ?>"<?= $checked ? ' checked' : '' ?>>
+        <span style="font-size:13px;font-weight:600"><?= e((string)$skin['label']) ?></span>
+        <span style="display:inline-flex;gap:3px">
+          <i style="width:16px;height:11px;border-radius:2px;background:<?= e($c1) ?>;display:inline-block"></i>
+          <i style="width:16px;height:11px;border-radius:2px;background:<?= e($c2) ?>;display:inline-block"></i>
+          <i style="width:16px;height:11px;border-radius:2px;background:<?= e($c3) ?>;display:inline-block"></i>
+          <i style="width:16px;height:11px;border-radius:2px;background:<?= e($c4) ?>;display:inline-block"></i>
+        </span>
+      </label>
+      <?php endforeach; ?>
+    </div>
+    <div style="margin-top:12px"><button type="submit" class="xk-btn xk-btn-primary xk-btn-sm"><i class="fa-solid fa-floppy-disk"></i> 保存皮肤</button></div>
+  </form>
+</div>
+<?php endif; ?>
+
 <div class="xk-card">
   <div class="xk-card-head" style="margin:-16px -16px 16px"><i class="fa-brands fa-weixin"></i>小程序机构入口</div>
   <p class="xk-muted">路径：<code><?= e((string)$info['mp_path']) ?></code>　状态：<?= $info['mp_configured'] ? '已配置' : '未配置' ?></p>

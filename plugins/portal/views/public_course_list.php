@@ -32,7 +32,7 @@ portal_layout_header('公开课程', '', '/assets/portal/css/pages/public_course
                 <?php if (!empty($v['cover_image'])): ?>
                 <img src="<?= e($v['cover_image']) ?>" alt="<?= e($v['title']) ?>">
                 <?php else: ?>
-                <i class="fa-solid fa-video" style="font-size: 30px; color: #4e73df;"></i>
+                <i class="fa-solid fa-video" style="font-size: 30px; color: var(--xk-primary-hover,#4e73df);"></i>
                 <?php endif; ?>
                 <div class="play-icon">
                     <i class="fa-solid fa-play"></i>

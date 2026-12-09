@@ -62,7 +62,7 @@ $e = 'htmlspecialchars';
 <!-- 发布/编辑通知弹窗（动态表单提交，等价旧 JS 构造） -->
 <div id="noticeModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;align-items:center;justify-content:center">
     <div style="background:#fff;border-radius:10px;width:min(520px,92vw);overflow:hidden">
-        <div style="background:linear-gradient(135deg,#4e73df,#224abe);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
+        <div style="background:linear-gradient(135deg,var(--xk-primary-hover),var(--xk-brand-deep));color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
             <b id="noticeModalTitle">发布新通知</b>
             <button type="button" onclick="closeNoticeModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer">×</button>
         </div>

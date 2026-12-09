@@ -8,7 +8,7 @@ use App\Tenant\TenantResolver;
         <div style="font-size:28px;font-weight:700;"><?= (int)$promoter['total_lessons'] ?><span style="font-size:14px;"> 节</span></div>
         <div style="color:#666;">累计课时奖励</div>
     <?php else: ?>
-        <div style="font-size:28px;font-weight:700;color:#1cc88a;">¥<?= number_format((float)$promoter['total_commission'], 2) ?></div>
+        <div style="font-size:28px;font-weight:700;color:var(--xk-success,#1cc88a);">¥<?= number_format((float)$promoter['total_commission'], 2) ?></div>
         <div style="color:#666;">累计佣金</div>
     <?php endif; ?>
     <p style="margin:10px 0 0;">

@@ -38,7 +38,7 @@ portal_layout_header('课程详情', 'page-student', '/assets/portal/css/pages/m
                 </a>
                 <p class="course-time-hint">可选时间为校区已开放的上课时段</p>
                 <?php if ($pendingDisplay !== ''): ?>
-                <p class="course-time-hint" style="color:#2563eb;">
+                <p class="course-time-hint" style="color:var(--xk-link-blue,#2563eb);">
                     <i class="fa-solid fa-hourglass-half"></i> 调课申请审核中：<?= e($pendingDisplay) ?>
                 </p>
                 <?php endif; ?>

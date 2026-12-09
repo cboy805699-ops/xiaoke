@@ -256,7 +256,7 @@ $makePageUrl = static function (int $target) use ($paginationUrl): string {
             <span class="modal-title" style="font-size: 18px;"><i class="fa-solid fa-check-circle"></i> 提交成功</span>
         </div>
         <div style="text-align: center; padding: 20px 0;">
-            <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--xk-primary-hover,#4e73df) 0%, var(--xk-brand-deep,#224abe) 100%); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
                 <i class="fa-solid fa-check" style="color: #fff; font-size: 28px;"></i>
             </div>
             <p style="font-size: 16px; color: #333; margin: 0;"><i class="fa-solid fa-clock"></i> 请等待校区管理确认（线下到账）。</p>

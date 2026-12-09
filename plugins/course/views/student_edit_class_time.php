@@ -29,9 +29,9 @@ portal_layout_header('重新选择上课时间', '', '/assets/portal/css/pages/e
     </div>
 
     <?php if ($pendingAt !== ''): ?>
-    <div class="card" style="border-left:4px solid #2563eb;">
+    <div class="card" style="border-left:4px solid var(--xk-link-blue,#2563eb);">
         <div style="font-size:13px;line-height:1.8;color:#334155;">
-            <div style="font-weight:600;color:#2563eb;"><i class="fa-solid fa-hourglass-half"></i> 调课申请审核中</div>
+            <div style="font-weight:600;color:var(--xk-link-blue,#2563eb);"><i class="fa-solid fa-hourglass-half"></i> 调课申请审核中</div>
             <div>原时间：<?= e($oldLabel) ?></div>
             <div>申请时间：<?= e(\Plugin\course\CourseStudentService::timeLabel($pendingIds)) ?></div>
             <div style="color:#64748b;font-size:12px;margin-top:2px;">提交于 <?= e($pendingAt) ?>，管理员确认后生效</div>

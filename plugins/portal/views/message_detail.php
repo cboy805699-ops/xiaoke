@@ -139,7 +139,7 @@ $viewAmount = $extra && isset($extra['amount'])
             </div>
             <div class="msg-detail-row">
                 <span><i class="fa-solid fa-arrow-right"></i> 申请时间</span>
-                <span style="color:#2563eb;font-weight:600;"><?= e($timeLabel($classRequest['pending_class_time'])) ?></span>
+                <span style="color:var(--xk-link-blue,#2563eb);font-weight:600;"><?= e($timeLabel($classRequest['pending_class_time'])) ?></span>
             </div>
             <div class="msg-detail-row">
                 <span><i class="fa-solid fa-hourglass-half"></i> 提交时间</span>

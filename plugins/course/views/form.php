@@ -17,8 +17,8 @@ h1{font-size:22px;margin:0 0 20px}
 label{display:block;margin-bottom:14px}
 label span{display:block;margin-bottom:5px;color:#555}
 input,select,textarea{font:inherit;padding:7px 10px;border:1px solid #d1d5db;border-radius:5px;width:100%;box-sizing:border-box}
-button{font:inherit;padding:8px 20px;background:#2563eb;border:1px solid #2563eb;border-radius:5px;color:#fff;cursor:pointer}
-a{color:#2563eb;text-decoration:none;margin-left:12px}
+button{font:inherit;padding:8px 20px;background:var(--xk-link-blue);border:1px solid var(--xk-link-blue);border-radius:5px;color:#fff;cursor:pointer}
+a{color:var(--xk-link-blue);text-decoration:none;margin-left:12px}
 .err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:10px 12px;border-radius:6px;margin-bottom:14px}
 </style>
 </head>

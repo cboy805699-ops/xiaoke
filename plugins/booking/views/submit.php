@@ -20,14 +20,14 @@ portal_layout_header('预约试听');
 .bks-wrap{max-width:640px;margin:0 auto;padding:16px 12px 32px}
 .bks-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:22px 18px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb);box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .bks-card-head{text-align:center;border-bottom:1px solid #eee;padding-bottom:16px;margin-bottom:16px}
-.bks-card-head i{font-size:32px;color:#4e73df;margin-bottom:10px;display:block}
+.bks-card-head i{font-size:32px;color:var(--xk-primary-hover,#4e73df);margin-bottom:10px;display:block}
 .bks-card-title{font-size:18px;font-weight:600;color:var(--xk-text,#333)}
 .bks-group{margin-bottom:16px}
 .bks-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--xk-text,#555);margin-bottom:8px}
 .bks-label .req{color:#e74a3b}
 .bks-input,.bks-textarea,.bks-select{width:100%;box-sizing:border-box;border:1px solid #e4e8f0;border-radius:10px;padding:0 14px;font-size:14px;color:var(--xk-text,#333);background:#fafbfc;outline:none;font-family:inherit;height:44px}
 .bks-textarea{min-height:88px;padding:12px 14px;line-height:1.8;height:auto;resize:vertical}
-.bks-input:focus,.bks-textarea:focus,.bks-select:focus{border-color:var(--xk-primary,#4e73df);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
+.bks-input:focus,.bks-textarea:focus,.bks-select:focus{border-color:var(--xk-primary);background:#fff;box-shadow:0 0 0 3px rgba(78,115,223,.1)}
 .bks-submit{width:100%;justify-content:center;padding:12px 0;font-size:15px}
 .bks-empty{padding:36px 0;text-align:center;color:var(--xk-muted,#94a3b8);font-size:14px}
 .bks-empty i{display:block;font-size:34px;margin-bottom:10px;color:#c7d2fe}
