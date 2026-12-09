@@ -222,7 +222,8 @@ final class UserCenterController
             'formatMoney' => static fn(float|int|string $v): string => P10dService::formatMoney($v),
             'userCenterUrl' => $this->url('user/center'),
             'referralUrl' => $this->legacy('referral_code'),
-            'commissionUrl' => $this->legacy('commission_list'),
+            // DIFF 批次 B（DF-002 live 回退）：主路径走新路由 /referral/commissions（ReferralPlugin:52）；legacy() 兜底保留
+            'commissionUrl' => TenantResolver::url('referral/commissions'),
             'csrfToken' => Csrf::token(),
         ]));
     }

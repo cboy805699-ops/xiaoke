@@ -2,8 +2,8 @@
 /** 课程列表 / 购买申请（迁移自旧 pages/course_list.php，P10b） */
 require_once __DIR__ . '/../../portal/views/_layout.php';
 use App\Core\Csrf;
+use App\Tenant\TenantResolver;
 use Plugin\course\CourseStudentService as S;
-use Plugin\portal\PortalPlugin;
 
 portal_layout_header($isStudent ? '购买课程' : '课程管理', 'page-list page-courses', '/assets/portal/css/pages/course_list.css?v=1');
 $showApprovalModal = $flash && strpos((string)$flash['message'], '申请已提交') !== false;
@@ -102,11 +102,11 @@ $makePageUrl = static function (int $target) use ($paginationUrl): string {
                     <?php if ($isStudent): ?>
                     <button type="button" class="cl-btn" onclick='showBuyForm(<?= (int)$course['id'] ?>, <?= $courseNameJs ?>, <?= (float)$course['price'] ?>, <?= (int)$course['total_lessons'] ?>)'><i class="fa-solid fa-cart-shopping"></i>申请购买</button>
                     <?php elseif ($isTeacher || $isAdmin): ?>
-                    <a class="cl-btn is-ghost" href="<?= e(PortalPlugin::menuUrl('index.php?action=course_record_add&course_id=' . (int)$course['id'])) ?>"><i class="fa-solid fa-check"></i>销课</a>
+                    <a class="cl-btn is-ghost" href="<?= e(TenantResolver::url('course/record-add', ['course_id' => (int)$course['id']])) ?>"><i class="fa-solid fa-check"></i>销课</a>
                     <?php endif; ?>
                     <?php if ($isAdmin): ?>
-                    <a class="cl-icon-btn" href="<?= e(PortalPlugin::menuUrl('index.php?action=course_edit&id=' . (int)$course['id'])) ?>" title="编辑"><i class="fa-solid fa-pen"></i></a>
-                    <a class="cl-icon-btn is-danger" href="<?= e(PortalPlugin::menuUrl('index.php?action=course_delete&id=' . (int)$course['id'])) ?>" title="删除" onclick="return confirm('确定要删除该课程吗？')"><i class="fa-solid fa-trash"></i></a>
+                    <a class="cl-icon-btn" href="<?= e(TenantResolver::url('course/edit/' . (int)$course['id'])) ?>" title="编辑"><i class="fa-solid fa-pen"></i></a>
+                    <a class="cl-icon-btn is-danger" href="<?= e(TenantResolver::url('course/delete/' . (int)$course['id'])) ?>" title="删除" onclick="return confirm('确定要删除该课程吗？')"><i class="fa-solid fa-trash"></i></a>
                     <?php endif; ?>
                 </div>
             </div>
@@ -167,8 +167,11 @@ $makePageUrl = static function (int $target) use ($paginationUrl): string {
                     <button type="button" class="cl-btn" onclick='showRenewalForm(<?= (int)$pkg['id'] ?>, <?= $pkgNameJs ?>, <?= (int)$pkg['lessons'] ?>, <?= (float)$pkg['price'] ?>, <?= (int)$pkg['course_id'] ?>)'><i class="fa-solid fa-cart-shopping"></i>申请购买</button>
                     <?php endif; ?>
                     <?php if ($isAdmin): ?>
-                    <a class="cl-icon-btn" href="<?= e(PortalPlugin::menuUrl('index.php?action=renewal_package_edit&id=' . (int)$pkg['id'])) ?>" title="编辑"><i class="fa-solid fa-pen"></i></a>
-                    <a class="cl-icon-btn is-danger" href="<?= e(PortalPlugin::menuUrl('index.php?action=renewal_package_delete&id=' . (int)$pkg['id'])) ?>" title="删除" onclick="return confirm('确定要删除该续费包吗？')"><i class="fa-solid fa-trash"></i></a>
+                    <a class="cl-icon-btn" href="<?= e(TenantResolver::url('course/renewal/edit/' . (int)$pkg['id'])) ?>" title="编辑"><i class="fa-solid fa-pen"></i></a>
+                    <form method="post" action="<?= e(TenantResolver::url('course/renewal/delete/' . (int)$pkg['id'])) ?>" style="display:inline" onsubmit="return confirm('确定要删除该续费包吗？')">
+                        <?= Csrf::field() ?>
+                        <button type="submit" class="cl-icon-btn is-danger" title="删除"><i class="fa-solid fa-trash"></i></button>
+                    </form>
                     <?php endif; ?>
                 </div>
             </div>

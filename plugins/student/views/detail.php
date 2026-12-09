@@ -18,6 +18,11 @@ $days = [1 => '周一', 2 => '周二', 3 => '周三', 4 => '周四', 5 => '周�
   <span style="float:right">
     <a href="<?= e(TenantResolver::url('student/send-reminder', ['id' => $student['id']])) ?>">发送提醒</a> ·
     <a href="<?= e(TenantResolver::url('student/edit/' . $student['id'])) ?>">编辑资料</a>
+    <?php if ($isAdmin): ?>
+      · <a href="<?= e(TenantResolver::url('student/select-course', ['student_id' => $student['id']])) ?>">选择课程</a>
+    <?php endif; ?>
+    · <a href="<?= e(TenantResolver::url('course/record-add', ['student_id' => $student['id']])) ?>">销课录入</a> ·
+    <a href="<?= e(TenantResolver::url('course/records', ['student_id' => $student['id']])) ?>">课时记录</a>
   </span>
 </div>
 <div class="panel" style="display:flex;gap:28px;flex-wrap:wrap">

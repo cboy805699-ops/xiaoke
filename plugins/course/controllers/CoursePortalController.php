@@ -297,7 +297,9 @@ final class CoursePortalController
         $packages = Db::select(
             'SELECT rp.*, c.name AS course_name FROM renewal_packages rp LEFT JOIN courses c ON rp.course_id = c.id WHERE rp.status = 1' . $this->tenantAnd('rp') . ' ORDER BY rp.created_at DESC'
         );
-        $addUrl = $tab === 'renewal' ? $this->legacy('renewal_package_edit') : $this->legacy('course_edit');
+        // DIFF 批次 B（DF-001）：主路径走新路由（/course/create、/course/renewal/edit 无 id=创建语义）；
+        // legacy()/menuUrl 仍保留作兜底。
+        $addUrl = $tab === 'renewal' ? $this->url('renewal/edit') : $this->url('create');
 
         Response::html(view('course::student_course_list', [
             'page' => $page,
