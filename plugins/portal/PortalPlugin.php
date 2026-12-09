@@ -147,6 +147,27 @@ class PortalPlugin implements PluginInterface
         'booking_form_list'   => 'booking',
         'booking_form_edit'   => 'booking/fields/edit/{id}',
         'booking_record_list' => 'booking/records',
+        // ---- DIFF 批次 A：ACTION_MAP 补登（DF-001/002 兜底半，pm 裁定 2026-12-09）。
+        //      新路由均已在对应插件注册（StudentPlugin:41-42 / CoursePlugin:26-30 /
+        //      ReferralPlugin:51-55,68,73-76 / PlatformPlugin:92-93）；
+        //      course_edit 兼容旧「创建」入口无 id：落 /course/edit/{id} 时字面 {id}/0
+        //      走控制器（同 copybook_edit 先例，CourseController 侧 id=0 兼容随 DF-005 批次 C）。
+        //      注意 commission_withdraw_list 须先于 commission_withdraw 登记，
+        //      避免 currentAction() 前缀匹配吞并 withdraw-list。 ----
+        'student_restore' => 'student/restore/{id}',   // POST+CSRF（StudentPlugin:41）
+        'student_destroy' => 'student/destroy/{id}',   // POST+CSRF（StudentPlugin:42）
+        'course_edit'     => 'course/edit/{id}',       // 旧无 id 创建语义见上注
+        'course_delete'   => 'course/delete/{id}',
+        'referral_list'   => 'referral/list',
+        'commission_list' => 'referral/commissions',
+        'commission_withdraw_list' => 'referral/withdraw-list',
+        'commission_withdraw' => 'referral/withdraw',
+        'promotion_details' => 'referral/details',
+        'promoter_home'        => 'referral/promoter/home',
+        'promoter_referrals'   => 'referral/promoter/referrals',
+        'promoter_commissions' => 'referral/promoter/commissions',
+        'promoter_logout'      => 'referral/promoter/logout', // 旧登出名即 promoter_logout（旧 index.php:216）
+        'upload_settings'      => 'platform/upload-settings', // 实路由 PlatformPlugin:92-93；租户存根页随 DF-006 批次 C
     ];
     /** 学生相关 action → 功能码（任一即可）；与旧 saas/routes.php 学生子集一致 */
     public const ACTION_FEATURES = [
@@ -251,6 +272,11 @@ class PortalPlugin implements PluginInterface
         'promoter_home' => ['promoter.system'],
         'promoter_referrals' => ['promoter.system'],
         'promoter_commissions' => ['promoter.system'],
+        // ---- DIFF 批次 A 补登（以旧 saas/routes.php 为准，不收紧不放宽）：
+        //      upload_settings 旧挂 system.settings（routes.php:93）；
+        //      promotion_details / promoter_logout 旧 routes.php 未列出 → 旧版即无码，
+        //      保持不登记（canAccessAction 无码放行，同旧 requireActionFeature 语义） ----
+        'upload_settings' => ['system.settings'],
         // 注：copybook_edit / copybook_char_library / copybook_upload 已由 R1 批次 C 登记于上方，去重不重登
     ];
 
