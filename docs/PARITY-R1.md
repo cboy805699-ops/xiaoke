@@ -320,3 +320,28 @@ b2 非宫格项（ACTION_MAP 已登记或待迁移）：
 4. **批次 D（预约域）**：booking_form_list（补启停/排序）+ booking_form_edit + booking_record_list（含 is_viewed 行为核对与 R1-D2 决策落地）+ booking_submit（公开页核对）。
 
 每批完成须跑：对应套件 + 全量 10 套件 162 用例门禁（无 FAIL、无 `[skip]`），并在本文件对应条目状态改为「已通过」。
+
+## 8. R3-0 终验结论（pm 功能对照审核 · 2026-12-09 追加）
+
+依据：`docs/R3-0-EXEC.md` 42 锚点；`docs/QA-R1.md`「R3-0 验证」节；ui-dev 工作区 diff（admin.css / _admin_layout.php / admin_home.php 三文件）逐行核对；旧基线 `D:/xiaoke`（pages/index.php:951-1188、templates/admin_header.php、css/ui-kit.css:5-35、css/admin-ui.css:101-210）只读抽查。**结论：通过（含 5 条 NOTE 裁定，见下）。**
+
+### 8.1 EXEC 符合性逐项结论
+
+- **§1.1 token 表**：admin.css `:root` 与 EXEC 表逐行一致（primary #1e6bff / hover #4e73df / active #1554d1 / soft #eef4ff、三个 grad 渐变、bg #f3f5f9、border #e2e8f0+卡片 rgba(15,23,42,.06)、text #1a1f36 / #8b93a7 / #9aa3b5、success #1cc88a / warning #f6c23e / danger #e74a3b / info #4e73df、radius 14/10+title-radius/title-font/title-icon、shadow 两值、header-h 56 / footer-h 62、字体栈 Microsoft YaHei、h1 17px/图标 18px）；nav-* 三 token 及 `.xk-topbar` 深色规则已删。硬编码清理表 8 项（focus ring、tag、th 背景、topbar 整段、footer 62px、卡片 14/16+15、按钮 #4e73df/#3a5fc8/圆角 20px/8px、link-btn 详情实心 #0f766e）逐项落实。
+- **§1.2 顶栏**：`admin_layout_topbar()` 按旧 admin_header.php:29-152 结构还原（header admin-header student-header / 36px 圆形 logo / school-title-row / 铃铛+msg-popup 5 条 / 管理设置下拉 5 项）；数据源全走 PortalService / MessageService / PortalPlugin::menuUrl(ACTION_MAP)，零 CampusService / renderUserAvatar / getUnreadMessageCount；JS 三组开合+document.click 互斥成对移植。`admin_layout_header()` title 改「页名 - siteName」、body 加 admin-backend、样式顺序 admin.css→icon→footer-nav.css→**$extraCss 仍最后（F1 第 5 参/末位 link 原样，仅 :120 注释下方未动）**。`admin_layout_nav()` 简版页以 script 补挂 body.admin-backend（调用点在 body 内，成立）。`admin_layout_footer_nav()` **零改动**（diff 无该函数 hunk），footer-nav.css 文件不在本批 diff。
+- **§2.1/§2.2/§2.3 宫格十条清单**：① 内联 `<style>` 全删；② header 调用不带第 5 参；③ admin-section 包裹；④ 卡头 tone+图标映射（''→blue/fa-cog 等 4 组）；⑤ admin-actions；⑥ admin-action-item 且 href 仍 e($item['href'])；⑦ 图标保留+span 11px；⑧ badge 预置分支（`!empty($item['badge'])`，无数据不渲染）；⑨ footer 不动；⑩ 全部视觉值落 admin.css body.admin-backend 作用域。与旧 admin-ui.css:101-210 抽查逐值一致（卡头四色竖条、图标 38×38 圆形蓝 #1e6bff+投影、11px/#334155、360px 断点 3 列）。
+- **§3.3 F1~F8**：qa 实测 F1 30/30 href 相等、F2 role=2 恰 10 项、F3 true 分支实测+false 分支静态核、F4 控制器/ACTION_FEATURES 零改动、F5 角标口径未变、F6 底栏未回归、F7 diff 仅 3 文件且无 SQL/CSRF/路由、F8 162/162 全绿——与 git diff 实际相符，确认无越界改动。
+
+### 8.2 五条 NOTE 裁定
+
+| # | 裁定 |
+| --- | --- |
+| NOTE-1 | **通过，验收口径定为「全功能租户 30 项 + demo 套餐按 ACTION_FEATURES 过滤 22 项」双口径**。与旧版 hasAnyFeature 语义同源，本批对该过滤零改动（qa 已以临时补授权 6 码实测 30/30 逐行一致），不立单。 |
+| NOTE-2 | **确认不在本批范围**。EXEC §2.1 已预注角标数据属 E1；本批仅交付样式与视图分支（B12/B13 声明值/静态 PASS 可接受）。缺口随 E1-FUNCTION-GAPS 打卡/作业条目一并排期，不重复立单。 |
+| NOTE-3 | **立缺口单，排 R3 之后、优先级中**。确认为 E0-b 遗留（DB menus 无 key 列致 `key==='messages'` 红点与 is-active 恒不命中），非本批回归（footer_nav 与 HEAD 逐字一致）。建议记入 E1-FUNCTION-GAPS 新条目「底栏激活态/消息红点在 DB 菜单源下失效」，与菜单源改造（补 key 派生列或 action 映射）同批处理；激活色 token 本身已就位，改造成本低。 |
+| NOTE-4 | **裁定：三处均为最小必要修正，未放宽功能断言，通过**。ui_sample 新增 4 正断言与 EXEC §3.4 清单逐字一致且保留 :162 负断言；p11f:298 / p11d:412 系 A3 新口径（title 去「销课云 v2」）导致的必然适配——原断言意图是「统一导航存在」，改走 `xk-footer-nav` class 语义等价且更精确（p11d 的「功能未开通」回退分支保留）。品牌串是否回补页面（如页尾版权）留待产品决策，不阻断。 |
+| NOTE-5 | **确认可接受**。A13/A16 激活色、B12 角标为纯 CSS 声明值且 admin.css 源值与旧基准逐字符核对一致（本终验已复核），页面无可触发 focus 元素/无 badge 数据属客观条件限制；其余 39 锚点均为运行时实测，覆盖充分。 |
+
+### 8.3 终验结论
+
+**R3-0（全局视觉打底 + 管理首页宫格还原）：通过。** EXEC 42 锚点与三文件 diff 全量符合，F1 保护行原样，footer-nav.css 零改动，控制器/路由/SQL/CSRF 零改动，162/162 全绿，数据自清归零，无驳回项。可进入 commit。

@@ -295,7 +295,8 @@ if ($alive) {
                 continue;
             }
             // 导航改为旧版形态：固定底部 5 宫格，头部只保留身份条、无导航链接
-            assert_true(str_contains($html, 'class="xk-footer-nav footer-nav') && str_contains($html, '销课云'), "system/{$p} 应含底部导航");
+            // R3-0 qa：title 改为「页名 - {siteName}」后页面不再含「销课云」品牌串，统一导航断言改走底栏 class
+            assert_true(str_contains($html, 'class="xk-footer-nav footer-nav'), "system/{$p} 应含底部导航");
         }
     });
 

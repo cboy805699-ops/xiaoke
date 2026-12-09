@@ -160,6 +160,11 @@ test('样板页：单一页头 + 图标库 + 用户名可见', function () use (
     assert_true(str_contains($html, $linked['username']), '用户名应保留在副行');
     assert_true(str_contains($html, 'class="xk-footer-nav footer-nav'), '应含统一形态的底部导航');
     assert_false_ui(str_contains($html, 'class="xk-nav-link"'), '不应再有头部导航链接');
+    // R3-0A（qa §3.4）：顶栏还原后旧 header 仍无导航链接（上断言保留），新增顶栏正断言
+    assert_true(str_contains($html, 'class="header admin-header'), '应含旧版形态的蓝色顶栏');
+    assert_true(str_contains($html, 'class="school-name'), '顶栏应含机构/校区名');
+    assert_true(str_contains($html, 'fa-bell'), '顶栏应含消息铃铛图标');
+    assert_true(str_contains($html, 'fa-sliders'), '顶栏应含管理设置图标');
     // 菜单来自 menus.role_type=2（与旧版同源）；固定 5 槽，任何租户都恰好 5 项
     assert_same(5, substr_count($html, 'class="xk-footer-item'), '底栏应恰好 5 项');
     foreach (['学生管理', '课程管理', '消息'] as $label) {

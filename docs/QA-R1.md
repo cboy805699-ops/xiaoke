@@ -512,3 +512,95 @@ E0-b 为纯 CSS 改动，无写操作；与 E0 共用一轮数据终核，全部
 **通过（附 2 条非阻塞 NOTE）。** 依据：① E1-FUNCTION-GAPS §1.1 的 A/B/C/D 四组逐项对照旧版全部命中（唯一差异为两条已裁定的增益/既有行为）；② 85/85 定向探针覆盖直传合法/非法/20 上限、`$_FILES` 多文件落盘、直传+中转共存、302+通知落库、完成卡、空态、重复拦截、四类守卫/403；③ 新旧差异（文字说明、按课程粒度拦截、老师功能门控）均已独立裁定为增益或非本批回归；④ 布局第 5 参经既有调用抽查为纯增量；⑤ 全量 10 套件 162/162 两轮全绿、无 FAIL 无 `[skip]`；⑥ 数据自建自清归零（含中断遗留备份清理）。交付 6 改 + 1 新增文件与清单一致，未发现驳回项。
 
 > A8 复跑：通过（2026-12-08，`plugins/homework/views/submit.php:19` 标题改「上传作业」后复验：`/v2.php?_r=homework%2Fsubmit` 的 `<title>` 为「上传作业 · 销课云 v2」，H1/按钮/表单/页头等锚点不变；顺验 UserCenter「管理设置」入口已指向 `portal/admin-home` 且可达；数据自建自清归零，探针 `a8_rerun_probe.php` 15/15 绿）。
+
+---
+
+## R3-0 验证（2026-12-09 · qa 独立验证）
+
+对象：ui-dev 未 commit 工作区 diff——`assets/portal/css/admin.css`（+575/-108）、`plugins/portal/views/_admin_layout.php`（+213）、`plugins/portal/views/admin_home.php`（+41）。依据 `docs/R3-0-EXEC.md` §3 全部 42 锚点。环境：qa 自起 8910（`php8.2.9nts -S 127.0.0.1:8910 -t D:/xiaoke1`）+ 本机 mysqld 8.0.12（3306，中途被外部守护接管重启一次，见「环境事件」）；`OPENSSL_CONF` 已 export。computed 样式经 headless Edge + CDP（Network.setCookie 注入会话）实测；结构/数据经 HTTP+DB 探针实测。**D:/xiaoke 未做任何写操作；产品 3 文件未 commit。**
+
+### 1. §3.1 R3-0A 锚点 A1~A18（18 项）
+
+| # | 结论 | 实测值 |
+| --- | --- | --- |
+| A1 | PASS | `_r=portal/admin-home&tenant=demo` GET 200（管理员 role=3，探针自建 `ui_r30a_*`） |
+| A2 | PASS | `<body class="admin-backend">` 恰 1 次 |
+| A3 | PASS | `<title>管理后台 - 学慧硬笔书法</title>`（siteName 取库值），页面无「销课云 v2」 |
+| A4 | PASS | `class="header admin-header student-header"` 存在 |
+| A5 | PASS | computed `background-image: linear-gradient(90deg, rgb(30,107,255) 0%, rgb(106,92,255) 52%, rgb(139,92,246) 100%)`（CDP 实测） |
+| A6 | PASS | computed `min-height: 56px`；`box-shadow: rgba(30,107,255,0.28) 0px 4px 18px 0px` |
+| A7 | PASS | `.logo.user-identity-avatar` computed 36×36px / radius 50%；校区名 `演示机构（总校）` 非空（探针管理员 campus_id=1） |
+| A8 | PASS | campus_id>0 时下拉含「全部校区 / 当前校区 / 校区管理」，href 实测 `/v2.php?_r=system%2Fcampus%2Fswitch&id=0&return=index` 与 `menuUrl('index.php?action=campus_list')` 逐一相等（经 ACTION_MAP） |
+| A9 | PASS | 插 7 条未读：`.admin-msg-btn` 存在、`msg-badge active`、弹窗 `msg-item` 恰 5 条（7 插入→5 上限）+「查看全部」 |
+| A10 | PASS | `.admin-menu-btn` + `userPopupAdmin` 5 项：管理设置 / 消息中心（7）/ 个人中心 / 修改密码 / 退出（`user-popup-menu-item` 恰 5） |
+| A11 | PASS | computed `--xk-primary: #1e6bff` |
+| A12 | PASS | computed `--xk-bg: #f3f5f9`、`--xk-radius: 14px`、`--xk-shadow: 0 4px 16px rgba(26,31,54,.06)` |
+| A13 | PASS(声明值) | admin.css:554 focus ring `box-shadow: 0 0 0 3px rgba(30,107,255,.12)`；首页无 input 元素无法 focus 实测，以声明值+静态核 |
+| A14 | PASS | computed success `#1cc88a` / warning `#f6c23e` / danger `#e74a3b` / info `#4e73df` |
+| A15 | PASS | 页面 HTML 无 `#10b981/#059669/#ecfdf5`；admin.css 全文亦无（token 与硬编码双清） |
+| A16 | PASS | 底栏 `xk-footer-item` 恰 5 项；`footer-nav.css` 在 admin.css 之后加载；激活规则 `.is-active{color:var(--xk-primary)}`=#1e6bff=rgb(30,107,255)（声明值；DB 菜单源下当前页无 is-active 项，见 NOTE-3） |
+| A17 | PASS | 页面无 `xk-nav-link`、无 `xk-topbar` |
+| A18 | PASS | ui_sample 22/22（含 §3.4 新增正断言，见 §4） |
+
+### 2. §3.2 R3-0B 锚点 B1~B16（16 项）
+
+| # | 结论 | 实测值 |
+| --- | --- | --- |
+| B1 | PASS | 4 卡顺序：基础功能→辅助教学→学校风采→运营推广（卡头文案抽取实测） |
+| B2 | PASS | 卡头 tone/图标：`blue/fa-cog`、`green/fa-chalkboard-teacher`、`purple/fa-school`、`red/fa-bullhorn`（HTML 正则逐一抽取） |
+| B3 | PASS | `::before` computed：4×14px / radius 2px；颜色 blue `rgb(78,115,223)`=#4e73df、green `rgb(28,200,138)`=#1cc88a、purple `rgb(139,92,246)`=#8b5cf6、red `rgb(249,115,22)`=#f97316 |
+| B4 | PASS | 卡头 computed 14px / 700；卡头图标 `rgb(139,147,167)`=#8b93a7(--xk-muted) / 14px |
+| B5 | PASS | `.admin-actions` computed `grid-template-columns: 61.25px×4`（=repeat(4,1fr)）、`gap: 10px`、`padding: 4px 12px 14px` |
+| B6 | PASS | CDP Emulation 360px 宽下 `grid-template-columns: 48px×3`（=repeat(3,1fr)，断点 ≤360px 生效） |
+| B7 | PASS | `.admin-card` computed radius 14px / border `rgba(15,23,42,.06)` / shadow `rgba(26,31,54,.06) 0 4px 16px` |
+| B8 | PASS | `.admin-action-item` computed bg `rgb(248,250,252)`=#f8fafc、border `rgb(226,232,240)`=#e2e8f0、radius 12px、padding `10px 4px 12px` |
+| B9 | PASS | 项图标 computed 38×38 / radius 50% / bg `rgb(238,244,255)`=#eef4ff / color `rgb(30,107,255)`=#1e6bff / 16px / mb 6px / shadow `rgba(30,107,255,.12) 0 4px 10px` |
+| B10 | PASS | 项文字 computed 11px / `rgb(51,65,85)`=#334155 |
+| B11 | PASS | 副文案 `<small>` computed 10px / `rgb(100,116,139)`=#64748b（上课时间「可选时段管理」实测存在） |
+| B12 | PASS(声明值) | `.admin-action-badge` 声明 10px / `#e74a3b` / margin-top 2px（admin.css:845-852）；本批无 badge 数据源（E1 缺口），页面未渲染角标 |
+| B13 | PASS(静态) | 视图 `admin_home.php:29-32` 预置 `admin-action-badge[data-goto]` role=link 分支；控制器未透传 badge 数据（EXEC §2.1 已注明属 E1），无数据时不渲染，样式/结构就绪 |
+| B14 | PASS | demo 套餐默认 22 项（8 项因 ACTION_FEATURES 功能码未开通被过滤，见 NOTE-1）；临时补授权 6 个功能码（copybook.system/points.manage/stats.income/cms.video/referral.system/promoter.system）后实测 **30/30 项**，图标+文案+顺序与 §2.2 表逐行一致（含「提现审核 (2)」角标文案） |
+| B15 | PASS | `admin_home.php` 无内联 `<style>`；页面与视图无 `#2563eb/#10b981/#ecfdf5` |
+| B16 | PASS | 插入 status∈{0,1} 提现各 1 条：`WithdrawService::pendingReviewCount(1)`=2，页面文案「提现审核 (2)」一致 |
+
+截图留档：工作区 `r30_admin_home.png`（headless Edge 420px 视口，管理首页整页）。
+
+### 3. §3.3 功能零改动 F1~F8（8 项）
+
+| # | 结论 | 实测 |
+| --- | --- | --- |
+| F1 | PASS | 30 项 `href` 与 `PortalPlugin::menuUrl('index.php?action='.rawurlencode($action))` 在 CLI 同上下文逐一比对 **30/30 相等**（补授权后全集复测） |
+| F2 | PASS | role=2 实测恰 10 项：学生列表/课程管理/上课时间/消课录入/学生充值/消息中心/消课记录/打卡任务/打卡辅助/作业管理；20 个 ADMIN_ONLY 项（含老师/积分/收入统计/系统设置/校区管理/提现审核）全部隐藏 |
+| F3 | PASS(实测 true 分支) | `TenantResolver::tablesReady()`=true（tenants 表在），管理员见「校区管理」、role=2 不见；false 分支（表缺失）按控制器 `admin_home` 判定逻辑静态核（演示库无法构造，未做破坏性验证） |
+| F4 | PASS | `git status` 仅 3 个产品 UI 文件，`PortalPlugin.php`（ACTION_FEATURES/ACTION_MAP）与 `AdminHomeController.php` 零改动；demo 套餐 22 项渲染与补授权后 30 项渲染均符合既有过滤语义 |
+| F5 | PASS | 角标仅提现审核 `(N)`（B16 实测一致）；打卡/作业/消息角标无数据源（E1 缺口，未渲染，口径未变） |
+| F6 | PASS(未回归) | 底栏 5 项不变；未读=7 时 admin 底栏红点未渲染——`admin_layout_footer_nav` 与 HEAD 逐字相同（DB menus 表无 `key` 列致 `key==='messages'` 恒假），**非本批回归**，见 NOTE-3 |
+| F7 | PASS | 产品 diff 仅 3 文件；新增行 grep `SELECT/INSERT/UPDATE/DELETE/csrf/->query/Db::` 零命中；无控制器/路由/业务 JS/SQL 改动（`_admin_layout.php` 为视图层+顶栏 JS 移植，属预期） |
+| F8 | PASS | 全量 10 套件 **162/162 全过、exit 全 0、无 FAIL、无 [skip]**（payment 16 / referral 18 / p11a 8 / p11b 15 / p11c 22 / p11d 14 / p11e 19 / p11f 20 / r_tenant 8 / ui_sample 22）；日志存工作区 `qa_r30_logs/full_*.log` |
+
+### 4. ui_sample_test.php 断言更新（qa 改动，不 commit，与产品 diff 区分）
+
+- `tests/ui_sample_test.php`：保留 `:162`（原行号）无 `xk-nav-link` 断言；新增 4 条正断言 `header admin-header` / `school-name` / `fa-bell` / `fa-sliders`（含注释「R3-0A（qa §3.4）」）。复跑 22/22 全绿。
+- `tests/p11f_system_test.php:298`、`tests/p11d_checkin_test.php:412`：R3-0A 将 title 改为「页名 - {siteName}」后页面不再含「销课云」品牌串，原「统一导航」断言改走 `xk-footer-nav` class（带 qa 注释）。此 2 处为使既有断言与 A3 新口径一致的最小修正，非放宽功能断言。`:158/:213/:222/:232` 的 `xk-page-head` 唯一性断言与 E0 6 页断言未动。
+
+### 5. 写操作探针与数据自清确认
+
+- 自建（均自清归零）：`ui_r30a_/ui_r30b_/ui_r30c_/ui_r30t_` 用户（role 3/2）、未读消息 14 条（R30%/R30B% 前缀）、`commission_withdrawals` 4 条（payee_name R30%/R30B%）、`plan_features` 临时授权 6 行（plan 1，探针结束即删）。
+- 终核：`users ui_r30%=0`、`messages R30%=0`、`commission_withdrawals R30%=0`、`plan_features plan_id=1` 恢复 18 行原值。
+- 环境事件与残留：全量首轮 p11c 运行中 MySQL 被外部守护重启致连接中断，p11c shutdown 清理失败，遗留 `pt_u*__17064` 用户 18、课程 10、消课记录 25、积分 4、选课 9、消息 19、续费包 1、class_times 5（id 421-425）；已按 p11c 清理口径手工清除并复核归零（`pt_u%_17064=0`、`courses %17064%=0`、孤儿 class_times=0）。**定性：环境中断遗留，非产品缺陷。**
+- 旧基线 `D:/xiaoke` 全程只读；未改任何既有台账正文（本节为追加产出）；未 commit。
+
+### 6. 问题清单
+
+**阻断：无。**
+
+非阻断 NOTE：
+1. **B14「管理员全开 30」仅在功能码齐全租户成立**：demo 套餐（plan 1）缺 copybook.system/points.manage/stats.income/cms.video/referral.system/promoter.system 6 码，默认渲染 22 项（8 项被 ACTION_FEATURES 过滤：字帖生成/积分管理/商品管理/收入统计/公开课程/推广人管理/佣金设置/提现审核）。过滤行为与 ACTION_FEATURES 现状一致（本批零改动），与旧版 hasAnyFeature 语义同源；建议 pm 确认验收环境口径（demo 或全功能租户）。
+2. **B13 角标数据缺口（E1）**：打卡任务/作业管理红字角标与 `data-goto` 直达仅样式与视图分支就绪，控制器未透传数据，本批无法实测点击链路（EXEC §2.1 已预注）。
+3. **底栏激活高亮/红点在 DB 菜单源下不生效（E0-b 遗留，非本批回归）**：`menus` 表无 `key` 列，`buildFooterItems` 仅对 home/index 特判 key，`admin_layout_footer_nav` 的 `key==='messages'` 红点与 `is-active` 匹配在真实菜单下恒不命中（A16 激活色以声明值核验；与 HEAD 逐字一致）。建议立 E1/E2 缺口单。
+4. **p11f/p11d 断言随 A3 title 口径同步更新**（见 §4）：若 pm 认为「销课云」品牌串必须保留在页面某处，需产品侧明确落点（如页尾版权），否则以底栏 class 为统一导航断言口径。
+5. **A13/A16 激活色、B12 角标为声明值核验**（页面无可触发元素/数据），其余 39 锚点均为运行时实测。
+
+### R3-0 结论
+
+**通过（0 阻断，5 条非阻断 NOTE）。** 42 锚点：39 项运行时/静态实测 PASS，3 项（A13/B12/B13 相关）以声明值/静态分支核验并注明原因；全量 10 套件 162/162 全绿；测试数据自建自清归零；产品 3 文件 diff 范围与 R3-0-EXEC §0 上限一致，控制器/路由/CSRF/SQL 零改动。

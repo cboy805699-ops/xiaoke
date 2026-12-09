@@ -409,7 +409,8 @@ test('HTTP：P11d 页面 GET 200 + 统一导航', function () use ($alive): void
     foreach ($pages as $p) {
         [$code, $body] = http('GET', BASE . '/v2.php?_r=' . $p . '&tenant=demo');
         assert_same(200, $code, "{$p} 应 200");
-        assert_true(str_contains($body, '销课云') || str_contains($body, '功能未开通'), "{$p} 应有统一导航或功能提示");
+        // R3-0 qa：title 改为「页名 - {siteName}」后不再含「销课云」品牌串，统一导航断言改走底栏 class
+        assert_true(str_contains($body, 'xk-footer-nav') || str_contains($body, '功能未开通'), "{$p} 应有统一导航或功能提示");
     }
 });
 
