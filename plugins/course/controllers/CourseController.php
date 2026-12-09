@@ -57,8 +57,10 @@ final class CourseController
 
     public function edit(Request $req, string $id): never
     {
-        $course = $this->find($id);
-        if ($course === null) {
+        // ACTION_MAP（course_edit→course/edit/{id}）在旧版「添加课程」入口（无 id）下
+        // 会得到字面 {id}/0：等价旧版 course_edit?id=0 走创建，不 404（DF-005 批次 A 终验补记，同 copybook_edit 先例）
+        $course = (int)$id > 0 ? $this->find($id) : null;
+        if ((int)$id > 0 && $course === null) {
             Response::notFound('课程不存在');
         }
         $this->form($course, $req, []);

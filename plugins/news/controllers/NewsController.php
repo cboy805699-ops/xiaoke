@@ -51,8 +51,10 @@ final class NewsController
 
     public function edit(Request $req, string $id): never
     {
-        $item = $this->find($id);
-        if ($item === null) {
+        // ACTION_MAP（news_edit→news/edit/{id}）在旧版「发布」入口（无 id）下
+        // 会得到字面 {id}/0：等价旧版 news_edit?id=0 走创建，不 404（DF-005，同 copybook_edit 先例）
+        $item = (int)$id > 0 ? $this->find($id) : null;
+        if ((int)$id > 0 && $item === null) {
             Response::notFound('新闻不存在');
         }
         $this->form($item, $req, []);

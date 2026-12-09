@@ -9,7 +9,8 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
 use Plugin\checkin\CheckinService;
-use Plugin\course\CourseRecordService as CourseFlash;
+use Plugin\course\CourseStudentService;
+
 
 /** 打卡任务与记录：教务管理 + 学生打卡 + P11d 对账侧。 */
 final class CheckinController
@@ -80,6 +81,20 @@ final class CheckinController
     public function endTask(Request $req, string $id): never
     {
         Db::update('checkin_tasks', ['status' => 0], 'id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
+        Response::redirect($this->url());
+    }
+
+    /** DF-007：旧 checkin_task_list.php:14-23 每行「允许学员补卡」开关（POST toggle_makeup）。
+     * 存储沿用旧/新一致的 checkin_tasks.allow_makeup 列（schema-clean.sql:82，缺省 1），
+     * 学员端由 CheckinService::addRecord:293 读取拦截。守卫对齐旧 :17：管理员或任务创建者。 */
+    public function toggleMakeup(Request $req, string $id): never
+    {
+        $task = $this->find($id);
+        if ($task !== null && (Auth::hasRole(3) || (int)$task['creator_id'] === (int)Auth::user()['id'])) {
+            $allow = !empty($req->input('allow_makeup')) ? 1 : 0;
+            Db::update('checkin_tasks', ['allow_makeup' => $allow], 'id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
+            CourseStudentService::flashSet('success', $allow ? '已允许学员补卡' : '已禁止学员补卡，学员端不再显示补卡入口');
+        }
         Response::redirect($this->url());
     }
 
@@ -307,8 +322,14 @@ final class CheckinController
         $studentId = (int)($id ?: $req->query('student_id', 0));
         $task = CheckinService::findTask($taskId);
         $student = Db::first('SELECT id, real_name FROM users WHERE id = ? AND tenant_id = ?', [$studentId, TenantResolver::id()]);
-        if ($task === null || $student === null) {
-            Response::notFound('任务或学生不存在');
+        // DF-008：旧 checkin_student_records.php:20-33 无匹配任务/学生时 setFlash + 302 回列表/详情，不 404
+        if ($task === null) {
+            CourseStudentService::flashSet('error', '打卡任务不存在或已被删除');
+            Response::redirect($this->url());
+        }
+        if ($student === null) {
+            CourseStudentService::flashSet('error', '学生不存在或已被删除');
+            Response::redirect($this->url('detail/' . $taskId));
         }
         // 教师越权校验（管理员 role 3 放行）
         if (!Auth::hasRole(3) && !CheckinService::teacherCanView($studentId, (int)Auth::user()['id'])) {
@@ -324,7 +345,7 @@ final class CheckinController
                 (string)$req->input('comment', ''),
                 (int)Auth::user()['id']
             )) {
-                CourseFlash::set('success', '点评已保存');
+                CourseStudentService::flashSet('success', '点评已保存');
             } else {
                 $errors[] = '打卡记录不存在';
             }
@@ -369,7 +390,7 @@ final class CheckinController
     public function notifyUnchecked(Request $req, string $id): never
     {
         $sent = CheckinService::notifyUnchecked((int)$id, (int)Auth::user()['id']);
-        CourseFlash::set('success', "已发送 {$sent} 条打卡提醒");
+        CourseStudentService::flashSet('success', "已发送 {$sent} 条打卡提醒");
         Response::redirect($this->url('detail/' . $id));
     }
 
@@ -403,14 +424,14 @@ final class CheckinController
             $record = CheckinService::findRecord((int)$id) ?? [];
             Response::html(view('checkin::record_edit', ['record' => $record, 'errors' => $result['errors']]));
         }
-        CourseFlash::set('success', '打卡已更新');
+        CourseStudentService::flashSet('success', '打卡已更新');
         Response::redirect($this->url('mine'));
     }
 
     public function recordDelete(Request $req, string $id): never
     {
         CheckinService::deleteRecord((int)$id, (int)Auth::user()['id']);
-        CourseFlash::set('success', '打卡已删除');
+        CourseStudentService::flashSet('success', '打卡已删除');
         Response::redirect($this->url('mine'));
     }
 }

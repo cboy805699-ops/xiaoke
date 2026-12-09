@@ -253,8 +253,10 @@ final class PointsController
 
     public function productEdit(Request $req, string $id): never
     {
-        $item = $this->findProduct($id);
-        if ($item === null) {
+        // ACTION_MAP（point_product_edit→points/products/edit/{id}）在旧版「新建商品」入口（无 id）下
+        // 会得到字面 {id}/0：等价旧版 point_product_edit?id=0 走创建，不 404（DF-005，同 copybook_edit 先例）
+        $item = (int)$id > 0 ? $this->findProduct($id) : null;
+        if ((int)$id > 0 && $item === null) {
             Response::notFound('商品不存在');
         }
         $this->productForm($item, $req, []);

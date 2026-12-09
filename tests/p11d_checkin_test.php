@@ -233,6 +233,19 @@ test('打卡三分支：add/edit/delete + 多图 + 补卡', function (): void {
     assert_same(null, C::findRecord((int)$add['record_id']), '记录已删');
 });
 
+test('DF-007：allow_makeup=0 时学员补卡被拦（CheckinService 口径）', function (): void {
+    $stu = ptUser(1, 'PT禁补卡庚');
+    $yesterday = date('Y-m-d', strtotime('-1 day'));
+    $task = ptTask([(int)$stu['id']], $yesterday, date('Y-m-d'));
+    Db::update('checkin_tasks', ['allow_makeup' => 0], 'id = ?', [(int)$task['id']]);
+    $blocked = C::addRecord((int)$task['id'], (int)$stu['id'], $yesterday, '补', ['/pt/m.jpg'], true);
+    assert_same(['该任务不允许补卡'], $blocked['errors'] ?? [], '关开关后昨日打卡应拦为补卡错误');
+    Db::update('checkin_tasks', ['allow_makeup' => 1], 'id = ?', [(int)$task['id']]);
+    $ok = C::addRecord((int)$task['id'], (int)$stu['id'], $yesterday, '补', ['/pt/m.jpg'], true);
+    assert_true(isset($ok['record_id']), '开开关后补卡放行');
+    assert_same(1, (int)(C::findRecord((int)$ok['record_id'])['is_makeup'] ?? 0), '补卡记录 is_makeup=1');
+});
+
 test('任务学生视图：进行中/历史分组 + 已读标记', function (): void {
     $stu = ptUser(1, 'PT学生视图己');
     $today = date('Y-m-d');
@@ -373,6 +386,7 @@ function http(string $method, string $url, array $post = []): array
 {
     global $cookieFile;
     $ch = curl_init($url);
+    $headers = [];
     $opts = [
         CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => $cookieFile, CURLOPT_COOKIEJAR => $cookieFile,
         CURLOPT_FOLLOWLOCATION => false, CURLOPT_CUSTOMREQUEST => $method,
@@ -381,10 +395,15 @@ function http(string $method, string $url, array $post = []): array
         $opts[CURLOPT_POSTFIELDS] = http_build_query($post);
     }
     curl_setopt_array($ch, $opts);
+    // DF-008：需断言 302 Location，捕获响应头
+    curl_setopt($ch, CURLOPT_HEADERFUNCTION, function ($ch, $line) use (&$headers): int {
+        $headers[] = trim($line);
+        return strlen($line);
+    });
     $body = (string)curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     curl_close($ch);
-    return [$code, $body];
+    return [$code, $body, $headers];
 }
 
 function loginAs(string $username): string
@@ -447,6 +466,69 @@ test('HTTP：CSRF 拦截无 token 的 POST', function () use ($alive): void {
     loginAs($admin['username']);
     [$code, $body] = http('POST', BASE . '/v2.php?_r=mc/ajax&tenant=demo', ['act' => 'toggle_notify', 'task_id' => 1]);
     assert_true($code === 403 || str_contains($body, '安全校验'), '无 CSRF 应 403');
+});
+
+test('HTTP：DF-007 补卡开关 toggle-makeup 闭环 + 列表开关列', function () use ($alive): void {
+    if (!$alive) {
+        return;
+    }
+    $admin = ptUser(3, 'PT补卡网管');
+    $csrf = loginAs($admin['username']);
+    $stu = ptUser(1, 'PT补卡学员');
+    $task = ptTask([(int)$stu['id']], date('Y-m-d'), date('Y-m-d', strtotime('+2 days')));
+    // 列表页应含「允许学员补卡」开关列（旧 checkin_task_list.php:152-165 对齐）
+    [$code, $body] = http('GET', BASE . '/v2.php?_r=checkin&tenant=demo');
+    assert_same(200, $code, 'checkin 列表应 200');
+    assert_true(str_contains($body, '允许学员补卡'), '列表应含补卡开关');
+    assert_true(str_contains(urldecode($body), 'toggle-makeup/' . $task['id']), '开关表单应指向 toggle-makeup 端点');
+    // 关闭（POST+CSRF，旧 :14-23 守卫：管理员或创建者）
+    [$code] = http('POST', BASE . '/v2.php?_r=checkin/toggle-makeup/' . $task['id'] . '&tenant=demo', [
+        '_csrf' => $csrf, 'allow_makeup' => 0,
+    ]);
+    assert_same(302, $code, 'toggle 应 302 回列表');
+    assert_same(0, (int)Db::scalar('SELECT allow_makeup FROM checkin_tasks WHERE id = ?', [(int)$task['id']]), 'allow_makeup 落库 0');
+    // flash 提示与开关状态回显（旧 :20 文案）
+    [, $body] = http('GET', BASE . '/v2.php?_r=checkin&tenant=demo');
+    assert_true(str_contains($body, '已禁止学员补卡，学员端不再显示补卡入口'), '关闭后应提示禁止补卡');
+    // 重新打开
+    [$code] = http('POST', BASE . '/v2.php?_r=checkin/toggle-makeup/' . $task['id'] . '&tenant=demo', [
+        '_csrf' => $csrf, 'allow_makeup' => 1,
+    ]);
+    assert_same(302, $code, 'toggle 回开应 302');
+    assert_same(1, (int)Db::scalar('SELECT allow_makeup FROM checkin_tasks WHERE id = ?', [(int)$task['id']]), 'allow_makeup 落库 1');
+    [, $body] = http('GET', BASE . '/v2.php?_r=checkin&tenant=demo');
+    assert_true(str_contains($body, '已允许学员补卡'), '回开后应提示允许补卡');
+});
+
+test('HTTP：DF-008 student-records 无匹配任务/学生 302 回列表/详情', function () use ($alive): void {
+    if (!$alive) {
+        return;
+    }
+    $admin = ptUser(3, 'PT记录网管');
+    loginAs($admin['username']);
+    // 无匹配任务：302 回 checkin 列表（旧 checkin_student_records.php:20-23）
+    [$code, $body, $headers] = http('GET', BASE . '/v2.php?_r=checkin/student-records/99999999&task_id=99999999&tenant=demo');
+    assert_same(302, $code, '无匹配任务应 302 而非 404');
+    $loc = '';
+    foreach ($headers as $h) {
+        if (stripos($h, 'Location:') === 0) {
+            $loc = trim(substr($h, 9));
+        }
+    }
+    assert_true(str_contains(urldecode($loc), '_r=checkin&') || preg_match('#_r=checkin$#', urldecode($loc)), "应回 checkin 列表：{$loc}");
+    assert_false(str_contains(urldecode($loc), 'student-records'), '不应停留 student-records');
+    // 任务存在但学生不存在：302 回任务详情（旧 :30-33）
+    $stu = ptUser(1, 'PT记录学员');
+    $task = ptTask([(int)$stu['id']], date('Y-m-d'), date('Y-m-d', strtotime('+1 day')));
+    [$code, $body, $headers] = http('GET', BASE . '/v2.php?_r=checkin/student-records/99999999&task_id=' . $task['id'] . '&tenant=demo');
+    assert_same(302, $code, '学生不存在应 302');
+    $loc = '';
+    foreach ($headers as $h) {
+        if (stripos($h, 'Location:') === 0) {
+            $loc = trim(substr($h, 9));
+        }
+    }
+    assert_true(str_contains(urldecode($loc), '_r=checkin/detail/' . $task['id']), "应回任务详情：{$loc}");
 });
 
 run();

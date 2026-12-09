@@ -524,6 +524,16 @@ if ($serverUp) {
         assert_same(302, $code, '管理员访问 my-records 应 302');
     });
 
+    test('HTTP：DF-005 course/edit/0 与字面 {id} 走创建不 404（真 id 不放宽）', function () {
+        foreach (['course/edit/0', 'course/edit/%7Bid%7D'] as $p) {
+            [$code, $html] = http('GET', BASE . '/v2.php?_r=' . $p . '&tenant=demo');
+            assert_same(200, $code, "GET {$p} 应 200（旧版 course_edit 无 id 即新建入口）");
+            assert_true(str_contains(urldecode($html), 'course/create'), "GET {$p} 表单应指向 course/create");
+        }
+        [$code] = http('GET', BASE . '/v2.php?_r=course/edit/99999999&tenant=demo');
+        assert_same(404, $code, '不存在 id 仍应 404');
+    });
+
     test('HTTP：消课 AJAX —— 学生列表 + 日明细 + 撤销闭环', function () use ($ptStudent, $ptCourse, $ptTeacher) {
         ptGrant($ptStudent['id'], $ptCourse['id'], 5.0);
         ptLink((int)$ptStudent['id'], (int)$ptCourse['id']);

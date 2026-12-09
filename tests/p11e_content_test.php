@@ -563,6 +563,42 @@ test('HTTP：未登录 302 / 学生 403 / 管理员 8 页 GET（videos 页功能
     assert_true(str_contains($body, '功能未开通') && str_contains($body, 'cms.video'), 'demo 无 cms.video 应显示功能未开通');
 });
 
+test('HTTP：DF-005 banner/news/points edit id=0 走创建不 404（真 id 不放宽）', function () use ($alive): void {
+    if (!$alive) {
+        return;
+    }
+    // demo 基础版默认无 points.manage；为验证 edit/0 创建分支临时挂功能码，测试后恢复
+    $featureId = (int)Db::scalar('SELECT id FROM features WHERE code = ?', ['points.manage']);
+    $planId = (int)Db::scalar('SELECT plan_id FROM tenants WHERE id = ?', [PT_TENANT]);
+    $inserted = false;
+    if ($featureId > 0 && $planId > 0
+        && (int)Db::scalar('SELECT COUNT(*) FROM plan_features WHERE plan_id = ? AND feature_id = ?', [$planId, $featureId]) === 0) {
+        Db::execute('INSERT INTO plan_features(plan_id, feature_id) VALUES(?, ?)', [$planId, $featureId]);
+        $inserted = true;
+    }
+    try {
+        $admin = ptUser(3, 'PT零号内容网管');
+        loginAs($admin['username']);
+        $cases = [
+            'banner/edit/0' => 'banner/create',
+            'news/edit/0' => 'news/create',
+            'points/products/edit/0' => 'points/products/create',
+        ];
+        foreach ($cases as $p => $createAction) {
+            [$code, $body] = http('GET', BASE . '/v2.php?_r=' . $p . '&tenant=demo');
+            assert_same(200, $code, "{$p} id=0 应 200 走创建（旧版无 id 即新建入口）");
+            assert_true(str_contains(urldecode($body), $createAction), "{$p} 表单应提交到 {$createAction}");
+        }
+        // 守卫不放宽：真实不存在 id 仍 404
+        [$code] = http('GET', BASE . '/v2.php?_r=banner/edit/99999999&tenant=demo');
+        assert_same(404, $code, '不存在 id 仍应 404');
+    } finally {
+        if ($inserted) {
+            Db::execute('DELETE FROM plan_features WHERE plan_id = ? AND feature_id = ?', [$planId, $featureId]);
+        }
+    }
+});
+
 test('HTTP：班级通知 POST 闭环（save/toggle_status/delete）', function () use ($alive): void {
     if (!$alive) {
         return;

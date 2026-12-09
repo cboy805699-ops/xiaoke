@@ -7,6 +7,7 @@ use App\Tenant\TenantResolver;
 <style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:1200px;margin:32px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border-bottom:1px solid #eee;text-align:center}th{background:#fafafa}th:first-child,td:first-child{text-align:left}a{color:var(--xk-link-blue);text-decoration:none}.tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px}.empty{padding:28px;text-align:center;color:#888}.filters{display:flex;gap:8px;margin-bottom:12px}.filters a{padding:5px 12px;border:1px solid #e2e8f0;border-radius:14px;color:#334155}.filters a.on{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}button{padding:7px 14px;background:var(--xk-link-blue);color:#fff;border:none;border-radius:5px;cursor:pointer}</style></head><body>
 <div class="wrap">
 <h1>打卡对账：<?= e($task['title']) ?></h1>
+<?php admin_layout_flash(\Plugin\course\CourseStudentService::flashGet() /* DF-008：旧 checkin_task_detail 渲染 flash 提示 */); ?>
 <div class="panel">
     <p>基准日：<b><?= e($statDate ?? '历史口径') ?></b>；任务期：<?= e($task['start_date']) ?> ~ <?= e($task['end_date']) ?></p>
     <form method="post" action="<?= e(TenantResolver::url('checkin/notify-unchecked/' . $task['id'])) ?>" onsubmit="return confirm('确认向基准日未打卡的学生发送提醒？')">
