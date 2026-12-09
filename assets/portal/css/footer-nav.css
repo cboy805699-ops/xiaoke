@@ -47,7 +47,7 @@
   color: var(--xk-footer-ink);
   text-decoration: none;
   font-size: var(--xk-footer-label);
-  font-weight: 500;
+  font-weight: 400;
   transition: color .15s ease;
 }
 
@@ -56,7 +56,7 @@
   font-size: var(--xk-footer-icon);
   line-height: 1;
   margin-bottom: 0;
-  transition: transform .15s ease, color .15s ease;
+  transition: color .15s ease;
 }
 
 .xk-footer-nav .xk-footer-item:hover,
@@ -65,20 +65,13 @@
   text-decoration: none;
 }
 
+/* 激活态仅变色（旧 style.css:533-535 对齐）：不改字重、不位移图标，
+   避免点击切换时文字变粗/图标跳动导致底栏视觉晃动 */
 .xk-footer-nav .xk-footer-item.is-active,
 .xk-footer-nav .xk-footer-item.active,
 .xk-footer-nav a.footer-item.active,
 .xk-footer-nav a.footer-item.is-active {
   color: var(--xk-footer-active);
-  font-weight: 600;
-}
-
-.xk-footer-nav .xk-footer-item.is-active i,
-.xk-footer-nav .xk-footer-item.active i,
-.xk-footer-nav a.footer-item.active i,
-.xk-footer-nav a.footer-item.is-active i {
-  color: var(--xk-footer-active);
-  transform: translateY(-1px);
 }
 
 .xk-footer-nav .xk-footer-dot,
