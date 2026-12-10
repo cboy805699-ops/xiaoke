@@ -7,7 +7,7 @@ use Plugin\portal\P10dService;
 
 require __DIR__ . '/_layout.php';
 
-portal_layout_header('课程视频', '', '/assets/portal/css/pages/video_list.css?v=pages-2');
+portal_layout_header('视频学习', '', '/assets/portal/css/pages/video_list.css?v=pages-2');
 
 $isStudentView = P10dService::isStudent();
 $totalPages = (int)ceil((int)$total / max(1, (int)$perPage));

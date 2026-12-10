@@ -1,0 +1,297 @@
+/* homework_list.css — 拷贝自旧 css/pages/homework_list.css?v=pages-1（DF-012 页级 CSS 补齐）。
+   剔除旧 .header/.back-btn/.header-title/.add-btn 块：新版页头由 R3-0 admin.css 顶栏
+   （body.admin-backend .header）承担，避免选择器冲突。 */
+/** 页面级样式（迁移自 pages/homework_list.php 内联 style 块） */
+
+/* 顶部导航 */
+
+/* 积分卡片 */
+.points-card {
+    background: linear-gradient(135deg, #1e6bff, #6a5cff);
+    color: #fff;
+    padding: 20px;
+    margin: 0 0 12px;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(30, 107, 255, 0.28);
+    width: 100%;
+    box-sizing: border-box;
+}
+.points-header {
+    font-size: 14px;
+    opacity: 0.9;
+    margin-bottom: 10px;
+}
+.points-header i {
+    margin-right: 5px;
+}
+.points-total {
+    text-align: center;
+    padding: 15px 0;
+}
+.points-number {
+    font-size: 36px;
+    font-weight: 700;
+}
+.points-unit {
+    font-size: 16px;
+    margin-left: 5px;
+    opacity: 0.8;
+}
+.points-detail {
+    display: flex;
+    justify-content: space-around;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    font-size: 13px;
+}
+.points-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.points-item i {
+    opacity: 0.8;
+}
+.points-card-footer {
+    text-align: center;
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+.btn-outline-link {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.6);
+    color: #fff;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+.btn-outline-link:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: #fff;
+}
+
+/* 打卡卡片 */
+.checkin-card {
+    background: white;
+    border-radius: 10px;
+    margin: 0 0 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    width: 100%;
+    box-sizing: border-box;
+}
+.checkin-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+    text-decoration: none;
+    color: #333;
+}
+.checkin-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.checkin-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #1e6bff, #6a5cff);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+.checkin-title {
+    font-weight: 600;
+    font-size: 15px;
+}
+.checkin-desc {
+    font-size: 12px;
+    color: #999;
+}
+.checkin-arrow {
+    color: #1e6bff;
+    font-size: 14px;
+}
+
+/* 提示信息 */
+.alert-info {
+    background: #cce5ff;
+    color: #004085;
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin: 0 0 12px;
+    font-size: 14px;
+    width: 100%;
+    box-sizing: border-box;
+}
+.alert-info i {
+    margin-right: 8px;
+}
+.alert-success {
+    background: #d4edda;
+    color: #155724;
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin: 0 0 12px;
+    font-size: 14px;
+    width: 100%;
+    box-sizing: border-box;
+}
+.alert-success i {
+    margin-right: 8px;
+}
+
+/* 状态筛选 */
+.filter-bar {
+    background: white;
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    margin: 0 0 12px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 52px;
+    align-items: center;
+}
+.filter-btn {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-weight: 500;
+}
+.filter-btn.active {
+    background: #1e6bff;
+    color: white;
+}
+.filter-badge {
+    display: inline-block;
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    padding: 0 5px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 9px;
+    font-size: 11px;
+    margin-left: 4px;
+}
+
+/* 作业列表 */
+.homework-list {
+    padding: 0 0 15px;
+}
+.homework-card {
+    background: white;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    transition: transform 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+}
+.homework-card:active {
+    transform: scale(0.98);
+}
+.homework-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+.homework-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #333;
+}
+.homework-status {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+}
+.status-pending {
+    background: #fff7ed;
+    color: #ea580c;
+}
+.status-graded {
+    background: #ecfdf5;
+    color: #059669;
+}
+.homework-content {
+    font-size: 14px;
+    color: #666;
+    margin: 0 0 10px;
+    line-height: 1.5;
+}
+.homework-meta {
+    display: flex;
+    gap: 15px;
+    font-size: 12px;
+    color: #999;
+    align-items: center;
+}
+.meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.meta-item i {
+    font-size: 14px;
+}
+.action-link {
+    color: #1e6bff;
+    font-size: 13px;
+    text-decoration: none;
+    margin-left: auto;
+    font-weight: 600;
+}
+
+/* 空状态 */
+.empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: #999;
+}
+.empty-state i {
+    font-size: 50px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+.empty-state p {
+    font-size: 14px;
+}
+
+/* 图片预览 */
+.image-preview-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1001;
+}
+.image-preview-overlay img {
+    max-width: 95%;
+    max-height: 95%;
+}
+

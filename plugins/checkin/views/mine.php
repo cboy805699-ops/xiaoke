@@ -8,10 +8,12 @@
 use App\Tenant\TenantResolver;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
-admin_layout_header('我的打卡', '学员', '', false);
+/* DF-013（css-batch-dev 2026-12-09）：标题按旧版回退为「打卡任务」（pm 口径），
+   页级 CSS 拷贝挂载旧 css/checkin_task_student.css（cts-* 前缀，无选择器冲突）。 */
+admin_layout_header('打卡任务', '学员', '', false, '/assets/portal/css/checkin_task_student.css?v=2');
 ?>
 <div class="xk-page-head">
-  <h1><i class="fa-solid fa-calendar-check" style="color:var(--xk-primary)"></i>我的打卡任务</h1>
+  <h1><i class="fa-solid fa-calendar-check" style="color:var(--xk-primary)"></i>打卡任务</h1>
   <div class="xk-page-actions">
     <a class="xk-btn xk-btn-sm" href="<?= e(TenantResolver::url('checkin')) ?>">返回任务管理</a>
   </div>

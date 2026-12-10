@@ -1,0 +1,255 @@
+.nl-page {
+    padding: 0 15px 15px;
+    box-sizing: border-box;
+}
+
+.nl-alert {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.nl-alert-danger {
+    background: #fdecea;
+    color: #c0392b;
+}
+
+.nl-alert-success {
+    background: #e8f8f0;
+    color: #169a6a;
+}
+
+.nl-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    border: 1px solid #eef0f3;
+}
+
+.nl-card.is-top {
+    background: #fffbf0;
+    border-color: #ffe082;
+}
+
+.nl-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.nl-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #333;
+    line-height: 1.4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.nl-read {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.nl-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.nl-action-btn {
+    width: 100%;
+    padding: 7px 4px;
+    background: #f8f9fa;
+    color: #555;
+    border: 1px solid #e3e6ea;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.nl-title-wrap {
+    flex: 1;
+    min-width: 0;
+}
+
+.nl-badge-top {
+    background: #4e73df;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.nl-status {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    font-weight: 600;
+}
+
+.nl-status.on {
+    background: #e8f8f0;
+    color: #169a6a;
+}
+
+.nl-status.off {
+    background: #fff3cd;
+    color: #b8860b;
+}
+
+.nl-meta {
+    display: none;
+}
+
+.nl-preview {
+    display: none;
+}
+
+.nl-action-btn:hover {
+    background: #eef3ff;
+    color: #4e73df;
+    border-color: #c5d4f7;
+}
+
+.nl-action-btn.danger:hover {
+    background: #fdecea;
+    color: #e74a3b;
+    border-color: #f5c6cb;
+}
+
+.nl-form .nl-field {
+    margin-bottom: 14px;
+}
+
+.nl-form label {
+    display: block;
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 6px;
+    font-weight: 500;
+}
+
+.nl-form label .req {
+    color: #e74a3b;
+}
+
+.nl-form input[type="text"],
+.nl-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #e3e6ea;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.nl-form textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.nl-form input:focus,
+.nl-form textarea:focus {
+    border-color: #4e73df;
+    outline: none;
+}
+
+.nl-check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.nl-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #555;
+    cursor: pointer;
+}
+
+.nl-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.nl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+}
+
+.nl-btn.primary {
+    background: linear-gradient(135deg, #4e73df, #224abe);
+    color: #fff;
+}
+
+.nl-btn.secondary {
+    background: #f8f9fa;
+    color: #666;
+    border: 1px solid #e3e6ea;
+}
+
+.nl-empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: #999;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.nl-empty i {
+    font-size: 44px;
+    color: #ddd;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 480px) {
+    .nl-actions {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .nl-action-btn {
+        text-align: center;
+    }
+}
+
+.nl-notice-modal {
+    max-width: 420px;
+}
+
+.nl-notice-modal .modal-body {
+    padding-top: 16px;
+}
+
+.nl-notice-modal .nl-field:last-of-type {
+    margin-bottom: 0;
+}
+
+.nl-notice-modal .nl-check-row {
+    margin-bottom: 0;
+}

@@ -15,7 +15,21 @@ require_once __DIR__ . '/../../student/views/_layout.php';
 
 student_admin_header('上课时间管理', \App\Tenant\TenantResolver::url('course'));
 student_admin_flash($flash);
+/* DF-011 页级 CSS 补齐（css-batch-dev 2026-12-09）：旧 css/pages/class_time_list.css ctl-*
+   token 化等价实现（页内 scoped）；调课开关/时段卡/人数弹窗形态回退，交互 JS 契约不动。 */
 ?>
+<style>
+/* 旧 css/pages/class_time_list.css token 化等价实现 */
+.panel strong { display: flex; align-items: center; gap: 8px; }
+.panel strong i { color: var(--xk-primary); }
+#ctlRuleForm label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--xk-text); }
+#ctlRuleSwitch { width: 20px; height: 20px; accent-color: var(--xk-success); }
+.panel form label { font-size: 13px; color: var(--xk-text-2); margin-right: 10px; }
+.panel form select, .panel form input[type="time"] { height: 38px; border: 1px solid var(--xk-border); border-radius: 8px; padding: 0 10px; font-size: 14px; background: var(--xk-surface); color: var(--xk-text); }
+#ctlPeopleModal { position: fixed; inset: 0; margin: 0; z-index: 1000; background: rgba(0,0,0,0.45); justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
+#ctlPeopleModal:not([style*="none"]) { display: flex; }
+.ctl-people-panel { background: var(--xk-surface); border-radius: 12px; width: 100%; max-width: 420px; max-height: 76vh; overflow: auto; box-shadow: var(--xk-shadow-pop); padding: 16px; box-sizing: border-box; }
+</style>
 <?php if ($error): ?>
 <div class="flash error"><?= e($error) ?></div>
 <?php endif; ?>
@@ -131,7 +145,7 @@ student_admin_flash($flash);
 <?php endif; ?>
 <?php endforeach; ?>
 
-<div class="panel" id="ctlPeopleModal" style="display:none">
+<div class="ctl-people-panel" id="ctlPeopleModal" style="display:none">
   <strong id="ctlPeopleTitle">时段人数</strong>
   <div class="muted" id="ctlPeopleSub"></div>
   <div id="ctlPeopleBody" style="margin-top:8px"></div>

@@ -11,8 +11,24 @@
  */
 require_once __DIR__ . '/../_admin_layout.php';
 admin_layout_header($videoId > 0 ? '编辑公开课程' : '添加公开课程', '内容', $listUrl);
+/* DF-011 页级 CSS 补齐（css-batch-dev 2026-12-09）：旧 css/pages/public_video_edit.css
+   form-card/上传区/进度条 token 化等价实现（页内 scoped）；上传 JS 契约不动。 */
 $e = 'htmlspecialchars';
 ?>
+<style>
+/* 旧 css/pages/public_video_edit.css token 化等价实现 */
+#videoForm { background: var(--xk-surface); border-radius: 10px; padding: 20px; box-shadow: var(--xk-shadow); border: 1px solid var(--xk-border); }
+#videoForm label { display: block; margin-bottom: 8px; font-size: 13px; color: var(--xk-text-2); font-weight: 500; }
+#videoForm input[type="text"], #videoForm input[type="number"], #videoForm textarea { width: 100%; border: 1px solid var(--xk-border); border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none; background: var(--xk-surface); color: var(--xk-text); box-sizing: border-box; }
+#videoForm textarea { min-height: 80px; resize: vertical; line-height: 1.6; }
+#videoForm input:focus, #videoForm textarea:focus { border-color: var(--xk-primary); box-shadow: var(--xk-focus-ring); }
+#videoForm .row { margin-bottom: 15px; }
+.upload-trigger, button.upload-trigger { border: 2px dashed var(--xk-border); border-radius: 8px; padding: 20px 28px; text-align: center; cursor: pointer; transition: all 0.3s; background: var(--xk-surface); color: var(--xk-text-2); font-size: 13px; }
+.upload-trigger:hover, button.upload-trigger:hover { border-color: var(--xk-primary); background: #f8f9fa; color: var(--xk-primary-hover); }
+.progress-bar { height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; flex: 1; }
+.progress-fill { height: 100%; background: linear-gradient(135deg, var(--xk-primary-hover), var(--xk-brand-deep)); width: 0%; transition: width 0.3s; }
+.progress-text { font-size: 12px; color: var(--xk-text-2); }
+</style>
 <?php if ($error !== ''): ?>
     <div class="flash error"><?= $e($error) ?></div>
 <?php endif; ?>
@@ -34,7 +50,7 @@ $e = 'htmlspecialchars';
                 <img id="previewCover" src="" alt="" style="display:none;max-height:120px;border-radius:4px">
             <?php endif; ?>
             <input type="file" id="cover_image" accept="image/*" style="display:none">
-            <div><button type="button" class="gray" onclick="document.getElementById('cover_image').click()">点击上传封面图片</button></div>
+            <div><button type="button" class="gray upload-trigger" onclick="document.getElementById('cover_image').click()"><i class="fa-solid fa-image"></i> 点击上传封面图片</button></div>
             <div class="row" id="coverProgress" style="display:none"><span id="coverProgressText">0%</span></div>
         </div>
 
@@ -45,7 +61,7 @@ $e = 'htmlspecialchars';
                 <video id="previewVideo" src="" controls style="display:none;max-width:420px"></video>
             <?php endif; ?>
             <input type="file" id="video_file" accept="video/*" style="display:none">
-            <div><button type="button" class="gray" onclick="document.getElementById('video_file').click()">点击上传视频文件</button></div>
+            <div><button type="button" class="gray upload-trigger" onclick="document.getElementById('video_file').click()"><i class="fa-solid fa-film"></i> 点击上传视频文件</button></div>
             <div class="row" id="videoProgress" style="display:none"><span id="videoProgressText">0%</span></div>
             <label class="muted" style="font-size:12px">或输入视频链接：</label>
             <input type="text" name="video_path" id="video_path_input" value="<?= $e($video['video_path'] ?? '') ?>" placeholder="视频链接">

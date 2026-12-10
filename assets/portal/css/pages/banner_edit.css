@@ -1,0 +1,112 @@
+/* banner_edit.css — 拷贝自旧 css/pages/banner_edit.css?v=pages-1（DF-011 页级 CSS 补齐）。
+   剔除旧 .header/.back-btn/.header-title/.save-btn 块（理由同 banner_list.css）。 */
+/** 页面级样式（迁移自 pages/banner_edit.php 内联 style 块） */
+
+.form-card {
+    background: white;
+    margin: 15px;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.form-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+.form-item {
+    margin-bottom: 15px;
+}
+.form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #666;
+}
+.form-input {
+    width: 100%;
+    height: 42px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 14px;
+    outline: none;
+}
+.form-select {
+    width: 100%;
+    height: 42px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 14px;
+    outline: none;
+    background: white;
+}
+.upload-area {
+    border: 2px dashed #eee;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+.upload-area:hover {
+    border-color: #4e73df;
+    background: #f8f9fa;
+}
+.upload-icon {
+    font-size: 40px;
+    color: #4e73df;
+    margin-bottom: 10px;
+}
+.upload-text {
+    font-size: 13px;
+    color: #999;
+}
+.current-image {
+    margin-bottom: 10px;
+    text-align: center;
+}
+.preview-image {
+    max-width: 100%;
+    max-height: 150px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.banner-form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid #f1f5f9;
+}
+.banner-btn-back,
+.banner-btn-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+.banner-btn-back {
+    background: #fff;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+.banner-btn-save {
+    border: 0;
+    background: #0f766e;
+    color: #fff;
+}
+.banner-btn-save:active { background: #0d9488; }
+

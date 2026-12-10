@@ -1,0 +1,78 @@
+/* banner_list.css — 拷贝自旧 css/pages/banner_list.css?v=pages-1（DF-011 页级 CSS 补齐）。
+   剔除旧 .header/.back-btn/.header-title/.add-btn 块：新版页头由 R3-0 admin.css 顶栏
+   （body.admin-backend .header）+ page-title-box 承担，避免选择器冲突。 */
+/** 页面级样式（迁移自 pages/banner_list.php 内联 style 块） */
+
+.banner-list {
+    padding: 15px;
+}
+
+.banner-card {
+    background: white;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+
+.banner-img {
+    width: 100%;
+    height: 150px;
+    background: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
+    font-size: 14px;
+}
+
+.banner-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.banner-img i {
+    font-size: 40px;
+    margin-right: 8px;
+}
+
+.banner-info {
+    padding: 15px;
+}
+
+.banner-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.banner-meta {
+    font-size: 13px;
+    color: #999;
+    margin-bottom: 10px;
+}
+
+.banner-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.action-btn {
+    padding: 6px 12px;
+    background: #f8f9fa;
+    color: #666;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.action-btn:hover {
+    background: #4e73df;
+    color: white;
+}
+

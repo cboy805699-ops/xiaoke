@@ -9,7 +9,9 @@ use App\Tenant\TenantResolver;
 use Plugin\course\CourseStudentService;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
-admin_layout_header('我的作业', '学员', '', false);
+/* DF-012（css-batch-dev 2026-12-09）：页级 CSS 补挂旧 css/pages/homework_list.css
+   （剔除 .header 系块避免与 R3-0 顶栏冲突）；页面 DOM 为 E0 设计系统等价实现，功能零改动。 */
+admin_layout_header('我的作业', '学员', '', false, '/assets/portal/css/pages/homework_list.css?v=pages-1');
 $flash = CourseStudentService::flashGet();
 ?>
 <div class="xk-page-head">
