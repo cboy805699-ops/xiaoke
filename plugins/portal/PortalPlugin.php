@@ -170,6 +170,18 @@ class PortalPlugin implements PluginInterface
         'upload_settings'      => 'system/upload-settings', // DF-006：租户端指路存根（旧 pages/upload_settings.php:1-30）；平台配置页仍在 platform/upload-settings
         'skin_manage'          => 'skin/manage', // 界面皮肤切换页（plugins/skin）；顶栏「管理」下拉入口，SkinController 自带 requireRole(3)
     ];
+    /**
+     * 同页双角色 action 的管理端规范路由覆盖。
+     *
+     * 旧 index.php?action=course_list 由 pages/course_list.php 同时服务管理员/老师与学员：
+     * 旧 renderHeader/renderFooter 按角色切管理端或学员端壳。新框架把两个壳拆成
+     * course（管理端课程管理，_admin_layout）与 course/list（学员选课，_layout），
+     * 故菜单链接必须按当前角色选规范路由，否则管理端底栏会挂学员菜单。
+     */
+    public const ADMIN_ACTION_MAP = [
+        'course_list' => 'course',
+    ];
+
     /** 学生相关 action → 功能码（任一即可）；与旧 saas/routes.php 学生子集一致 */
     public const ACTION_FEATURES = [
         'course_list'          => ['course.manage'],
@@ -371,6 +383,12 @@ class PortalPlugin implements PluginInterface
         // banners/news/public_videos/class_notices/messages/student_points/menus 等均为既有表
     }
 
+    /** 当前链接生成上下文是否为机构管理端（管理员/老师），用于双角色 action 分流。 */
+    private static function isStaffMenuContext(): bool
+    {
+        return Auth::hasRole(2) || Auth::hasRole(3);
+    }
+
     /**
      * 旧 index.php?action=xxx 链接 → 新框架路由；未登记的 action 保持旧站 URL。
      * （等价旧 tenantMenuUrl；{id} 占位符由同名 query 参数填充）
@@ -402,6 +420,11 @@ class PortalPlugin implements PluginInterface
         }
         unset($params['action'], $params['app'], $params['tenant']);
         $path = self::ACTION_MAP[$action];
+        // 管理端链接按角色落到规范路由（课程管理 → course），学员仍落选课页 course/list。
+        // 与旧版同页双角色渲染一致，避免管理端底栏/宫格入口命中学员布局。
+        if (self::isStaffMenuContext() && isset(self::ADMIN_ACTION_MAP[$action])) {
+            $path = self::ADMIN_ACTION_MAP[$action];
+        }
         if (str_contains($path, '{')) {
             foreach ($params as $k => $v) {
                 $path = str_replace('{' . $k . '}', (string)$v, $path);

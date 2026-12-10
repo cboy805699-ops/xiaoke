@@ -278,6 +278,13 @@ final class CoursePortalController
 
     public function courseList(Request $req): never
     {
+        // 旧 course_list.php 同页双角色：管理员/老师走管理端课程管理（course 根路由），
+        // 学员才走本页购买课程。直接访问 /course/list 的机构用户统一回规范路由，
+        // 避免管理端内容挂学员底栏；学员链接不受影响。
+        $role = (int)Session::get('role', 0);
+        if ($role === 2 || $role === 3) {
+            Response::redirect(TenantResolver::url('course'));
+        }
         if ($req->isPost()) {
             $this->apply($req);
         }

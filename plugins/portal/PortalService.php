@@ -292,6 +292,11 @@ final class PortalService
             if ($route === 'portal/admin-home') {
                 return 'index';
             }
+            // 管理端课程管理规范路由是 course（与 action=course_list 同源），
+            // 补此归并后菜单 URL 直接存新路由也能正确高亮。
+            if ($route === 'course') {
+                return 'course_list';
+            }
             foreach (PortalPlugin::ACTION_MAP as $action => $path) {
                 if (rtrim(preg_replace('/\{[^}]+\}/', '', (string)$path), '/') === $route) {
                     return $action;

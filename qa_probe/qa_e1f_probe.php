@@ -86,6 +86,28 @@ function e1f_http(string $jar, string $url, array $post = []): array
     return [$code, $body];
 }
 
+/** 取 302 的 Location（不跟随），用于验证管理端旧路由已回规范路由。 */
+function e1f_redirect_location(string $jar, string $url): array
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER => true,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_COOKIEFILE => $jar,
+        CURLOPT_COOKIEJAR => $jar,
+        CURLOPT_FOLLOWLOCATION => false,
+    ]);
+    $raw = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    $location = '';
+    if (preg_match('~^Location:\s*(.+)$~mi', $raw, $m)) {
+        $location = trim($m[1]);
+    }
+    return [$code, $location];
+}
+
 function e1f_login(string $jar, string $username): void
 {
     [, $html] = e1f_http($jar, E1F_BASE . '/v2.php?_r=auth/login&tenant=demo');
@@ -159,6 +181,21 @@ e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=student') =
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=course%2Flist') === 'course_list', '_r=course%2Flist → course_list');
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=portal%2Fadmin-home') === 'index', '_r=portal%2Fadmin-home → index（旧管理首页归并）');
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('index.php?action=course_record_add') === 'course_record_add', '旧式 URL 直提 action 不回归');
+e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=course') === 'course_list', '_r=course → course_list（管理端规范路由高亮同源）');
+
+echo "— 单元：course_list 双角色规范路由（管理端 course / 学员 course/list）\n";
+$_e1fRoleBak = \App\Auth\Session::get('role');
+\App\Auth\Session::set('role', 3);
+e1f_check(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=course_list') === \App\Tenant\TenantResolver::url('course'), '管理员：course_list → course（管理端课程管理页）');
+\App\Auth\Session::set('role', 2);
+e1f_check(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=course_list') === \App\Tenant\TenantResolver::url('course'), '老师：course_list → course（管理端课程管理页）');
+\App\Auth\Session::set('role', 1);
+e1f_check(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=course_list') === \App\Tenant\TenantResolver::url('course/list'), '学员：course_list → course/list（购买课程页）');
+if ($_e1fRoleBak === null) {
+    \App\Auth\Session::forget('role');
+} else {
+    \App\Auth\Session::set('role', $_e1fRoleBak);
+}
 
 echo "— 单元：currentAction（E1 病灶 3：admin-home 归并 + 占位符路由精确匹配）\n";
 $_GET['_r'] = 'portal/admin-home';
@@ -194,14 +231,11 @@ $items = e1f_footer_items($html);
 e1f_check(count($items) === 5, '底栏 5 项（实际 ' . count($items) . '）');
 e1f_check(e1f_active_names($items) === ['学生管理'], '【高亮1】学生列表页 → 仅「学生管理」active（修复前恒无）');
 
-[$code, $html] = e1f_http($adminJar, E1F_BASE . '/v2.php?_r=course%2Flist&tenant=demo');
-// _r=course/list 渲染 student_course_list（portal_layout_footer('courses')，学员菜单源）；
-// 旧 course_list.php:439 renderFooter('courses') + admin_footer.php:32 strpos 语义 =
-// 「action=course_list 的底栏项」高亮，名称随页面菜单源（此处为学员项「课程列表」）
-e1f_check(e1f_active_names(e1f_footer_items($html)) === ['课程列表'], '【高亮2】课程列表页 → action=course_list 项 active（学员菜单源下为「课程列表」）');
+[$code, $location] = e1f_redirect_location($adminJar, E1F_BASE . '/v2.php?_r=course%2Flist&tenant=demo');
+e1f_check($code === 302 && preg_match('~[?&]_r=course(?:&|$)~', $location) === 1, '管理端直访 course/list → 302 回规范 course 路由（不再挂学员底栏）');
 
 [$code, $html] = e1f_http($adminJar, E1F_BASE . '/v2.php?_r=course&tenant=demo');
-e1f_check(e1f_active_names(e1f_footer_items($html)) === ['课程管理'], '【高亮2b】管理端课程管理页（_r=course，管理菜单源）→ 「课程管理」active');
+e1f_check(e1f_active_names(e1f_footer_items($html)) === ['课程管理'], '【高亮2】管理端课程管理页（_r=course，管理菜单源）→ 「课程管理」active');
 
 [$code, $html] = e1f_http($adminJar, E1F_BASE . '/v2.php?_r=course%2Frecord-add&tenant=demo');
 e1f_check(e1f_active_names(e1f_footer_items($html)) === ['课程管理'], '【高亮3】销课录入页 → 「课程管理」active（旧 activePage=courses + strpos action=course_list）');
