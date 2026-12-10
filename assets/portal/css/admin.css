@@ -445,51 +445,10 @@ body.admin-backend .header.admin-header .admin-user-popup .user-popup-divider {
 body.admin-backend .header.admin-header .admin-user-popup .user-popup-menu-item.logout { color: #e11d48; }
 body.admin-backend .header.admin-header .admin-user-popup .user-popup-menu-item.logout i { background: #fff1f2; color: #e11d48; }
 
-/* ============ 底部导航（对齐旧 templates/admin_footer.php；footer-nav.css 后加载覆盖） ============ */
-.xk-footer-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 62px;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--xk-surface);
-  border-top: 1px solid var(--xk-border);
-  box-shadow: 0 -2px 10px rgba(15, 23, 42, .06);
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  z-index: 100;
-}
-.xk-footer-item {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--xk-text-2);
-  text-decoration: none;
-  font-size: 11px;
-  transition: color .15s;
-}
-.xk-footer-item i { font-size: 19px; line-height: 1; }
-.xk-footer-item:hover { color: var(--xk-primary-active); text-decoration: none; }
-.xk-footer-item.is-active { color: var(--xk-primary); font-weight: 600; }
-.xk-footer-dot {
-  position: absolute;
-  top: 9px;
-  left: 50%;
-  margin-left: 8px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--xk-danger);
-  border: 1.5px solid #fff;
-  box-sizing: border-box;
-}
+/* ============ 底部导航 ============
+   视觉唯一源 = footer-nav.css（本文件其后加载）。此处原有的第二套定义
+   （z-index:100 / 图标19px / 字重600 / 紫 --xk-primary）与之冲突，导致管理端
+   与学员端底栏高亮色、图标大小、字重不一致。已整段移除，两端共用同一份 token 规则。 */
 
 /* ============ 布局 ============ */
 .xk-wrap, .wrap {

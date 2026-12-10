@@ -74,7 +74,7 @@
   color: var(--xk-footer-active);
 }
 
-/* 兜底：任何旧规则遗留的 transform 都不得让激活图标位移（点击跳动根因） */
+/* 激活图标零位移：全部页面统一，不做旧版那种上跳 1px 的动效 */
 .xk-footer-nav .xk-footer-item i,
 .xk-footer-nav a.footer-item i {
   transform: none;
