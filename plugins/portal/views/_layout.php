@@ -64,7 +64,7 @@ if (!function_exists('portal_layout_header')) {
     <link rel="stylesheet" href="/assets/portal/css/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/assets/portal/css/style.css?v=layout-v12">
     <link rel="stylesheet" href="/assets/portal/css/ui-kit.css?v=layout-v7">
-    <link rel="stylesheet" href="/assets/portal/css/footer-nav.css?v=20261207">
+    <link rel="stylesheet" href="/assets/portal/css/footer-nav.css?v=20261210a">
     <?php if (class_exists(\Plugin\skin\Skins::class)) { echo \Plugin\skin\Skins::styleTag(); } ?>
     <?php if ($extraCssFile !== ''): ?>
     <link rel="stylesheet" href="<?= e($extraCssFile) ?>">
