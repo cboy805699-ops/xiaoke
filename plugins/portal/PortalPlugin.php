@@ -418,8 +418,41 @@ class PortalPlugin implements PluginInterface
         if ($r === '') {
             return 'index';
         }
+        // E1 修复：旧管理首页（pages/index.php，action=index）新框架落 portal/admin-home，
+        // 归并为 index（旧 resolveAdminFooterActive 对 index 不产生高亮，pages/index.php:1194 同源）
+        if ($r === 'portal/admin-home') {
+            return 'index';
+        }
+        // E1 修复：CoursePlugin 根路由（/，CourseController::index 渲染 course::list 管理页）
+        // 即旧 action=course_list 的管理端页面，归并之（其余插件根路由已由 ACTION_MAP 精确覆盖）
+        if ($r === 'course') {
+            return 'course_list';
+        }
+        // E1 修复：先精确匹配（无占位符路由），再按占位符路由的「{ 前缀」最长匹配。
+        // 旧纯前缀匹配会把 course/mine/5（my_course_detail）吞并为 my_courses 等，
+        // 与旧版 strpos(menuUrl,'action='.raw action) 的详情页不高亮行为不一致。
         foreach (self::ACTION_MAP as $action => $path) {
-            $path = preg_replace('/\{[^}]+\}/', '', $path);
+            if (!str_contains((string)$path, '{') && rtrim((string)$path, '/') === $r) {
+                return $action;
+            }
+        }
+        $best = '';
+        $bestLen = -1;
+        foreach (self::ACTION_MAP as $action => $path) {
+            if (!str_contains((string)$path, '{')) {
+                continue;
+            }
+            $prefix = substr((string)$path, 0, (int)strpos((string)$path, '{'));
+            if ($prefix !== '' && str_starts_with($r, $prefix) && strlen($prefix) > $bestLen) {
+                $best = $action;
+                $bestLen = strlen($prefix);
+            }
+        }
+        if ($best !== '') {
+            return $best;
+        }
+        foreach (self::ACTION_MAP as $action => $path) {
+            $path = preg_replace('/\{[^}]+\}/', '', (string)$path);
             $path = rtrim((string)$path, '/');
             if ($path !== '' && str_starts_with($r, $path)) {
                 return $action;
@@ -446,38 +479,91 @@ class PortalPlugin implements PluginInterface
         return $map[self::currentAction()] ?? '';
     }
 
-    /** 管理端底栏 active（旧 resolveAdminFooterActive：详情页归并到列表页 key） */
+    /** 管理端底栏 active（旧 resolveAdminFooterActive 逐行移植：modules/functions.php:3160-3240） */
     public static function adminFooterActive(string $activePage = ''): string
     {
+        $aliases = [
+            'user_center' => 'profile',
+            'profile' => 'profile',
+            'course' => 'courses',
+            'courses' => 'courses',
+        ];
         if ($activePage !== '') {
-            return $activePage;
+            return $aliases[$activePage] ?? $activePage;
         }
+
         $action = self::currentAction();
-        if (in_array($action, ['home', 'index'], true)) {
-            return 'home';
-        }
-        if (str_starts_with($action, 'student_') || in_array($action, ['assign_teachers'], true)) {
-            return 'students';
-        }
-        if (in_array($action, [
-            'course_list', 'course_record', 'course_record_add', 'course_recharge',
-            'class_time_list', 'hour_backup', 'renewal_package_edit', 'renewal_package_delete',
-        ], true)) {
-            return 'courses';
-        }
-        if (in_array($action, ['message_list', 'message_detail'], true)) {
-            return 'messages';
-        }
-        if (in_array($action, ['user_center', 'profile'], true)) {
-            return 'profile';
-        }
-        if (in_array($action, ['menu_list', 'system_settings', 'teacher_list', 'income_stats', 'campus_list'], true)) {
-            return 'settings';
-        }
-        if (in_array($action, ['homework_manage', 'checkin_task_list', 'checkin_record'], true)) {
-            return 'teaching';
-        }
-        return '';
+        // E1 修复：旧版映射表逐行移植（此前为近似启发式，缺 course_edit / banner_list /
+        // news_list / teacher_list→home 等归并，且 menu_list/system_settings 误归 settings）。
+        // 注意：'index' 旧版即不在表内（管理设置页不高亮底栏，pages/index.php:1193-1194 显式置空）。
+        $map = [
+            'home' => 'home',
+            'menu_list' => 'profile',
+            'system_settings' => 'profile',
+            'upload_settings' => 'profile',
+            'student_list' => 'students',
+            'student_detail' => 'students',
+            'student_edit' => 'students',
+            'student_trash' => 'students',
+            'student_course_time' => 'students',
+            'student_select_course' => 'students',
+            'student_edit_schedule' => 'students',
+            'student_set_validity' => 'students',
+            'student_send_reminder' => 'students',
+            'student_gift_hours' => 'students',
+            'student_refund' => 'students',
+            'student_points_manage' => 'students',
+            'student_wx_bind' => 'students',
+            'student_wx_guests' => 'students',
+            'assign_teachers' => 'students',
+            'course_list' => 'courses',
+            'course_edit' => 'courses',
+            'course_record' => 'courses',
+            'course_record_add' => 'courses',
+            'course_recharge' => 'courses',
+            'class_time_list' => 'courses',
+            'edit_class_time' => 'courses',
+            'select_course_time' => 'courses',
+            'homework_manage' => 'teaching',
+            'homework_grade' => 'teaching',
+            'homework_edit' => 'teaching',
+            'homework_chat' => 'teaching',
+            'checkin_task_list' => 'teaching',
+            'checkin_task_add' => 'teaching',
+            'checkin_task_detail' => 'teaching',
+            'checkin_record' => 'teaching',
+            'checkin_student_records' => 'teaching',
+            'message_list' => 'messages',
+            'message_detail' => 'messages',
+            'notice_list' => 'teaching',
+            'banner_list' => 'home',
+            'banner_edit' => 'home',
+            'poster_bg_list' => 'home',
+            'poster_bg_edit' => 'home',
+            'campus_poster' => 'home',
+            'news_list' => 'home',
+            'news_edit' => 'home',
+            'public_video_list' => 'home',
+            'public_video_edit' => 'home',
+            'page_content_manage' => 'home',
+            'kindeditor_upload' => 'home',
+            'teacher_list' => 'home',
+            'teacher_edit' => 'home',
+            'points_list' => 'home',
+            'point_product_list' => 'home',
+            'point_product_edit' => 'home',
+            'income_stats' => 'home',
+            'promoter_list' => 'home',
+            'commission_settings' => 'home',
+            'copybook_list' => 'home',
+            'copybook_edit' => 'home',
+            'copybook_char_library' => 'home',
+            'copybook_preview' => 'home',
+            'profile' => 'profile',
+            'user_center' => 'profile',
+        ];
+
+        return $map[$action] ?? '';
     }
 
     /** action 门控（等价旧 FeatureGate::canAccessAction：无码放行；browse 类登录+套餐即可） */

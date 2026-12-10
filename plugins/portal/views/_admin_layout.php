@@ -391,10 +391,14 @@ function admin_layout_footer_nav(): void
     if ($menus === []) {
         return;
     }
-    $activeKey = \Plugin\portal\PortalPlugin::adminFooterActive();
+    $activePage = \Plugin\portal\PortalPlugin::adminFooterActive();
+    // 消息红点（旧 isAdminFooterMessageMenu，modules/functions.php:2240-2247）：
+    // key==='messages' 或 URL 指向 message_list 均视为消息项——menus 表无 key 列时
+    // 旧版按 menuUrl strpos('action=message_list') 判定，此处以 footerMenuAction 等价
     $unread = 0;
     foreach ($menus as $m) {
-        if (($m['key'] ?? '') === 'messages') {
+        if (($m['key'] ?? '') === 'messages'
+            || \Plugin\portal\PortalService::footerMenuAction((string)$m['url']) === 'message_list') {
             $unread = \Plugin\portal\PortalService::unreadMessageCount();
             break;
         }
@@ -402,10 +406,42 @@ function admin_layout_footer_nav(): void
     echo '<nav class="xk-footer-nav footer-nav admin-footer-nav">';
     foreach ($menus as $m) {
         $key = (string)($m['key'] ?? '');
-        $isActive = $key !== '' && $key === $activeKey;
+        $action = \Plugin\portal\PortalService::footerMenuAction((string)$m['url']);
+        // E1 修复（QA-R1 E0-b / PARITY-R1 NOTE-3）：menus 表无 key 列，旧版仅「首页」被特判
+        // key='home'（getAdminFooterMenus），其余项按 activePage+menuUrl strpos 命中。
+        // 此前仅 key===activeKey 匹配，真实 DB 菜单源下 key 恒为空 → 恒不高亮。
+        // 以下逐行对齐旧 admin_footer.php:18-47。
+        $isActive = false;
+        if ($key !== '') {
+            $isActive = ($activePage === $key)
+                || ($activePage === 'profile' && in_array($key, ['profile', 'user_center'], true))
+                || ($activePage === 'user_center' && in_array($key, ['profile', 'user_center'], true));
+        } else {
+            if ($activePage === 'home' && in_array($action, ['index', 'home'], true)) {
+                $isActive = true;
+            }
+            if ($activePage === 'students' && $action === 'student_list') {
+                $isActive = true;
+            }
+            if ($activePage === 'courses' && $action === 'course_list') {
+                $isActive = true;
+            }
+            if ($activePage === 'teaching' && $action === 'homework_manage') {
+                $isActive = true;
+            }
+            if ($activePage === 'profile' && in_array($action, ['profile', 'user_center'], true)) {
+                $isActive = true;
+            }
+            if ($activePage === 'settings' && $action === 'menu_list') {
+                $isActive = true;
+            }
+            if ($activePage === 'messages' && $action === 'message_list') {
+                $isActive = true;
+            }
+        }
         echo '<a href="' . htmlspecialchars((string)$m['url'], ENT_QUOTES, 'UTF-8') . '"'
             . ' class="xk-footer-item footer-item' . ($isActive ? ' is-active active' : '') . '">';
-        if ($key === 'messages' && $unread > 0) {
+        if ((($key === 'messages') || $action === 'message_list') && $unread > 0) {
             echo '<span class="xk-footer-dot footer-msg-dot"></span>';
         }
         echo '<i class="' . htmlspecialchars((string)$m['icon'], ENT_QUOTES, 'UTF-8') . '"></i>'

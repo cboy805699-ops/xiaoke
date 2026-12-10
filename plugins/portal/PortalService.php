@@ -209,11 +209,16 @@ final class PortalService
     {
         $out = [];
         foreach ($menus as $m) {
-            $url = PortalPlugin::menuUrl((string)($m['url'] ?? ''));
+            $rawUrl = (string)($m['url'] ?? '');
+            // E1 修复：action 须取自映射前的原始 URL——对齐旧 filterMenusByFeatureAccess
+            // 按 menus.url 的 strpos 判定（旧 saas tenantMenuUrl 重写后仍保留 action= 查询）。
+            // 此前从映射后 URL 提取，_r 路由无 action=，致功能码过滤失效 + 管理端
+            // index→admin-home 归并分支永不命中。
             $action = '';
-            if (preg_match('/[?&]action=([^&]+)/', $url, $mm)) {
+            if (preg_match('/[?&]action=([^&]+)/', $rawUrl, $mm)) {
                 $action = urldecode($mm[1]);
             }
+            $url = PortalPlugin::menuUrl($rawUrl);
             if ($checkGate && $action !== '' && !PortalPlugin::canAccessAction($action)) {
                 continue;
             }
@@ -272,10 +277,17 @@ final class PortalService
         if (preg_match('/[?&]action=([^&]+)/', $url, $m)) {
             return urldecode($m[1]);
         }
-        if (preg_match('~_r=([a-z0-9/-]+)~i', $url, $m)) {
+        // E1 修复（QA-R1 E0-b）：_r 值含编码斜杠（如 portal%2Fhome），旧正则 [a-z0-9/-]
+        // 遇 % 截断只取到「portal」，ACTION_MAP 反查恒失配 → 底栏高亮在真实 DB 菜单源下恒不命中。
+        // 改为整段捕获（[^&]+）后再 urldecode，与 PHP 自动解码后的 $_GET['_r'] 同源。
+        if (preg_match('~[?&]_r=([^&]+)~', $url, $m)) {
             $route = rtrim(urldecode($m[1]), '/');
+            // 旧管理首页（pages/index.php）新框架落 portal/admin-home，归并旧 action=index
+            if ($route === 'portal/admin-home') {
+                return 'index';
+            }
             foreach (PortalPlugin::ACTION_MAP as $action => $path) {
-                if (rtrim(str_replace('{id}', '', $path), '/') === $route) {
+                if (rtrim(preg_replace('/\{[^}]+\}/', '', (string)$path), '/') === $route) {
                     return $action;
                 }
             }
