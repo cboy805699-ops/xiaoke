@@ -246,7 +246,13 @@ final class PortalService
         return $out;
     }
 
-    /** 固定 5 槽位：租户菜单优先，不足按标准项补齐，超出截断；重名/重链去重 */
+    /**
+     * 固定 5 槽位：重名/重链去重、超出截断。
+     * E1 补丁（用户报「菜单管理改不动全部底栏项」）：去掉「不足 5 槽用 fallback 补齐」——
+     * 旧 getStudentFooterMenus/getAdminFooterMenus（modules/functions.php:3062/3007）均为
+     * 表有数据只用表数据（4 项显示 4 项），表空才用内置 5 项；补位项不在 menus 表，
+     * 菜单管理页无法管理，破坏受控性。$fallback 参数保留仅为兼容调用点。
+     */
     private static function fitFooterSlots(array $items, array $fallback, bool $admin): array
     {
         $seenName = [];
@@ -262,11 +268,6 @@ final class PortalService
         };
         foreach ($items as $item) {
             $add($item);
-        }
-        if (count($out) < 5) {
-            foreach (self::buildFooterItems($fallback, $admin, false) as $item) {
-                $add($item);
-            }
         }
         return $out;
     }
