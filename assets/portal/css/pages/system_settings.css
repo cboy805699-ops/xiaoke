@@ -1,0 +1,172 @@
+/** 页面级样式（拷贝自旧版 css/pages/system_settings.css；R3-5 长尾还原。
+ *  品牌色 token 化：#4e73df → var(--xk-info,#4e73df) 等值回退。
+ *  差异备案：旧版 .header/.back-btn/.save-btn 三条规则针对旧 renderHeader 页头，
+ *  与新框架 admin_layout_topbar 的 .header（渐变顶栏）冲突，移植时剔除（顶栏由 admin.css 承载）。 */
+
+.setting-card {
+    background: white;
+    margin: 15px;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.setting-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+.setting-item {
+    margin-bottom: 15px;
+}
+.setting-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: #666;
+}
+.setting-input {
+    width: 100%;
+    height: 42px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+}
+.setting-input:focus {
+    border-color: var(--xk-info,#4e73df);
+}
+.setting-hint {
+    font-size: 12px;
+    color: #999;
+    margin-top: 5px;
+}
+.share-url-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+.share-url-input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    border: 1px solid #e8ecf3;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 13px;
+    color: #333;
+    background: #f8f9fc;
+    outline: none;
+}
+.share-copy-btn {
+    flex-shrink: 0;
+    height: 42px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--xk-info,#4e73df);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.share-copy-btn:active {
+    opacity: 0.85;
+}
+.share-copy-btn.outline {
+    background: #fff;
+    color: var(--xk-info,#4e73df);
+    border: 1px solid var(--xk-info,#4e73df);
+}
+.share-alt-url {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #888;
+    word-break: break-all;
+}
+.share-alt-url code {
+    color: var(--xk-info,#4e73df);
+    background: #f0f4ff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+.share-qr-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    margin-top: 16px;
+    background: linear-gradient(180deg, #f8faff 0%, #fff 100%);
+    border: 1px dashed #d6e0f5;
+    border-radius: 12px;
+}
+.share-qr-org {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 4px;
+    text-align: center;
+}
+.share-qr-hint {
+    font-size: 12px;
+    color: #999;
+    margin-bottom: 16px;
+    text-align: center;
+}
+.share-qr-img {
+    width: 200px;
+    height: 200px;
+    border-radius: 8px;
+    background: #fff;
+    padding: 8px;
+    box-shadow: 0 2px 12px rgba(78, 115, 223, 0.12);
+}
+.share-qr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 18px;
+}
+.share-tips {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: #fffbe6;
+    border: 1px solid #ffe58f;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #8c6d1f;
+    line-height: 1.6;
+}
+.share-tips i {
+    color: #faad14;
+    margin-right: 4px;
+}
+.site-logo-preview {
+    margin-bottom: 10px;
+}
+.site-logo-preview img {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    object-fit: cover;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    display: block;
+}
+@media (min-width: 640px) {
+    .share-layout {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 24px;
+        align-items: start;
+    }
+    .share-qr-box {
+        margin-top: 0;
+    }
+}

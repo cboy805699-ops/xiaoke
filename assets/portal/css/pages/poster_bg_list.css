@@ -1,0 +1,45 @@
+/** 页面级样式（拷贝自旧版 css/pages/poster_bg_list.css，含旧页内联 style 块合并；R3-5 长尾还原。
+ *  品牌色 token 化：#4e73df → var(--xk-info,#4e73df)、#e74a3b → var(--xk-danger,#e74a3b) 等值回退） */
+
+.poster-bg-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 15px;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+.poster-bg-card {
+    background: #fff;
+    border-radius: 10px;
+    margin: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    overflow: hidden;
+    min-width: 0;
+}
+.poster-bg-card.empty-card {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+.poster-bg-card.empty-card i { font-size: 42px; margin-bottom: 12px; color: #ddd; }
+.poster-bg-thumb { height: 120px; background: #f5f7fa; }
+.poster-bg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.poster-bg-info { padding: 10px; }
+.poster-bg-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.poster-bg-meta { font-size: 11px; color: #999; margin-bottom: 8px; }
+.poster-bg-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.poster-bg-actions .action-btn {
+    padding: 5px 8px; background: #f5f7fa; color: #666; border: none;
+    border-radius: 6px; font-size: 12px; cursor: pointer; text-decoration: none;
+}
+.poster-bg-actions .action-btn:hover { background: var(--xk-info,#4e73df); color: #fff; }
+.poster-bg-actions .action-btn.danger:hover { background: var(--xk-danger,#e74a3b); }

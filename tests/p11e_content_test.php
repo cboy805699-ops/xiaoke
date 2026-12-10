@@ -549,7 +549,7 @@ test('HTTP：未登录 302 / 学生 403 / 管理员 8 页 GET（videos 页功能
         'portal/poster-bg/edit' => '背景',
         'portal/campus-poster' => '招生海报',
         'portal/notices' => '通知',
-        'portal/pages' => '页面',
+        'portal/pages' => '单页管理',
         'news' => '新闻',
         'banner' => '轮播',
     ];

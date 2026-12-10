@@ -232,6 +232,8 @@ test('老师页：单一页头 + 旧版字段与分页链接保留', function ()
     foreach (['添加老师', '姓名', '用户名', '手机号', '邮箱', '入职时间'] as $needle) {
         assert_true(str_contains($html, $needle), "老师页应保留「{$needle}」");
     }
+    assert_true(str_contains($html, 'class="tl-search-field'), '老师页应为旧版 tl-* 白卡搜索形态（R3-5）');
+    assert_true(str_contains($html, 'class="tl-card'), '老师页应为旧版 tl-* 白卡列表形态（R3-5）');
     // R3-1（qa 阻断修复复核）：分页对齐旧版 renderPagination（functions.php:3799，totalPages<=1 不渲染，
     // 多页为首页/尾页+页码下拉形态，旧版本就无「共N条」文案）。demo 仅 2 名老师（单页），
     // 故断言：单页无「共N条」残留 + 若渲染分页必为旧版形态（多页形态另由 qa 探针实测）。
@@ -245,9 +247,11 @@ test('系统设置页：单一页头 + 旧版信息结构保留', function () us
     [$code, $html] = uiHttp($adminJar, 'GET', UI_BASE . '/v2.php?_r=system/settings&tenant=demo');
     assert_same(200, $code, '系统设置页应 200');
     assert_same(1, substr_count($html, 'class="xk-page-head"'), '设置页页头应唯一');
-    foreach (['基础设置', '网站名称', '页尾版权', '站点 LOGO', '机构登录地址', '学校入口', '小程序机构入口', '保存设置'] as $needle) {
+    foreach (['基础设置', '网站名称', '机构 LOGO', '页尾版权信息', '机构登录地址', '快捷入口', '小程序机构入口', '界面皮肤'] as $needle) {
         assert_true(str_contains($html, $needle), "设置页应保留「{$needle}」");
     }
+    assert_true(str_contains($html, 'class="setting-card'), '设置页应为旧版 setting-card 形态（R3-5）');
+    assert_true(str_contains($html, 'skin%2Fsave') || str_contains($html, 'skin/save'), '设置页应保留皮肤卡表单（R3-5 勿破坏）');
 });
 
 test('底栏统一：管理端与学员端共用同一份样式和结构', function () use ($adminJar, $studentJar) {
