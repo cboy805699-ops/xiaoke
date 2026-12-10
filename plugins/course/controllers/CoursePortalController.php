@@ -85,7 +85,9 @@ final class CoursePortalController
     private function requireStudent(): void
     {
         if ((int)Session::get('role', 0) !== 1) {
-            Response::redirect($this->home());
+            // 旧版 my_courses.php:6-9 / my_course_detail.php 非 isStudent() → redirect('index')=管理宫格；
+            // 原先重定向 portal/home 会与学员首页撞车（底栏「我的课程」「首页」落同址的体感来源）
+            Response::redirect(TenantResolver::url('portal/admin-home'));
         }
     }
 

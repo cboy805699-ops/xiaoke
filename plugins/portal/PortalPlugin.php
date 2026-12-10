@@ -24,7 +24,7 @@ class PortalPlugin implements PluginInterface
     /** 旧 action → 新框架路由（{id} 占位符用 query 同名参数填充） */
     public const ACTION_MAP = [
         'home'                => 'portal/home',
-        'index'               => 'portal/home',
+        'index'               => 'portal/admin-home', // 旧 index.php?action=index=管理宫格（pages/index.php）；home 才是学员首页（旧 pages/home.php）
         'logout'              => 'portal/logout',
         'my_courses'          => 'course/mine',
         'my_course_detail'    => 'course/mine/{id}',
