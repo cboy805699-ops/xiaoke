@@ -82,6 +82,11 @@
 
 * { box-sizing: border-box; }
 
+/* 滚动条空间恒定预留：内容高度在视口临界时滚动条反复出现/消失，
+   视口宽度 ±17px 致全宽 fixed 底栏/顶栏位置跳动（用户实测 portal/admin-home、
+   course/list）。stable 只预留不渲染轨道，无视觉副作用；旧浏览器忽略回退现状 */
+html { scrollbar-gutter: stable; }
+
 body {
   font: 14px/1.6 "Microsoft YaHei", sans-serif;
   margin: 0;
