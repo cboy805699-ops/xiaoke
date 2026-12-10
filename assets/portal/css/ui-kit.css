@@ -397,7 +397,7 @@ body.page-messages .header {
 .footer-nav .footer-item i {
     font-size: 20px;
     margin-bottom: 2px;
-    transition: transform 0.15s ease, color 0.15s ease;
+    transition: color 0.15s ease;
 }
 
 .footer-nav a span,
@@ -406,16 +406,9 @@ body.page-messages .header {
     font-weight: 500;
 }
 
-.footer-nav a.active,
-.footer-nav .footer-item.active {
-    color: var(--xk-primary);
-}
-
-.footer-nav a.active i,
-.footer-nav .footer-item.active i {
-    transform: translateY(-1px);
-    color: var(--xk-primary);
-}
+/* 激活态唯一视觉源 = footer-nav.css（蓝色 #1e6bff / 仅变色 / 无位移）。
+   本段原用 var(--xk-primary)=紫 #6d28d9 且 translateY(-1px)，与 footer-nav.css
+   冲突，导致学员端底栏高亮偏紫、图标点击跳动。已删除冲突声明。 */
 
 .footer-nav .footer-msg-dot {
     top: 8px;

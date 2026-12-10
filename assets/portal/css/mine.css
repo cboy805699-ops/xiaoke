@@ -42,13 +42,15 @@ body.page-mine .footer-nav {
     background: #fff !important;
     border-top: 1px solid var(--um-line);
 }
+/* 底栏激活色唯一视觉源 = footer-nav.css（var(--xk-footer-active)），
+   原先此处硬编码 #0b5fff 致「我的」页高亮与其他页不一致 */
 body.page-mine .footer-nav .footer-item.active,
 body.page-mine .footer-nav a.active {
-    color: #0b5fff;
+    color: var(--xk-footer-active);
 }
 body.page-mine .footer-nav .footer-item.active i,
 body.page-mine .footer-nav a.active i {
-    color: #0b5fff;
+    color: var(--xk-footer-active);
 }
 
 .um-page {
