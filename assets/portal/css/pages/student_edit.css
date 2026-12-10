@@ -1,0 +1,212 @@
+/* 学生编辑 — 白底蓝按钮，对齐学生列表 / 微信绑定审核 */
+.se-page { padding-bottom: 24px; }
+
+.se-error {
+    margin: 0 15px 12px;
+    padding: 10px 12px;
+    background: #fee;
+    color: #f56c6c;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.se-card {
+    background: #fff;
+    margin: 0 15px 12px;
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.se-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--xk-text,#1e293b);
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.se-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #eef4ff;
+    color: var(--xk-primary,#1e6bff);
+}
+.se-badge.is-off {
+    background: #f1f5f9;
+    color: #64748b;
+}
+.se-badge.is-warn {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.se-field { margin-bottom: 14px; }
+.se-field:last-child { margin-bottom: 0; }
+
+.se-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.se-input,
+.se-select {
+    width: 100%;
+    height: 42px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--xk-text,#1e293b);
+    background: #fff;
+    outline: none;
+}
+.se-input:focus,
+.se-select:focus {
+    border-color: var(--xk-primary,#1e6bff);
+    box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.12);
+}
+
+.se-readonly {
+    padding: 11px 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.se-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+
+.se-footer {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 10px;
+    margin: 4px 15px 12px;
+}
+
+.se-btn-back,
+.se-btn-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.se-btn-back {
+    background: #fff;
+    color: #64748b;
+    border: 1px solid var(--xk-border,#e2e8f0);
+}
+
+.se-btn-save {
+    border: 0;
+    background: var(--xk-teal,#0f766e);
+    color: #fff;
+    box-shadow: none;
+}
+
+.se-wx-tip {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+.se-wx-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #eee;
+}
+
+.se-wx-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #f1f5f9;
+}
+.se-wx-avatar.is-empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ecfdf5;
+    color: var(--xk-teal,#0f766e);
+    font-size: 22px;
+}
+
+.se-wx-id {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--xk-text,#1e293b);
+    margin-bottom: 4px;
+}
+.se-wx-meta {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.se-wx-unbind { margin-top: 12px; }
+
+.se-btn-danger {
+    width: 100%;
+    height: 42px;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    background: #fff;
+    color: #dc2626;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.se-btn-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 42px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background: var(--xk-teal,#0f766e);
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}

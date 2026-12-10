@@ -1,0 +1,78 @@
+/** 页面级样式（迁移自 pages/student_wx_bind.php 内联 style 块） */
+
+    .form-card {
+        background: white;
+        margin: 15px;
+        border-radius: 10px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .bind-item {
+        border: 1px solid #eee;
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 12px;
+    }
+    .bind-item:last-child { margin-bottom: 0; }
+    .bind-row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+    .bind-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #f1f5f9;
+        flex-shrink: 0;
+    }
+    .bind-meta { flex: 1; min-width: 180px; }
+    .bind-title { font-weight: 700; font-size: 15px; color: var(--xk-text,#1e293b); }
+    .bind-sub { font-size: 13px; color: #64748b; margin-top: 4px; line-height: 1.5; }
+    .bind-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+    }
+    .btn-approve {
+        background: var(--xk-teal,#0f766e);
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .btn-reject {
+        background: #fff;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+        border-radius: 6px;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .error-msg {
+        background: #fee;
+        color: #f56c6c;
+        padding: 10px;
+        border-radius: 6px;
+        margin: 0 15px 12px;
+        font-size: 13px;
+    }
+    .empty-tip {
+        text-align: center;
+        color: #94a3b8;
+        padding: 36px 12px;
+        font-size: 14px;
+    }
+    .hint {
+        font-size: 12px;
+        color: #94a3b8;
+        margin: 0 15px 10px;
+        line-height: 1.5;
+    }
+

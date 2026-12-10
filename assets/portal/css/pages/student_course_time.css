@@ -1,0 +1,289 @@
+/** 页面级样式（迁移自 pages/student_course_time.php 内联 style 块） */
+
+/* 自定义顶部导航栏 */
+.custom-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 99;
+}
+
+.back-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: #666;
+    cursor: pointer;
+}
+
+.header-title {
+    font-size: 17px;
+    font-weight: bold;
+    color: #333;
+}
+
+.save-btn-header {
+    background: var(--xk-info,#4e73df);
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.save-btn-header:hover {
+    background: #3a5bd9;
+}
+
+/* 学生信息卡片 */
+.student-profile-card {
+    background: linear-gradient(135deg, var(--xk-info,#4e73df), var(--xk-brand-deep,#224abe));
+    margin-bottom: 12px;
+    border-radius: 10px;
+    padding: 20px;
+    color: white;
+    box-shadow: 0 3px 10px rgba(78,115,223,0.3);
+    text-align: center;
+}
+
+.profile-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 auto 12px;
+}
+
+.profile-name {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.profile-info {
+    font-size: 13px;
+    opacity: 0.9;
+    margin: 4px 0;
+}
+
+.profile-info i {
+    margin-right: 6px;
+}
+
+/* 卡片样式 */
+.card {
+    background: white;
+    margin: 15px;
+    border-radius: 10px;
+    padding: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.card-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #333;
+}
+
+.card-title i {
+    color: var(--xk-info,#4e73df);
+    margin-right: 6px;
+}
+
+/* 课程按钮列表 */
+.course-btn-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px;
+}
+
+.course-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 20px;
+    background: #f8f9fa;
+    border: 2px solid #eee;
+    border-radius: 25px;
+    text-decoration: none;
+    color: #333;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.15s;
+}
+
+.course-btn i {
+    margin-right: 6px;
+    color: var(--xk-info,#4e73df);
+}
+
+.course-btn:hover {
+    border-color: var(--xk-info,#4e73df);
+    background: #f0f4ff;
+}
+
+.course-btn.active {
+    border-color: var(--xk-info,#4e73df);
+    background: var(--xk-info,#4e73df);
+    color: #fff;
+}
+
+.course-btn.active i {
+    color: #fff;
+}
+
+.has-time {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    background: #28a745;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 11px;
+    margin-left: 8px;
+}
+
+.course-btn.active .has-time {
+    background: #fff;
+    color: #28a745;
+}
+
+/* 课程时间部分 */
+.course-time-section {
+    padding: 0 15px 15px;
+}
+
+/* 表单样式 */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 6px;
+    font-weight: 500;
+}
+
+.form-group label i {
+    margin-right: 6px;
+    color: var(--xk-info,#4e73df);
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+}
+
+.form-control:focus {
+    border-color: var(--xk-info,#4e73df);
+}
+
+/* 上课时间选择 */
+.day-section {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.day-header-small {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--xk-info,#4e73df);
+    font-size: 14px;
+}
+
+.time-slot-grid-small {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+}
+
+.time-slot-item-small {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    background: #fff;
+    transition: all 0.15s;
+}
+
+.time-slot-item-small.is-full {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #f8fafc;
+    border-color: var(--xk-border,#e2e8f0);
+}
+.time-slot-item-small.is-full:hover {
+    border-color: var(--xk-border,#e2e8f0);
+    background: #f8fafc;
+}
+
+.time-slot-item-small input {
+    display: none;
+}
+
+.time-slot-item-small input:checked + span {
+    color: var(--xk-info,#4e73df);
+    font-weight: 600;
+}
+
+.time-slot-item-small:has(input:checked) {
+    border-color: var(--xk-info,#4e73df);
+    background: #eef4ff;
+}
+
+/* 空状态 */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #ddd;
+}
+
+.empty-state p {
+    font-size: 14px;
+}
+
+/* 表单按钮 */
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.form-actions .btn {
+    flex: 1;
+}
+
