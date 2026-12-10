@@ -65,13 +65,13 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
     <?= Csrf::field() ?>
     <input type="hidden" name="action" value="sort"><input type="hidden" name="tab" value="<?= e($tab) ?>">
     <table style="margin-top:10px">
-      <thead><tr><th>排序</th><th>名称</th><th>图标</th><th>链接</th><th>显示</th><th>操作</th></tr></thead>
+      <thead><tr><th>排序</th><th>名称</th><th>图标</th><th>实际打开地址</th><th>显示</th><th>操作</th></tr></thead>
       <tbody>
       <?php foreach ($menus as $m): ?>
         <tr>
           <td><input name="sort_orders[<?= (int)$m['id'] ?>]" value="<?= (int)$m['sort_order'] ?>" style="width:60px"></td>
           <td><?= e($m['name']) ?></td><td><code><?= e($m['icon']) ?></code></td>
-          <td style="word-break:break-all;font-size:12px"><?= e($m['url']) ?></td>
+          <td style="word-break:break-all;font-size:12px" title="原始菜单键：<?= e($m['url']) ?>"><?= e($m['route'] ?? $m['url']) ?></td>
           <td><?= !empty($m['is_visible']) ? '是' : '否' ?></td>
           <td>
             <form method="POST" action="<?= e($base) ?>" style="display:inline"><?= Csrf::field() ?>
@@ -86,6 +86,7 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
       <?php endforeach; ?>
       </tbody>
     </table>
+    <p class="muted" style="margin-top:10px;font-size:12px">链接列显示新程序实际打开地址；数据库保留旧版 <code>index.php?action=...</code> 菜单键以兼容双系统，鼠标悬停可查看原始键。</p>
     <div style="margin-top:10px"><button type="submit" class="ml-btn primary"><i class="fa-solid fa-save"></i> 保存排序</button></div>
   </form>
 </div>
@@ -104,7 +105,7 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
       <div class="ml-field"><label>链接页面</label><select name="url"><?php foreach ($options as $opt): ?>
         <option value="<?= e(is_array($opt) ? ($opt['url'] ?? '') : $opt) ?>"><?= e(is_array($opt) ? ($opt['name'] ?? $opt['url'] ?? '') : $opt) ?></option>
       <?php endforeach; ?></select></div>
-      <div class="ml-field"><label>或自定义链接</label><input type="text" name="url" placeholder="index.php?action=... / https://"></div>
+      <div class="ml-field"><label>或自定义链接</label><input type="text" name="url" placeholder="http(s)://外部链接（内部页面请用上方下拉）"></div>
     </div>
     <div><button type="submit" class="ml-btn primary"><i class="fa-solid fa-plus"></i> 添加菜单</button></div>
   </form>

@@ -9,6 +9,7 @@ use App\Core\Db;
 use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
+use Plugin\portal\PortalPlugin;
 use Plugin\system\SystemService as S;
 use Plugin\student\StudentHourService;
 
@@ -100,11 +101,18 @@ final class SystemController
             Response::redirect($this->url('menus', ['tab' => (string)($req->input('post_tab', $tab))]));
         }
         $roleType = $tab === 'admin' ? 2 : 1;
+        // 链接列展示前台实际打开的新路由，数据库仍保留旧 action 键（新旧双系统共用 menus 表）。
+        // 显式传 $roleType，避免菜单管理页在管理员登录态下把学员端 course_list 显示成管理端 course。
+        $menus = S::menus($roleType);
+        foreach ($menus as &$m) {
+            $m['route'] = PortalPlugin::menuUrl((string)($m['url'] ?? ''), $roleType);
+        }
+        unset($m);
         $this->view('menus', [
             'tab' => $tab,
-            'menus' => S::menus($roleType),
+            'menus' => $menus,
             'options' => S::menuOptions($roleType),
-            'preview' => array_values(array_filter(S::menus($roleType), static fn($m) => !empty($m['is_visible']))),
+            'preview' => array_values(array_filter($menus, static fn($m) => !empty($m['is_visible']))),
             'presets' => [
                 'fa-solid fa-home' => '首页', 'fa-solid fa-book' => '课程', 'fa-solid fa-comments' => '消息',
                 'fa-solid fa-user' => '我的', 'fa-solid fa-list' => '列表', 'fa-solid fa-chart-bar' => '统计',

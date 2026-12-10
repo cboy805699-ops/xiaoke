@@ -300,6 +300,19 @@ if ($alive) {
         }
     });
 
+    test('HTTP：菜单管理链接列显示映射后的新路由', function (): void {
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=system/menus&tab=student&tenant=demo');
+        assert_same(200, $code, '学生端菜单页应 200');
+        assert_true(str_contains($html, '/v2.php?_r=portal%2Fhome'), '学生端首页应显示新路由 portal/home');
+        assert_true(str_contains($html, '/v2.php?_r=course%2Fmine'), '学生端我的课程应显示新路由 course/mine');
+
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=system/menus&tab=admin&tenant=demo');
+        assert_same(200, $code, '管理端菜单页应 200');
+        assert_true(str_contains($html, '/v2.php?_r=course'), '管理端课程应显示新路由 course');
+        assert_same(0, preg_match('~<td style="word-break:break-all;font-size:12px"[^>]*>\s*index\.php\?action=~', $html), '链接列不应再直接显示旧版地址');
+        assert_true(str_contains($html, 'title="原始菜单键：index.php?action='), '原始菜单键仅保留在悬停提示中');
+    });
+
     test('HTTP：二维码端点输出 PNG', function (): void {
         [$code, $body] = http('GET', BASE . '/v2.php?_r=system/qr&type=login&size=120&tenant=demo');
         assert_true(in_array($code, [200, 302], true), '二维码端点应 200 或回退 302');

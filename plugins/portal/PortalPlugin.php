@@ -392,8 +392,12 @@ class PortalPlugin implements PluginInterface
     /**
      * 旧 index.php?action=xxx 链接 → 新框架路由；未登记的 action 保持旧站 URL。
      * （等价旧 tenantMenuUrl；{id} 占位符由同名 query 参数填充）
+     *
+     * @param int|null $role 显式指定菜单所属角色（1 学员 / 2 老师 / 3 管理员）；
+     *                       null 时取当前会话角色。菜单管理页需要按 tab 预览两端链接，
+     *                       不能依赖当前登录者角色。
      */
-    public static function menuUrl(string $href): string
+    public static function menuUrl(string $href, ?int $role = null): string
     {
         if ($href === '' || preg_match('~^(https?:|mailto:|tel:|javascript:|#)~i', $href)) {
             return $href;
@@ -422,7 +426,8 @@ class PortalPlugin implements PluginInterface
         $path = self::ACTION_MAP[$action];
         // 管理端链接按角色落到规范路由（课程管理 → course），学员仍落选课页 course/list。
         // 与旧版同页双角色渲染一致，避免管理端底栏/宫格入口命中学员布局。
-        if (self::isStaffMenuContext() && isset(self::ADMIN_ACTION_MAP[$action])) {
+        $isStaff = $role !== null ? in_array($role, [2, 3], true) : self::isStaffMenuContext();
+        if ($isStaff && isset(self::ADMIN_ACTION_MAP[$action])) {
             $path = self::ADMIN_ACTION_MAP[$action];
         }
         if (str_contains($path, '{')) {
