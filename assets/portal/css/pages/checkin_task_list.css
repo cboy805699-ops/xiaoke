@@ -1,0 +1,269 @@
+/* checkin_task_list.css — 拷贝自旧 css/checkin_task_list.css?v=3（R3-4c 打卡域页级 CSS 补齐）。
+   品牌色 token 化：--xk-teal/--xk-danger/--xk-warning/--xk-text/--xk-border 等值等价；
+   剔除旧页头依赖（新版页头由 admin.css .page-title-box 承担）。 */
+.ctl-page {
+    padding-bottom: 24px;
+}
+
+.ctl-count {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.ctl-alert {
+    margin: 0 15px 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+.ctl-alert.is-error {
+    background: #fee;
+    color: var(--xk-danger, #f56c6c);
+}
+.ctl-alert.is-ok {
+    background: #e8f8f0;
+    color: var(--xk-success-deep, #169a6a);
+}
+
+.ctl-card {
+    background: var(--xk-surface, #fff);
+    margin: 0 15px 12px;
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ctl-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.ctl-cover {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    color: var(--xk-teal, #0f766e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    overflow: hidden;
+}
+.ctl-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ctl-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.ctl-name-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.ctl-name {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--xk-text, #1e293b);
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.ctl-badge {
+    flex-shrink: 0;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    background: #ecfdf5;
+    color: var(--xk-teal, #0f766e);
+}
+.ctl-badge.is-off {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.ctl-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: #475569;
+    font-weight: 600;
+}
+
+.ctl-sub {
+    margin: 0;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.4;
+}
+
+.ctl-actions {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+}
+.ctl-actions form {
+    margin: 0;
+}
+
+.ctl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--xk-border, #e2e8f0);
+    background: var(--xk-surface, #fff);
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+.ctl-btn.is-primary {
+    background: var(--xk-teal, #0f766e);
+    border-color: var(--xk-teal, #0f766e);
+    color: #fff;
+}
+.ctl-btn.is-danger {
+    color: var(--xk-danger, #dc2626);
+    border-color: #fecaca;
+    background: var(--xk-surface, #fff);
+}
+
+.ctl-empty {
+    margin: 0 15px;
+    text-align: center;
+    padding: 48px 16px 28px;
+    color: #94a3b8;
+    background: var(--xk-surface, #fff);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.ctl-empty i {
+    font-size: 42px;
+    opacity: 0.5;
+    margin-bottom: 12px;
+}
+.ctl-empty p {
+    margin: 0 0 16px;
+    font-size: 14px;
+}
+.ctl-empty-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 8px;
+    background: var(--xk-teal, #0f766e);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* 待点评徽标（与详情页「待点评」同口径） */
+.ctl-pending {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--xk-danger, #dc2626);
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 2px 8px;
+    text-decoration: none;
+}
+
+.ctl-pending:hover {
+    background: #fee2e2;
+}
+
+/* ===== 允许补卡开关 v=3 ===== */
+.ctl-makeup-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 14px 8px;
+}
+
+.ctl-makeup-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+}
+
+.ctl-makeup-text {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.ctl-switch {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.ctl-switch input {
+    display: none;
+}
+
+.ctl-switch-slider {
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: #cfd6e4;
+    position: relative;
+    transition: background .2s;
+    flex-shrink: 0;
+}
+
+.ctl-switch-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left .2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+
+.ctl-switch input:checked + .ctl-switch-slider {
+    background: var(--xk-success, #10b981);
+}
+
+.ctl-switch input:checked + .ctl-switch-slider::after {
+    left: 18px;
+}

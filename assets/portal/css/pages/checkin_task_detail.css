@@ -1,0 +1,385 @@
+/* checkin_task_detail.css — 拷贝自旧 css/checkin_task_detail.css?v=5（R3-4c 打卡域页级 CSS 补齐）。
+   品牌色 token 化：--xk-teal/--xk-danger/--xk-warning/--xk-text/--xk-border 等值等价。 */
+.ctd-page { padding-bottom: 24px; }
+
+.ctd-card {
+    background: var(--xk-surface, #fff);
+    margin: 0 15px 12px;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.ctd-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--xk-text, #1e293b);
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ctd-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.ctd-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--xk-text, #1e293b);
+    line-height: 1.35;
+}
+
+.ctd-badge {
+    flex-shrink: 0;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #ecfdf5;
+    color: var(--xk-teal, #0f766e);
+}
+.ctd-badge.is-off {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.ctd-dates {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 14px;
+}
+.ctd-dates i { margin-right: 4px; color: #94a3b8; }
+
+.ctd-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+.ctd-meta-item {
+    text-align: center;
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 10px 6px;
+}
+.ctd-meta-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--xk-text, #1e293b);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+.ctd-meta-label {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.ctd-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ctd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: 0;
+    box-sizing: border-box;
+}
+.ctd-btn-primary {
+    background: var(--xk-teal, #0f766e);
+    color: #fff;
+}
+.ctd-btn-warn {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+}
+.ctd-btn-danger {
+    background: var(--xk-surface, #fff);
+    color: var(--xk-danger, #dc2626);
+    border: 1px solid #fecaca;
+}
+.ctd-btn-ghost {
+    background: var(--xk-surface, #fff);
+    color: #64748b;
+    border: 1px solid var(--xk-border, #e2e8f0);
+}
+
+.ctd-desc {
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.65;
+}
+.ctd-video {
+    width: 100%;
+    border-radius: 8px;
+    margin-top: 10px;
+    background: #0f172a;
+}
+.ctd-section-gap { margin-top: 14px; }
+
+.ctd-summary {
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.ctd-summary .is-ok { color: var(--xk-teal, #0f766e); }
+.ctd-summary .is-warn { color: #d97706; }
+
+.ctd-list { list-style: none; margin: 0; padding: 0; }
+
+.ctd-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.ctd-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.ctd-item:first-child { padding-top: 0; }
+
+.ctd-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--xk-primary-soft, #eef4ff);
+    color: var(--xk-info, #4e73df);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.ctd-info { flex: 1; min-width: 0; }
+.ctd-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--xk-text, #1e293b);
+}
+.ctd-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 12px;
+}
+.ctd-count { color: var(--xk-info, #4e73df); font-weight: 600; }
+.ctd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.ctd-pill.is-ok { background: #ecfdf5; color: var(--xk-teal, #0f766e); }
+.ctd-pill.is-danger { background: #fef2f2; color: var(--xk-danger, #dc2626); }
+.ctd-pill.is-warn { background: #fffbeb; color: #d97706; }
+
+.ctd-view {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--xk-teal, #0f766e);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.ctd-empty {
+    text-align: center;
+    padding: 36px 12px 16px;
+    color: #94a3b8;
+}
+.ctd-empty i {
+    font-size: 40px;
+    opacity: 0.5;
+    margin-bottom: 10px;
+}
+.ctd-empty p { margin: 0; font-size: 14px; }
+
+/* 休息日 */
+.ctd-rest-dates {
+    color: #b45309;
+}
+.ctd-rest-dates i { color: #b45309; }
+
+/* 今天正好是休息日：不要显示「今日未打卡」，改为提示 + 统计基准日说明 */
+.ctd-rest-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #b45309;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.ctd-rest-banner i {
+    margin-top: 2px;
+    font-size: 13px;
+    color: #b45309;
+}
+
+.ctd-pill.is-rest { background: #fff7ed; color: #b45309; }
+
+/* 学生列表：搜索 / 筛选 / 排序 */
+.ctd-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.ctd-search {
+    position: relative;
+    flex: 1 1 180px;
+    min-width: 150px;
+}
+
+.ctd-search i {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.ctd-search input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 10px 0 28px;
+    border: 1px solid var(--xk-border, #e2e8f0);
+    border-radius: 8px;
+    background: #f8fafc;
+    font-size: 13px;
+    color: var(--xk-text, #1e293b);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.ctd-search input:focus {
+    border-color: var(--xk-focus-border, #93c5fd);
+    background: var(--xk-surface, #fff);
+    box-shadow: var(--xk-focus-ring, 0 0 0 3px rgba(59, 130, 246, 0.12));
+}
+
+.ctd-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ctd-chip {
+    border: 1px solid var(--xk-border, #e2e8f0);
+    background: var(--xk-surface, #fff);
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1;
+    padding: 9px 10px;
+    border-radius: 16px;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    transition: all 0.15s;
+}
+
+.ctd-chip b {
+    font-weight: 700;
+    margin-left: 2px;
+}
+
+.ctd-chip.is-active {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    color: #fff;
+}
+
+.ctd-chip.is-danger b { color: var(--xk-danger, #dc2626); }
+
+.ctd-chip.is-danger.is-active {
+    background: var(--xk-danger, #dc2626);
+    border-color: var(--xk-danger, #dc2626);
+    color: #fff;
+}
+
+.ctd-chip.is-danger.is-active b { color: #fff; }
+
+.ctd-recent {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #64748b;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.ctd-recent input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: #3b82f6;
+}
+
+.ctd-hint {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+
+.ctd-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--xk-teal, #0f766e);
+    background: #ecfdf5;
+    border-radius: 4px;
+    padding: 1px 5px;
+    vertical-align: middle;
+}

@@ -1,58 +1,289 @@
 <?php
-/** @var array $task @var array $rows @var string|null $statDate @var string $filter */
+/**
+ * 打卡任务详情/对账（R3-4c 视觉还原 · 旧 pages/checkin_task_detail.php:291-544 白卡片 ctd-* 结构）。
+ * 契约不变：?filter= 服务端入参、催打卡 POST /notify-unchecked/{id} + CSRF（DF-008 flash 口径）、
+ * 记录详情入口 /student-records/{sid}?task_id=、结束任务 /end/{id}（新框架 GET 端点）。
+ * 十字段聚合仍由 CheckinService::reconciliation 提供；视图按旧版只上屏计数/待点评/今日状态。
+ *
+ * @var array $task @var array $rows @var string|null $statDate @var string $filter
+ */
 use App\Tenant\TenantResolver;
+use App\Core\Csrf;
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+/* 页级 CSS：旧 css/checkin_task_detail.css 拷贝至 pages/（品牌色 token 化） */
+admin_layout_header('打卡任务详情', '教务', '', false, '/assets/portal/css/pages/checkin_task_detail.css?v=pages-1');
+$e = 'htmlspecialchars';
+
+$restDates = json_decode((string)($task['rest_dates'] ?? '[]'), true) ?: [];
+if (!is_array($restDates)) {
+    $restDates = [];
+}
+$todayDate = date('Y-m-d');
+$todayIsRest = (int)$task['status'] === 1
+    && $todayDate >= $task['start_date']
+    && $todayDate <= $task['end_date']
+    && in_array($todayDate, $restDates, true);
+$statDateText = $statDate ? date('n月j日', strtotime((string)$statDate)) : '';
+$todayPrefix = ($statDate !== null && !$todayIsRest) ? '今日' : '';
+$uncheckedPillText = $todayIsRest ? '今日休息日' : '今日未打卡';
+
+$list = array_values($rows);
+usort($list, static function ($a, $b) {
+    return (int)($b['checkin_count'] ?? 0) - (int)($a['checkin_count'] ?? 0);
+});
+
+$checkedInCount = 0;
+$notCheckedInCount = 0;
+$needReviewCount = 0;
+$needReviewStudentCount = 0;
+foreach ($list as $s) {
+    $hasChecked = $statDate !== null
+        ? (int)($s['checked_today'] ?? 0) > 0
+        : (int)($s['checkin_count'] ?? 0) > 0;
+    if ($hasChecked) {
+        $checkedInCount++;
+    } else {
+        $notCheckedInCount++;
+    }
+    $unrated = (int)($s['unrated_count'] ?? 0);
+    if ($unrated > 0) {
+        $needReviewCount += $unrated;
+        $needReviewStudentCount++;
+    }
+}
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>打卡对账 · 销课云 v2</title>
-<style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:1200px;margin:32px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px;border-bottom:1px solid #eee;text-align:center}th{background:#fafafa}th:first-child,td:first-child{text-align:left}a{color:var(--xk-link-blue);text-decoration:none}.tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px}.empty{padding:28px;text-align:center;color:#888}.filters{display:flex;gap:8px;margin-bottom:12px}.filters a{padding:5px 12px;border:1px solid #e2e8f0;border-radius:14px;color:#334155}.filters a.on{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}button{padding:7px 14px;background:var(--xk-link-blue);color:#fff;border:none;border-radius:5px;cursor:pointer}</style></head><body>
-<div class="wrap">
-<h1>打卡对账：<?= e($task['title']) ?></h1>
-<?php admin_layout_flash(\Plugin\course\CourseStudentService::flashGet() /* DF-008：旧 checkin_task_detail 渲染 flash 提示 */); ?>
-<div class="panel">
-    <p>基准日：<b><?= e($statDate ?? '历史口径') ?></b>；任务期：<?= e($task['start_date']) ?> ~ <?= e($task['end_date']) ?></p>
-    <form method="post" action="<?= e(TenantResolver::url('checkin/notify-unchecked/' . $task['id'])) ?>" onsubmit="return confirm('确认向基准日未打卡的学生发送提醒？')">
-        <?= \App\Core\Csrf::field() ?>
-        <button type="submit">催打卡（当日未打卡）</button>
-    </form>
+<div class="ctd-page">
+    <div class="page-title-box">
+        <div class="page-title-row">
+            <div class="page-title">
+                <i class="fa-solid fa-clipboard-check"></i>打卡任务详情
+            </div>
+            <div class="page-title-actions">
+                <a href="<?= $e(TenantResolver::url('checkin')) ?>" class="page-title-btn">
+                    <i class="fa-solid fa-arrow-left"></i> 返回
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <?php admin_layout_flash(\Plugin\course\CourseStudentService::flashGet() /* DF-008：旧 checkin_task_detail 渲染 flash 提示 */); ?>
+
+    <div class="ctd-card">
+        <div class="ctd-head">
+            <div class="ctd-title"><?= $e($task['title']) ?></div>
+            <span class="ctd-badge <?= (int)$task['status'] === 1 ? '' : 'is-off' ?>">
+                <?php if ((int)$task['status'] === 1): ?>
+                <i class="fa-solid fa-play"></i> 进行中
+                <?php else: ?>
+                <i class="fa-solid fa-stop"></i> 已结束
+                <?php endif; ?>
+            </span>
+        </div>
+        <div class="ctd-dates">
+            <i class="fa-solid fa-calendar"></i>
+            <?= $e((string)$task['start_date']) ?> ~ <?= $e((string)$task['end_date']) ?>
+            <?php if ($statDate !== null): ?>；统计基准日：<?= $e((string)$statDate) ?><?php else: ?>；历史口径<?php endif; ?>
+        </div>
+        <?php if ($restDates !== []): ?>
+        <div class="ctd-dates ctd-rest-dates">
+            <i class="fa-solid fa-mug-hot"></i>
+            休息日：<?= $e(implode('、', $restDates)) ?>
+        </div>
+        <?php endif; ?>
+        <?php if ($todayIsRest): ?>
+        <div class="ctd-rest-banner">
+            <i class="fa-solid fa-mug-hot"></i>
+            <span>
+                今日休息日（<?= $e(date('n月j日', strtotime($todayDate))) ?>），学生无需打卡<?php if ($statDate !== null): ?>；下方统计按 <?= $e($statDateText) ?> 的数据显示<?php endif; ?>
+            </span>
+        </div>
+        <?php endif; ?>
+        <div class="ctd-meta">
+            <div class="ctd-meta-item">
+                <div class="ctd-meta-value"><?= (int)$task['days'] ?></div>
+                <div class="ctd-meta-label">打卡天数</div>
+            </div>
+            <div class="ctd-meta-item">
+                <div class="ctd-meta-value"><?= (int)$checkedInCount ?></div>
+                <div class="ctd-meta-label"><?= $todayPrefix ?>已打卡</div>
+            </div>
+            <div class="ctd-meta-item">
+                <div class="ctd-meta-value"><?= (int)$notCheckedInCount ?></div>
+                <div class="ctd-meta-label"><?= $todayPrefix ?>未打卡</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ctd-card">
+        <div class="ctd-card-title">任务操作</div>
+        <div class="ctd-actions">
+            <a href="<?= $e(TenantResolver::url('checkin/edit/' . $task['id'])) ?>" class="ctd-btn ctd-btn-primary">
+                <i class="fa-solid fa-pen"></i> 编辑任务
+            </a>
+            <?php if ((int)$task['status'] === 1): ?>
+            <a href="<?= $e(TenantResolver::url('checkin/end/' . $task['id'])) ?>" class="ctd-btn ctd-btn-danger" onclick="return confirm('确定要结束此任务吗？')">
+                <i class="fa-solid fa-stop"></i> 结束任务
+            </a>
+            <?php endif; ?>
+            <?php if ($notCheckedInCount > 0 && (int)$task['status'] === 1): ?>
+            <form method="POST" style="display:inline;" action="<?= $e(TenantResolver::url('checkin/notify-unchecked/' . $task['id'])) ?>" onsubmit="return confirm('确认向基准日未打卡的学生发送提醒？')">
+                <?= Csrf::field() ?>
+                <button type="submit" class="ctd-btn ctd-btn-warn">
+                    <i class="fa-solid fa-bell"></i> 通知未打卡
+                </button>
+            </form>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <?php if (!empty($task['description']) || !empty($task['example_video'])): ?>
+    <div class="ctd-card">
+        <?php if (!empty($task['description'])): ?>
+        <div class="ctd-card-title">任务说明</div>
+        <div class="ctd-desc"><?= nl2br($e($task['description'])) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($task['example_video'])): ?>
+        <div class="ctd-card-title<?= !empty($task['description']) ? ' ctd-section-gap' : '' ?>">示例视频</div>
+        <video class="ctd-video" src="<?= $e($task['example_video']) ?>" controls></video>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <div class="ctd-card">
+        <div class="ctd-card-title">
+            <span>学生打卡统计</span>
+            <span class="ctd-summary">
+                <span class="is-ok"><i class="fa-solid fa-check-circle"></i> <?= $todayPrefix ?>已打卡 <?= (int)$checkedInCount ?>人</span>
+                <span class="is-warn"><i class="fa-solid fa-clock"></i> <?= $todayPrefix ?>未打卡 <?= (int)$notCheckedInCount ?>人</span>
+            </span>
+        </div>
+
+        <?php if ($list === []): ?>
+        <div class="ctd-empty">
+            <i class="fa-solid fa-users-slash"></i>
+            <p>暂无学生参与打卡</p>
+        </div>
+        <?php else: ?>
+        <div class="ctd-tools">
+            <div class="ctd-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="ctdSearch" placeholder="搜索学生姓名" autocomplete="off">
+            </div>
+            <div class="ctd-filters">
+                <?php foreach (['all' => '全部 ' . count($list), 'checked' => '已打卡 ' . (int)$checkedInCount, 'unchecked' => '未打卡 ' . (int)$notCheckedInCount] as $key => $label): ?>
+                <a class="ctd-chip<?= $filter === $key ? ' is-active' : '' ?>" href="<?= $e(TenantResolver::url('checkin/detail/' . $task['id'], ['filter' => $key])) ?>"><?= $e($label) ?></a>
+                <?php endforeach; ?>
+                <a class="ctd-chip is-danger<?= $filter === 'review' ? ' is-active' : '' ?>" href="<?= $e(TenantResolver::url('checkin/detail/' . $task['id'], ['filter' => 'review'])) ?>" title="未点评打卡记录 <?= (int)$needReviewCount ?> 条，涉及 <?= (int)$needReviewStudentCount ?> 名学生">待点评 <b><?= (int)$needReviewCount ?></b></a>
+            </div>
+            <label class="ctd-recent">
+                <input type="checkbox" id="ctdRecent" checked>
+                最近打卡优先
+            </label>
+        </div>
+        <div class="ctd-hint" id="ctdHint"></div>
+
+        <ul class="ctd-list">
+            <?php foreach ($list as $s): $sid = (int)($s['student_id'] ?? 0); ?>
+            <?php
+                $isTodayChecked = $statDate !== null ? ((int)($s['checked_today'] ?? 0) > 0) : ((int)($s['checkin_count'] ?? 0) > 0);
+                $needReview = (int)($s['unrated_count'] ?? 0) > 0;
+                $lastTs = !empty($s['last_checkin_at']) ? (int)strtotime((string)$s['last_checkin_at']) : 0;
+                $todayTime = !empty($s['today_checkin_at']) ? date('H:i', strtotime((string)$s['today_checkin_at'])) : '';
+            ?>
+            <li class="ctd-item"
+                data-name="<?= $e((string)($s['student_name'] ?? ('学员#' . $sid))) ?>"
+                data-state="<?= $isTodayChecked ? 'checked' : 'unchecked' ?>"
+                data-review="<?= $needReview ? '1' : '0' ?>"
+                data-last="<?= $lastTs ?>">
+                <div class="ctd-avatar"><?= $e(mb_substr((string)($s['student_name'] ?? ''), 0, 1) ?: '#') ?></div>
+                <div class="ctd-info">
+                    <div class="ctd-name">
+                        <?= $e((string)($s['student_name'] ?? ('学员#' . $sid))) ?>
+                        <?php if ($todayTime !== ''): ?>
+                        <span class="ctd-time"><i class="fa-regular fa-clock"></i> <?= $e($todayTime) ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="ctd-stats">
+                        <span class="ctd-count"><i class="fa-solid fa-calendar-check"></i> <?= (int)($s['checkin_count'] ?? 0) ?>/<?= (int)$task['days'] ?></span>
+                        <?php if ((int)($s['checkin_count'] ?? 0) > 0): ?>
+                            <?php if ($needReview): ?>
+                            <span class="ctd-pill is-danger"><i class="fa-solid fa-exclamation-circle"></i> <?= (int)$s['unrated_count'] ?>条待点评</span>
+                            <?php endif; ?>
+                            <?php if ($statDate !== null && empty($s['checked_today'])): ?>
+                            <span class="ctd-pill <?= $todayIsRest ? 'is-rest' : 'is-warn' ?>"><i class="fa-solid fa-clock"></i> <?= $e($uncheckedPillText) ?></span>
+                            <?php elseif (!$needReview): ?>
+                            <span class="ctd-pill is-ok"><i class="fa-solid fa-check"></i> 已点评</span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <a class="ctd-view" href="<?= $e(TenantResolver::url('checkin/student-records/' . $sid, ['task_id' => $task['id']])) ?>">详情</a>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+    </div>
 </div>
-<div class="panel">
-<div class="filters">
-    <?php foreach (['all' => '全部', 'checked' => '已打卡', 'unchecked' => '未打卡', 'review' => '待点评'] as $key => $label): ?>
-        <a class="<?= $filter === $key ? 'on' : '' ?>" href="<?= e(TenantResolver::url('checkin/detail/' . $task['id'], ['filter' => $key])) ?>"><?= $label ?></a>
-    <?php endforeach; ?>
-</div>
-<?php if ($rows === []): ?><div class="empty">暂无对账数据</div><?php else: ?>
-<table><thead><tr><th>学生</th><th>打卡数</th><th>优秀</th><th>良好</th><th>已点评</th><th>已评分</th><th>未评分</th><th>今日打卡</th><th>今日已评</th><th>最近打卡</th><th>操作</th></tr></thead><tbody>
-<?php foreach ($rows as $row): $sid = (int)($row['student_id'] ?? 0); ?>
-<tr data-status="<?= !empty($row['checked_today']) ? 'checked' : 'unchecked' ?>" data-review="<?= !empty($row['unrated_count']) ? 'review' : '' ?>">
-<td><?= e($row['student_name'] ?? ('学员#' . $sid)) ?></td>
-<td><?= (int)($row['checkin_count'] ?? 0) ?></td>
-<td><?= (int)($row['excellent_count'] ?? 0) ?></td>
-<td><?= (int)($row['good_count'] ?? 0) ?></td>
-<td><?= (int)($row['replied_count'] ?? 0) ?></td>
-<td><?= (int)($row['rated_count'] ?? 0) ?></td>
-<td><?= (int)($row['unrated_count'] ?? 0) ?></td>
-<td><?= (int)($row['checked_today'] ?? 0) ?></td>
-<td><?= (int)($row['rated_today'] ?? 0) ?></td>
-<td><?= e($row['last_checkin_at'] ?? '-') ?></td>
-<td><a href="<?= e(TenantResolver::url('checkin/student-records/' . $sid, ['task_id' => $task['id']])) ?>">查看记录</a></td>
-</tr>
-<?php endforeach; ?>
-</tbody></table>
-<?php endif; ?>
-</div>
-<p><a href="<?= e(TenantResolver::url('checkin')) ?>">返回任务列表</a></p>
-</div>
+
 <script>
 (function () {
-    var filter = <?= json_encode($filter) ?>;
-    if (filter === 'all') return;
-    document.querySelectorAll('.panel table tbody tr').forEach(function (tr) {
-        var match = filter === 'review'
-            ? tr.getAttribute('data-review') === 'review'
-            : tr.getAttribute('data-status') === filter;
-        tr.style.display = match ? '' : 'none';
-    });
+    var list = document.querySelector('.ctd-list');
+    if (!list) { return; }
+    var items = Array.prototype.slice.call(list.children);
+    var search = document.getElementById('ctdSearch');
+    var recent = document.getElementById('ctdRecent');
+    var hint = document.getElementById('ctdHint');
+    var initial = <?= json_encode($filter) ?>;
+    var state = { filter: initial || 'all', q: '', recent: !!(recent && recent.checked) };
+
+    function apply() {
+        var shown = 0;
+        items.forEach(function (el) {
+            var name = (el.getAttribute('data-name') || '').toLowerCase();
+            var st = el.getAttribute('data-state');
+            var rv = el.getAttribute('data-review') === '1';
+            var okQ = !state.q || name.indexOf(state.q) !== -1;
+            var okF = state.filter === 'all'
+                || (state.filter === 'checked' && st === 'checked')
+                || (state.filter === 'unchecked' && st === 'unchecked')
+                || (state.filter === 'review' && rv);
+            var show = okQ && okF;
+            el.style.display = show ? '' : 'none';
+            if (show) { shown++; }
+        });
+        if (hint) { hint.textContent = '显示 ' + shown + ' / ' + items.length + ' 人'; }
+    }
+
+    function sortList() {
+        var arr = items.slice();
+        arr.sort(function (a, b) {
+            var la = Number(a.getAttribute('data-last') || 0);
+            var lb = Number(b.getAttribute('data-last') || 0);
+            if (state.recent) { return lb - la; }
+            return la - lb;
+        });
+        arr.forEach(function (el) { list.appendChild(el); });
+    }
+
+    if (search) {
+        search.addEventListener('input', function () {
+            state.q = this.value.trim().toLowerCase();
+            apply();
+        });
+    }
+
+    if (recent) {
+        recent.addEventListener('change', function () {
+            state.recent = this.checked;
+            sortList();
+            apply();
+        });
+    }
+
+    sortList();
+    apply();
 })();
 </script>
-</body></html>
+
+<?php admin_layout_footer(); ?>

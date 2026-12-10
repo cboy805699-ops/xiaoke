@@ -1,21 +1,91 @@
 <?php
-/** @var array $rows */
+/**
+ * 打卡任务列表（R3-4c 视觉还原 · 旧 pages/checkin_task_list.php:92-180 白卡片 ctl-* 结构）。
+ * 功能契约不变：toggle-makeup POST+CSRF（DF-007）、编辑/记录/结束/删除新路由、flash 渲染。
+ * 差异备案：旧列表分页（renderPagination）与「N 条待点评」徽标依赖旧控制器 SQL 口径，
+ * 新控制器不分页且无 pending_review 字段，故不渲染（结构对齐，数据口径保持新框架）。
+ *
+ * @var array $rows
+ */
 use App\Tenant\TenantResolver;
+use App\Core\Csrf;
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+/* 页级 CSS：旧 css/checkin_task_list.css 拷贝至 pages/（品牌色 token 化） */
+admin_layout_header('打卡任务', '教务', '', false, '/assets/portal/css/pages/checkin_task_list.css?v=pages-1');
+$e = 'htmlspecialchars';
+$total = count($rows);
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>打卡任务 · 销课云 v2</title>
-<style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:1080px;margin:32px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px}table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #eee;text-align:left}th{background:#fafafa}a{color:var(--xk-link-blue);text-decoration:none;margin-right:8px}.empty{padding:28px;text-align:center;color:#888}</style></head><body>
-<div class="wrap"><h1>打卡任务</h1>
-<?php admin_layout_flash(\Plugin\course\CourseStudentService::flashGet() /* DF-007/008：旧列表页渲染 flash 提示 */); ?>
-<div class="panel"><a href="<?= e(TenantResolver::url('checkin/create')) ?>">+ 新建任务</a> <a href="<?= e(TenantResolver::url('checkin/mine')) ?>">我的打卡</a></div>
-<div class="panel" style="padding:0;overflow:hidden">
-<?php if ($rows === []): ?><div class="empty">暂无打卡任务</div><?php else: ?>
-<table><thead><tr><th>ID</th><th>标题</th><th>周期</th><th>天数</th><th>参与人数</th><th>打卡数</th><th>状态</th><th>补卡</th><th>操作</th></tr></thead><tbody>
-<?php foreach ($rows as $r): ?><tr>
-<td><?= e($r['id']) ?></td><td><?= e($r['title']) ?></td>
-<td><?= e($r['start_date']) ?> ~ <?= e($r['end_date']) ?></td>
-<td><?= e($r['days']) ?></td><td><?= e($r['student_count']) ?></td><td><?= e($r['record_count']) ?></td>
-<td><?= (int)$r['status'] === 1 ? '进行中' : '已结束' ?></td>
-<td><form method="post" action="<?= e(TenantResolver::url('checkin/toggle-makeup/' . $r['id'])) ?>" style="margin:0"><?= \App\Core\Csrf::field() ?><input type="hidden" name="allow_makeup" value="<?= (int)($r['allow_makeup'] ?? 1) === 1 ? 0 : 1 ?>"><label style="white-space:nowrap"><input type="checkbox" <?= (int)($r['allow_makeup'] ?? 1) === 1 ? 'checked' : '' ?> onchange="this.form.submit()"> 允许学员补卡</label></form></td>
-<td><a href="<?= e(TenantResolver::url('checkin/edit/' . $r['id'])) ?>">编辑</a><a href="<?= e(TenantResolver::url('checkin/records/' . $r['id'])) ?>">记录</a><?php if ((int)$r['status'] === 1): ?><a href="<?= e(TenantResolver::url('checkin/end/' . $r['id'])) ?>">结束</a><?php endif; ?><a href="<?= e(TenantResolver::url('checkin/delete/' . $r['id'])) ?>" onclick="return confirm('删除任务将同时删除全部打卡记录，确定？')">删除</a></td>
-</tr><?php endforeach; ?></tbody></table><?php endif; ?></div></div></body></html>
+<div class="ctl-page">
+    <div class="page-title-box">
+        <div class="page-title-row">
+            <div class="page-title">
+                <i class="fa-solid fa-calendar-check"></i>打卡任务
+                <span class="ctl-count"><?= (int)$total ?></span>
+            </div>
+            <div class="page-title-actions">
+                <a href="<?= $e(TenantResolver::url('checkin/create')) ?>" class="xk-btn xk-btn-add" title="创建打卡任务">
+                    <i class="fa-solid fa-plus"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <?php admin_layout_flash(\Plugin\course\CourseStudentService::flashGet() /* DF-007/008：旧列表页渲染 flash 提示 */); ?>
+
+    <?php if ($rows === []): ?>
+    <div class="ctl-empty">
+        <i class="fa-solid fa-calendar-check"></i>
+        <p>暂无打卡任务</p>
+        <a href="<?= $e(TenantResolver::url('checkin/create')) ?>" class="ctl-empty-btn">创建打卡任务</a>
+    </div>
+    <?php else: ?>
+    <?php foreach ($rows as $r): ?>
+    <?php
+        $isActive = (int)($r['status'] ?? 1) === 1;
+        $allowMakeup = (int)($r['allow_makeup'] ?? 1) === 1;
+    ?>
+    <article class="ctl-card">
+        <div class="ctl-body">
+            <div class="ctl-cover">
+                <?php if (!empty($r['cover_image'])): ?>
+                <img src="<?= $e($r['cover_image']) ?>" alt="">
+                <?php else: ?>
+                <i class="fa-solid fa-calendar-check"></i>
+                <?php endif; ?>
+            </div>
+            <div class="ctl-main">
+                <div class="ctl-name-row">
+                    <h3 class="ctl-name"><?= $e($r['title']) ?></h3>
+                    <span class="ctl-badge <?= $isActive ? '' : 'is-off' ?>"><?= $isActive ? '进行中' : '已结束' ?></span>
+                </div>
+                <p class="ctl-meta">
+                    <span><?= (int)$r['days'] ?> 天</span>
+                    <span><?= (int)$r['record_count'] ?>/<?= (int)$r['student_count'] ?> 人已打卡</span>
+                </p>
+                <p class="ctl-sub">
+                    <?= $e((string)$r['start_date']) ?> ~ <?= $e((string)$r['end_date']) ?>
+                </p>
+            </div>
+        </div>
+        <div class="ctl-makeup-row">
+            <form method="POST" class="ctl-makeup-form" action="<?= $e(TenantResolver::url('checkin/toggle-makeup/' . $r['id'])) ?>">
+                <?= Csrf::field() ?>
+                <input type="hidden" name="allow_makeup" value="<?= $allowMakeup ? 0 : 1 ?>">
+                <label class="ctl-switch">
+                    <input type="checkbox" <?= $allowMakeup ? 'checked' : '' ?> onchange="this.form.submit()">
+                    <span class="ctl-switch-slider"></span>
+                </label>
+                <span class="ctl-makeup-text">允许学员补卡</span>
+            </form>
+        </div>
+        <div class="ctl-actions">
+            <a href="<?= $e(TenantResolver::url('checkin/detail/' . $r['id'])) ?>" class="ctl-btn is-primary">详情</a>
+            <a href="<?= $e(TenantResolver::url('checkin/edit/' . $r['id'])) ?>" class="ctl-btn">编辑</a>
+            <a href="<?= $e(TenantResolver::url('checkin/delete/' . $r['id'])) ?>" class="ctl-btn is-danger" onclick="return confirm('确定要删除此任务吗？相关打卡记录也会被删除。')">删除</a>
+        </div>
+    </article>
+    <?php endforeach; ?>
+    <?php endif; ?>
+</div>
+<?php admin_layout_footer(); ?>

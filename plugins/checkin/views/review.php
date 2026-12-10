@@ -1,21 +1,43 @@
 <?php
-/** @var array $record @var string $action */
+/**
+ * 打卡点评表单（R3-4c 接入设计系统：xk-page-head 白卡 + xk-card 表单）。
+ * 旧版无独立同功能页（旧点评内联在 checkin_student_records 时间线内），随新版路由
+ * /review/{id} 保留契约：POST rating/score/comment + CSRF，保存后 302 回记录列表。
+ *
+ * @var array $record
+ */
 use App\Tenant\TenantResolver;
+
 $action = TenantResolver::url('checkin/review/' . $record['id']);
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+admin_layout_header('点评打卡', '教务', TenantResolver::url('checkin/records/' . $record['task_id']));
+$e = 'htmlspecialchars';
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>点评打卡</title>
-<style>body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}.wrap{max-width:620px;margin:32px auto;padding:0 16px}h1{font-size:22px}.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:22px}label{display:block;margin-bottom:14px}label span{display:block;color:#555;margin-bottom:4px}input,textarea,select{font:inherit;padding:7px 10px;border:1px solid #d1d5db;border-radius:5px;width:100%;box-sizing:border-box}button{font:inherit;padding:8px 20px;background:var(--xk-link-blue);border:1px solid var(--xk-link-blue);border-radius:5px;color:#fff;cursor:pointer}a{color:var(--xk-link-blue);text-decoration:none;margin-left:12px}</style></head><body>
-<div class="wrap"><h1>点评打卡记录 #<?= e($record['id']) ?></h1><div class="panel">
-<p>学生：<?= e($record['student_name'] ?: $record['student_id']) ?> · 日期：<?= e($record['checkin_date']) ?></p>
-<p>内容：<?= e($record['content']) ?></p>
-<form method="post" action="<?= e($action) ?>">
-<label><span>评级</span><select name="rating">
-<option value="0" <?= (int)$record['rating'] === 0 ? 'selected' : '' ?>>待点评</option>
-<option value="2" <?= (int)$record['rating'] === 2 ? 'selected' : '' ?>>好</option>
-<option value="3" <?= (int)$record['rating'] === 3 ? 'selected' : '' ?>>优秀</option>
-</select></label>
-<label><span>评分（0-100）</span><input type="number" name="score" min="0" max="100" value="<?= e($record['score'] ?? 0) ?>"></label>
-<label><span>点评</span><textarea name="comment"><?= e($record['comment'] ?? '') ?></textarea></label>
-<button type="submit">保存点评</button><a href="<?= e(TenantResolver::url('checkin/records/' . $record['task_id'])) ?>">返回</a>
-</form></div></div></body></html>
+<div class="xk-card" style="max-width:620px">
+  <div class="xk-card-head"><i class="fa-solid fa-comment-dots" style="color:var(--xk-primary)"></i>点评打卡记录 #<?= $e((string)$record['id']) ?></div>
+  <p class="xk-muted" style="margin:0 0 12px">学生：<?= $e($record['student_name'] ?: ('学员#' . $record['student_id'])) ?> · 日期：<?= $e($record['checkin_date']) ?></p>
+  <p style="margin:0 0 16px"><?= $e((string)$record['content']) ?></p>
+  <form method="post" action="<?= $e($action) ?>">
+    <?= \App\Core\Csrf::field() ?>
+    <div class="xk-form-row" style="display:block;margin-bottom:16px">
+      <label class="xk-form-label" for="rating" style="min-width:0;display:block;margin-bottom:6px">评级</label>
+      <select class="xk-input" name="rating" id="rating" style="width:100%">
+        <option value="0" <?= (int)$record['rating'] === 0 ? 'selected' : '' ?>>待点评</option>
+        <option value="2" <?= (int)$record['rating'] === 2 ? 'selected' : '' ?>>好</option>
+        <option value="3" <?= (int)$record['rating'] === 3 ? 'selected' : '' ?>>优秀</option>
+      </select>
+    </div>
+    <div class="xk-form-row" style="display:block;margin-bottom:16px">
+      <label class="xk-form-label" for="score" style="min-width:0;display:block;margin-bottom:6px">评分（0-100）</label>
+      <input class="xk-input" type="number" name="score" id="score" min="0" max="100" value="<?= $e((string)($record['score'] ?? 0)) ?>" style="width:100%">
+    </div>
+    <div class="xk-form-row" style="display:block;margin-bottom:20px">
+      <label class="xk-form-label" for="comment" style="min-width:0;display:block;margin-bottom:6px">点评</label>
+      <textarea class="xk-input" name="comment" id="comment" rows="3" style="width:100%"><?= $e((string)($record['comment'] ?? '')) ?></textarea>
+    </div>
+    <button type="submit" class="xk-btn xk-btn-primary">保存点评</button>
+    <a class="xk-link-btn" style="margin-left:12px" href="<?= $e(TenantResolver::url('checkin/records/' . $record['task_id'])) ?>">返回</a>
+  </form>
+</div>
+<?php admin_layout_footer(); ?>
