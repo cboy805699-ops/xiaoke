@@ -7,9 +7,12 @@
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 
 if (!function_exists('student_admin_header')) {
-    function student_admin_header(string $title, string $backUrl = ''): void
+    /** R3-3 起第 3 参支持页级 CSS（旧 css/pages/*.css 拷贝至 assets/portal/css/pages/）；
+     *  传 CSS 的页头改由视图自渲染旧版 page-title-box（showHead=false，对齐 R3-1 list.php 先例）；
+     *  未传 CSS 的旧调用方（course/class_times、course/renewal_edit）保持原 xk-page-head 行为不变。 */
+    function student_admin_header(string $title, string $backUrl = '', string $extraCss = ''): void
     {
-        admin_layout_header($title, '教务', $backUrl);
+        admin_layout_header($title, '教务', $backUrl, $extraCss === '', $extraCss);
     }
 
     function student_admin_footer(): void

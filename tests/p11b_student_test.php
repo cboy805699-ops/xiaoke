@@ -392,9 +392,11 @@ if ($serverUp) {
     test('HTTP：14 页 GET 全部 200 且含关键内容', function () use ($ptStudent) {
         // _r 风格 URL 不触发旧 action 的会话租户恢复，测试环境显式带 tenant=demo（生产走域名解析）
         $pages = [
-            '/student/detail/' . $ptStudent['id']         => '课时流水',
+            // R3-3 视觉还原：详情页课时区块标题回退旧版用词「课时记录」（旧 pages/student_detail.php:271）
+            '/student/detail/' . $ptStudent['id']         => '课时记录',
             '/student/trash'                              => '回收站',
-            '/student/select-course&student_id=' . $ptStudent['id'] => '选课开课',
+            // R3-3 视觉还原：选课页标题回退旧版用词「选择课程」（旧 pages/student_select_course.php:118）
+            '/student/select-course&student_id=' . $ptStudent['id'] => '选择课程',
             '/student/gift-hours&id=' . $ptStudent['id']  => '赠送课时',
             '/student/refund&id=' . $ptStudent['id']      => '退费',
             '/student/send-reminder&id=' . $ptStudent['id'] => '提醒',

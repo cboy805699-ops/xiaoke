@@ -1,52 +1,107 @@
 <?php
-/** @var ?array $student @var array $errors @var array $values @var string $action */
+/**
+ * 新增/编辑学员（R3-3 视觉还原 · 旧 pages/student_edit.php:211-412 + css/student_edit.css?v=2）。
+ * 功能契约不变：POST student/create|edit/{id}（username/real_name/phone/campus_id/password）。
+ * 差异备案（新控制器无对应数据/口径，不渲染）：
+ * - 旧「课时」期初结转卡（initial_lessons）与「状态」选择：新 save() 无 status/initial_lessons 字段；
+ * - 旧「微信绑定」卡与「课程信息」卡：新 form() 未传 wxBlock/studentCourses；
+ * - 校区下拉：新 form() 未传 campusOptions，保留 campus_id 数字输入。
+ *
+ * @var ?array $student @var array $errors @var array $values @var string $action
+ */
 use App\Tenant\TenantResolver;
+
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+/* 页级 CSS：旧 css/student_edit.css 拷贝至 pages/（品牌色 token 化） */
+admin_layout_header($student ? '编辑学员' : '新增学员', '教务', '', false, '/assets/portal/css/pages/student_edit.css?v=2');
+$listReturnUrl = TenantResolver::url('student');
 ?>
-<?php require_once __DIR__ . '/../../portal/views/_admin_layout.php'; admin_layout_nav('教务'); ?>
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $student ? '编辑学员' : '新增学员' ?> · 销课云 v2</title>
-<style>
-body{font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f5f6f8;color:#222}
-.wrap{max-width:620px;margin:32px auto;padding:0 16px}
-h1{font-size:22px;margin:0 0 20px}
-.panel{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:22px}
-label{display:block;margin-bottom:14px}
-label span{display:block;margin-bottom:5px;color:#555}
-input,select{font:inherit;padding:7px 10px;border:1px solid #d1d5db;border-radius:5px;width:100%;box-sizing:border-box}
-button{font:inherit;padding:8px 20px;background:var(--xk-link-blue);border:1px solid var(--xk-link-blue);border-radius:5px;color:#fff;cursor:pointer}
-a{color:var(--xk-link-blue);text-decoration:none;margin-left:12px}
-.err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:10px 12px;border-radius:6px;margin-bottom:14px}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1><?= $student ? '编辑学员' : '新增学员' ?></h1>
-  <div class="panel">
+<div class="se-page">
+    <div class="page-title-box">
+        <div class="page-title-row">
+            <div class="page-title">
+                <i class="fa-solid fa-user-pen"></i><?= $student ? '编辑学员' : '新增学员' ?>
+            </div>
+            <div class="page-title-actions">
+                <a href="<?= e($listReturnUrl) ?>" class="page-title-btn" title="返回学生列表">
+                    <i class="fa-solid fa-arrow-left"></i> 返回
+                </a>
+            </div>
+        </div>
+    </div>
+
     <?php if ($errors !== []): ?>
-      <div class="err"><?php foreach ($errors as $error): ?><div><?= e($error) ?></div><?php endforeach; ?></div>
+    <div class="se-error"><?php foreach ($errors as $error): ?><div><?= e($error) ?></div><?php endforeach; ?></div>
     <?php endif; ?>
-    <form method="post" action="<?= e($action) ?>">
-      <label><span>用户名</span>
-        <?php if ($student): ?>
-          <input value="<?= e($student['username']) ?>" disabled>
-        <?php else: ?>
-          <input name="username" value="<?= e($values['username']) ?>" required>
-        <?php endif; ?>
-      </label>
-      <label><span>姓名</span><input name="real_name" value="<?= e($values['real_name']) ?>" required></label>
-      <label><span>手机号</span><input name="phone" value="<?= e($values['phone']) ?>"></label>
-      <label><span>校区 ID</span><input type="number" name="campus_id" min="0" value="<?= e($values['campus_id']) ?>"></label>
-      <label><span><?= $student ? '新密码（留空不修改）' : '初始密码（至少 6 位）' ?></span>
-        <input type="password" name="password" autocomplete="new-password" <?= $student ? '' : 'required' ?>>
-      </label>
-      <button type="submit">保存</button>
-      <a href="<?= e(TenantResolver::url('student')) ?>">返回列表</a>
+
+    <form method="POST" id="studentForm" action="<?= e($action) ?>">
+        <div class="se-card">
+            <div class="se-card-title">
+                <span>基本信息</span>
+                <?php if ($student): ?>
+                <span class="se-badge<?= (int)($student['status'] ?? 1) === 1 ? '' : ' is-off' ?>">
+                    <?= (int)($student['status'] ?? 1) === 1 ? '启用中' : '已禁用' ?>
+                </span>
+                <?php else: ?>
+                <span class="se-badge">新建</span>
+                <?php endif; ?>
+            </div>
+
+            <?php if (!$student): ?>
+            <div class="se-field">
+                <label class="se-label">用户名 *</label>
+                <input type="text" class="se-input" name="username" value="<?= e($values['username']) ?>" placeholder="请输入用户名" required>
+                <span class="se-hint">用户名将作为登录账号，创建后不可修改</span>
+            </div>
+            <?php else: ?>
+            <div class="se-field">
+                <label class="se-label">用户名</label>
+                <div class="se-readonly"><?= e((string)$student['username']) ?></div>
+            </div>
+            <?php endif; ?>
+
+            <div class="se-field">
+                <label class="se-label">真实姓名 *</label>
+                <input type="text" class="se-input" name="real_name" value="<?= e($values['real_name']) ?>" placeholder="请输入真实姓名" required>
+            </div>
+
+            <div class="se-field">
+                <label class="se-label">手机号码</label>
+                <input type="tel" class="se-input" name="phone" value="<?= e($values['phone']) ?>" placeholder="请输入手机号码">
+            </div>
+
+            <div class="se-field">
+                <label class="se-label">所属校区</label>
+                <input type="number" class="se-input" name="campus_id" min="0" value="<?= e((string)$values['campus_id']) ?>">
+                <span class="se-hint">0 表示总校（新框架未提供校区下拉数据，差异备案）</span>
+            </div>
+        </div>
+
+        <div class="se-card">
+            <div class="se-card-title"><span>账号安全</span></div>
+
+            <?php if (!$student): ?>
+            <div class="se-field">
+                <label class="se-label">初始密码 *</label>
+                <input type="password" class="se-input" name="password" placeholder="请输入初始密码（至少6位）" required autocomplete="new-password">
+            </div>
+            <?php else: ?>
+            <div class="se-field">
+                <label class="se-label">新密码（留空不修改）</label>
+                <input type="password" class="se-input" name="password" placeholder="请输入新密码（至少6位）" autocomplete="new-password">
+            </div>
+            <?php endif; ?>
+        </div>
+
+        <div class="se-footer">
+            <a href="<?= e($listReturnUrl) ?>" class="se-btn-back">
+                <i class="fa-solid fa-arrow-left"></i> 返回
+            </a>
+            <button type="submit" class="se-btn-save">
+                <i class="fa-solid fa-floppy-disk"></i> 保存
+            </button>
+        </div>
     </form>
-  </div>
 </div>
-</body>
-</html>
+
+<?php admin_layout_footer(); ?>
