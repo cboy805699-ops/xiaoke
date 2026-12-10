@@ -176,17 +176,22 @@ final class PortalService
         return $campus ? ['id' => $cid, 'name' => (string)$campus['name'], 'is_head' => (int)$campus['is_head']] : null;
     }
 
+    /** 默认底栏项（取自 system 插件 DEFAULT_MENUS；仅表空兜底，单一数据源） */
+    private static function pluginDefaultMenus(string $tab): array
+    {
+        $rows = \Plugin\system\SystemService::DEFAULT_MENUS[$tab] ?? [];
+        return array_map(static fn(array $m): array => [
+            'name' => $m['name'], 'icon' => $m['icon'], 'url' => $m['url'],
+        ], $rows);
+    }
+
     // ---- 底栏菜单（旧 getStudentFooterMenus + tenantMenuUrl + FeatureGate 过滤） ----
 
     public static function footerMenus(): array
     {
-        $fallback = [
-            ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'key' => 'home'],
-            ['name' => '我的课程', 'icon' => 'fa-solid fa-book', 'url' => 'index.php?action=my_courses', 'key' => 'my_courses'],
-            ['name' => '作业提交', 'icon' => 'fa-solid fa-pen', 'url' => 'index.php?action=homework_list', 'key' => 'homework'],
-            ['name' => '打卡任务', 'icon' => 'fa-solid fa-calendar-check', 'url' => 'index.php?action=checkin_task_student', 'key' => 'checkin'],
-            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'key' => 'user_center'],
-        ];
+        // 默认菜单唯一数据源：system 插件 DEFAULT_MENUS（菜单管理页「恢复默认」同源），
+        // 仅在 menus 表为空时启用；有表数据完全按表（菜单管理可控），不在本文件重复硬编码。
+        $fallback = self::pluginDefaultMenus('student');
         try {
             $menus = Db::select(
                 "SELECT * FROM menus WHERE is_visible = 1 AND role_type = 1" . self::tenantAnd() . " ORDER BY sort_order ASC, id ASC"
@@ -299,13 +304,8 @@ final class PortalService
     /** 管理员/老师底栏（旧 getAdminFooterMenus：menus.role_type=2 + 功能码过滤） */
     public static function adminFooterMenus(): array
     {
-        $fallback = [
-            ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'key' => 'home'],
-            ['name' => '学生', 'icon' => 'fa-solid fa-users', 'url' => 'index.php?action=student_list', 'key' => 'students'],
-            ['name' => '课程', 'icon' => 'fa-solid fa-book', 'url' => 'index.php?action=course_list', 'key' => 'courses'],
-            ['name' => '消息', 'icon' => 'fa-solid fa-envelope', 'url' => 'index.php?action=message_list', 'key' => 'messages'],
-            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'key' => 'profile'],
-        ];
+        // 同 footerMenus：默认项统一来自 system 插件 DEFAULT_MENUS
+        $fallback = self::pluginDefaultMenus('admin');
         try {
             $menus = Db::select(
                 "SELECT * FROM menus WHERE is_visible = 1 AND role_type = 2" . self::tenantAnd() . ' ORDER BY sort_order ASC, id ASC'

@@ -195,7 +195,8 @@ final class SystemService
             ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'sort_order' => 1],
             ['name' => '我的课程', 'icon' => 'fa-solid fa-book', 'url' => 'index.php?action=my_courses', 'sort_order' => 2],
             ['name' => '作业提交', 'icon' => 'fa-solid fa-pen', 'url' => 'index.php?action=homework_list', 'sort_order' => 3],
-            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'sort_order' => 4],
+            ['name' => '打卡任务', 'icon' => 'fa-solid fa-calendar-check', 'url' => 'index.php?action=checkin_task_student', 'sort_order' => 4],
+            ['name' => '我的', 'icon' => 'fa-solid fa-user', 'url' => 'index.php?action=user_center', 'sort_order' => 5],
         ],
         'admin' => [
             ['name' => '首页', 'icon' => 'fa-solid fa-home', 'url' => 'index.php?action=home', 'sort_order' => 1],
