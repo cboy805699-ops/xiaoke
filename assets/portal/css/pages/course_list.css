@@ -2,13 +2,13 @@
 @import url("../list-pages.css?v=24");
 
 :root {
-  --cl-blue: #4e73df;
+  --cl-blue: var(--xk-info,#4e73df);
   --cl-blue-deep: #2f54c6;
-  --cl-ink: #1e293b;
+  --cl-ink: var(--xk-text,#1e293b);
   --cl-muted: #64748b;
   --cl-line: #eef2f7;
   --cl-soft: #f5f8ff;
-  --cl-danger: #e11d48;
+  --cl-danger: var(--xk-danger,#e11d48);
   --cl-warn: #ea580c;
 }
 
@@ -55,7 +55,7 @@ body.page-courses .msg-bar .lp-title > i {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: var(--xk-border,#e2e8f0);
   color: #64748b;
   font-size: 11px;
   line-height: 18px;
@@ -231,7 +231,7 @@ body.page-courses .msg-bar .lp-title > i {
 .cl-price {
   font-size: 20px;
   font-weight: 800;
-  color: #e11d48;
+  color: var(--xk-danger,#e11d48);
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -398,7 +398,7 @@ body.page-courses .modal-form input,
 body.page-courses .modal-form textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--xk-border,#e2e8f0);
   border-radius: 10px;
   background: #fff;
   color: var(--cl-ink);
@@ -462,3 +462,6 @@ body.page-courses .modal-footer .btn-primary {
     max-height: 80vh;
   }
 }
+
+/* R3-4k 补充：下架/禁用徽标（新控制器含未上架数据，旧版仅展示上架课程无此态） */
+.cl-badge.is-off { background: #f1f5f9; color: #64748b; }

@@ -1,9 +1,15 @@
 <?php
-/** 消课记录（迁移自旧 pages/course_record.php，P11c；学生视角标题「我的消课」双路由，决策 C1） */
-/** @var string $pageTitle */
-/** @var bool $isStudent */
-/** @var bool $canEdit */
-/** @var bool $isAdmin */
+/**
+ * 消课记录（R3-4k 视觉还原 · 旧 pages/course_record.php:496-1126 msg-bar + cr-stats + 日历 + 日卡 + 弹层结构）。
+ * 功能契约不变：筛选走 GET 新链接（filterUrl）、当日明细 ajax_day_detail GET、
+ * 撤销 ajax_undo_deduct POST+CSRF、导出 export=1 GET，与 CourseRecordController 逐字段等价。
+ * 差异备案：旧 renderPagination 依赖旧控制器分页口径，新控制器按月汇总不分页，故不渲染。
+ *
+ * @var string $pageTitle
+ * @var bool $isStudent
+ * @var bool $canEdit
+ * @var bool $isAdmin
+ */
 use App\Core\Csrf;
 use Plugin\course\CourseRecordService as R;
 
@@ -27,194 +33,496 @@ $filterUrl = static function (array $extra = []) use ($teacherId, $startDate, $e
     return $listUrl . (str_contains($listUrl, '?') ? '&' : '?') . http_build_query(array_merge($params, $extra));
 };
 
-student_admin_header($pageTitle, $isStudent ? '' : \App\Tenant\TenantResolver::url('course'));
-student_admin_flash($flash);
+$e = 'htmlspecialchars';
+$canAddRecord = !$isStudent;
+$canEditRecords = !$isStudent;
+$pageSubText = '消课 ' . e((string)R::hours((float)$totalStats['total_hours'])) . ' 节 · ' . (int)$totalStats['total_records'] . ' 次';
+$today = date('Y-m-d');
+
+/* 页级 CSS：旧 css/list-pages.css（msg-bar + cr-* 段）拷贝至 pages/（品牌色 token 化）；自带 cr-* 页头，关内置页头 */
+admin_layout_header($pageTitle, '教务', '', false, '/assets/portal/css/pages/list_pages.css?v=pages-1');
+admin_layout_flash($flash);
 ?>
-<div class="panel">
-  <strong><?= e(R::hours((float)$totalStats['total_hours'])) ?></strong> 节 ·
-  <?= (int)$totalStats['total_records'] ?> 次消课
-  <?php if (!$isStudent && $courseStats !== []): ?>
-   · <?= count($courseStats) ?> 门课程
-  <?php endif; ?>
-  <?php if (!$isStudent && ($role === 2 || ($isAdmin && $teacherId > 0)) && $totalCommission > 0): ?>
-   · 提成合计 ¥<?= number_format($totalCommission, 0) ?>
-  <?php elseif (!$isStudent && $courseStats === []): ?>
-   · 上课天数 <?= (int)$total ?>
-  <?php endif; ?>
-</div>
 
-<?php if (!$isStudent && $courseStats !== []): ?>
-<div class="panel">
-  <strong>按课程汇总（跟随当前筛选）</strong>
-  <table>
-    <thead><tr><th>课程</th><th>节数</th><th>次数</th><th>金额</th><?php if ($role === 2 || $teacherId > 0): ?><th>提成</th><?php endif; ?></tr></thead>
-    <tbody>
-    <?php foreach ($courseStats as $cs): ?>
-      <tr>
-        <td><?= e($cs['course_name'] ?: '未命名课程') ?></td>
-        <td class="num"><?= e((string)(float)$cs['total_hours']) ?> 节</td>
-        <td><?= (int)$cs['record_count'] ?></td>
-        <td class="num">¥<?= e(number_format((float)$cs['total_amount'], 2)) ?></td>
-        <?php if ($role === 2 || $teacherId > 0): ?>
-        <td class="num">¥<?= e((string)$cs['commission_per_lesson']) ?>/节 · ¥<?= number_format((float)$cs['total_hours'] * (float)$cs['commission_per_lesson'], 0) ?></td>
+<div class="lp">
+    <div class="lp-bar msg-bar">
+        <div class="msg-bar-bg" aria-hidden="true"></div>
+        <div class="msg-bar-inner">
+            <div class="msg-bar-left">
+                <h1 class="lp-title"><i class="fa-solid fa-chart-bar"></i><?= $e($pageTitle) ?></h1>
+                <span class="msg-bar-sub"><?= $e($pageSubText) ?></span>
+            </div>
+            <div class="lp-tools">
+                <?php if (!$isStudent): ?>
+                <button type="button" class="lp-icon-btn<?= $hasFilter ? ' is-on' : '' ?>" id="crFilterOpen" title="筛选" aria-label="筛选">
+                    <i class="fa-solid fa-filter"></i>
+                </button>
+                <?php endif; ?>
+                <a class="lp-icon-btn" href="<?= $e($filterUrl(['export' => '1'])) ?>" title="导出">
+                    <i class="fa-solid fa-download"></i>
+                </a>
+                <?php if ($canAddRecord): ?>
+                <a class="lp-icon-btn is-primary" href="<?= $e($addUrl) ?>" title="销课录入">
+                    <i class="fa-solid fa-plus"></i>
+                </a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="cr-stats<?= (!$isStudent && $courseStats !== []) ? ' is-three' : ((($role === 2 || ($isAdmin && $teacherId > 0)) && $totalCommission > 0) ? ' is-three' : ' is-two') ?>">
+        <div class="cr-stat">
+            <div class="cr-stat-n"><?= e((string)R::hours((float)$totalStats['total_hours'])) ?></div>
+            <div class="cr-stat-l">消课节数</div>
+        </div>
+        <div class="cr-stat">
+            <div class="cr-stat-n"><?= (int)$totalStats['total_records'] ?></div>
+            <div class="cr-stat-l">记录次数</div>
+        </div>
+        <?php if (!$isStudent && $courseStats !== []): ?>
+        <button type="button" class="cr-stat is-btn" id="crStatsToggle" aria-expanded="false">
+            <div class="cr-stat-n"><?= count($courseStats) ?></div>
+            <div class="cr-stat-l">课程明细 <i class="fa-solid fa-chevron-down"></i></div>
+        </button>
+        <?php elseif (($role === 2 || ($isAdmin && $teacherId > 0)) && $totalCommission > 0): ?>
+        <div class="cr-stat is-money">
+            <div class="cr-stat-n">¥<?= number_format($totalCommission, 0) ?></div>
+            <div class="cr-stat-l">提成合计</div>
+        </div>
+        <?php else: ?>
+        <div class="cr-stat">
+            <div class="cr-stat-n"><?= (int)$total ?></div>
+            <div class="cr-stat-l">上课天数</div>
+        </div>
         <?php endif; ?>
-      </tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table>
-</div>
-<?php endif; ?>
+    </div>
 
-<?php if ($hasFilter && !$isStudent): ?>
-<div class="panel">
-  <?php if ($teacherId > 0): ?>
-    <span class="tag">老师：<?= e($teacherNameMap[$teacherId] ?? ('#' . $teacherId)) ?></span>
-  <?php endif; ?>
-  <?php if ($filterStudentId > 0): ?>
-    <span class="tag">学生：<?= e($filterStudentName) ?></span>
-  <?php endif; ?>
-  <?php if ($studentSearch !== ''): ?>
-    <span class="tag">搜索：<?= e($studentSearch) ?></span>
-  <?php endif; ?>
-  <?php if ($startDate !== '' || $endDate !== ''): ?>
-    <span class="tag"><?= e(($startDate ?: '…') . ' ~ ' . ($endDate ?: '…')) ?></span>
-  <?php endif; ?>
-  <a href="<?= e($listUrl) ?>">清除全部</a>
-</div>
-<?php endif; ?>
-
-<?php if (!$isStudent): ?>
-<div class="panel">
-  <form method="get" action="<?= e($listUrl) ?>">
-    <?php foreach (['_r' => 'course/records', 'month' => $calMonth] as $hk => $hv): ?>
-      <?php if ($hv !== ''): ?><input type="hidden" name="<?= e($hk) ?>" value="<?= e($hv) ?>"><?php endif; ?>
-    <?php endforeach; ?>
-    <?php if ($filterStudentId > 0): ?><input type="hidden" name="student_id" value="<?= (int)$filterStudentId ?>"><?php endif; ?>
-    <?php if ($isAdmin): ?>
-    <label>授课老师
-      <select name="teacher_id">
-        <option value="0">全部老师</option>
-        <?php foreach ($teachers as $t): ?>
-        <option value="<?= (int)$t['id'] ?>" <?= $teacherId === (int)$t['id'] ? 'selected' : '' ?>><?= e($t['real_name']) ?>（<?= (int)$t['student_count'] ?>人）</option>
-        <?php endforeach; ?>
-      </select>
-    </label>
+    <?php if (!$isStudent && $courseStats !== []): ?>
+    <div class="cr-course-panel" id="crCoursePanel" hidden>
+        <div class="cr-course-hd">按课程汇总（跟随当前筛选）</div>
+        <div class="cr-course-list">
+            <?php foreach ($courseStats as $cs): ?>
+            <div class="cr-course-row">
+                <div class="cr-course-name"><?= $e($cs['course_name'] ?: '未命名课程') ?></div>
+                <div class="cr-course-meta">
+                    <span><?= e((string)(float)$cs['total_hours']) ?> 节</span>
+                    <?php if ($role === 2 || $teacherId > 0): ?>
+                    <span>¥<?= e(number_format((float)$cs['commission_per_lesson'], 0)) ?>/节</span>
+                    <span class="is-money">¥<?= number_format((float)$cs['total_hours'] * (float)$cs['commission_per_lesson'], 0) ?></span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
     <?php endif; ?>
-    <label>学生姓名 / 手机号 <input type="text" name="student_search" value="<?= e($studentSearch) ?>" autocomplete="off"></label>
-    <label>开始 <input type="date" name="start_date" value="<?= e($startDate) ?>"></label>
-    <label>结束 <input type="date" name="end_date" value="<?= e($endDate) ?>"></label>
-    <button type="submit">应用筛选</button>
-    <a href="<?= e($listUrl) ?>">重置</a>
-    <a href="<?= e($filterUrl(['export' => '1'])) ?>">导出 CSV</a>
-    <a href="<?= e($addUrl) ?>">+ 去销课</a>
-  </form>
-</div>
-<?php endif; ?>
 
-<?php if (!$isStudent): ?>
-<div class="panel" id="crCalendar">
-  <div style="display:flex;align-items:center;gap:10px">
-    <a href="<?= e($filterUrl(['month' => $calPrevMonth])) ?>">← 上一月</a>
-    <strong><?= e($calMonthLabel) ?></strong>
-    <a href="<?= e($filterUrl(['month' => $calNextMonth])) ?>">下一月 →</a>
-    <?php if ($selectedDay !== ''): ?><span class="tag">已选 <?= e($crDay($selectedDay)) ?></span><?php endif; ?>
-  </div>
-  <table style="margin-top:10px">
-    <thead><tr><th>日</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th></tr></thead>
-    <tbody>
-    <?php foreach (array_chunk($calCells, 7) as $week): ?>
-      <tr>
-        <?php foreach ($week as $cell): ?>
-        <td style="min-width:44px;text-align:center<?= $cell === null ? ';background:#fafafa' : '' ?>">
-          <?php if ($cell === null): ?>
-            &nbsp;
-          <?php elseif ($cell['has']): ?>
-            <a href="<?= e($filterUrl(['month' => $calMonth, 'day' => $cell['date']])) ?>"
-               title="<?= e($crDay($cell['date']) . ' · ' . R::hours((float)$cell['hours']) . '节') ?>"
-               style="font-weight:<?= $cell['selected'] ? '700' : '400' ?>;<?= $cell['selected'] ? 'color:var(--xk-teal,#0f766e)' : '' ?>">
-              <?= (int)$cell['day'] ?><span style="display:block;font-size:10px;color:var(--xk-link-blue,#2563eb)">●</span>
+    <?php if ($hasFilter && !$isStudent): ?>
+    <div class="cr-chips">
+        <?php if ($teacherId > 0): ?>
+        <a class="cr-chip" href="<?= $e($filterUrl(['teacher_id' => 0])) ?>">
+            老师：<?= $e($teacherNameMap[$teacherId] ?? ('#' . $teacherId)) ?> <i class="fa-solid fa-xmark"></i>
+        </a>
+        <?php endif; ?>
+        <?php if ($filterStudentId > 0): ?>
+        <a class="cr-chip" href="<?= $e($filterUrl(['student_id' => 0])) ?>">
+            学生：<?= $e($filterStudentName) ?> <i class="fa-solid fa-xmark"></i>
+        </a>
+        <?php endif; ?>
+        <?php if ($studentSearch !== ''): ?>
+        <a class="cr-chip" href="<?= $e($filterUrl(['student_search' => ''])) ?>">
+            搜索：<?= $e($studentSearch) ?> <i class="fa-solid fa-xmark"></i>
+        </a>
+        <?php endif; ?>
+        <?php if ($startDate !== '' || $endDate !== ''): ?>
+        <a class="cr-chip" href="<?= $e($filterUrl(['start_date' => '', 'end_date' => ''])) ?>">
+            <?= $e(($startDate ?: '…') . ' ~ ' . ($endDate ?: '…')) ?> <i class="fa-solid fa-xmark"></i>
+        </a>
+        <?php endif; ?>
+        <a class="cr-chip is-clear" href="<?= $e($listUrl) ?>">清除全部</a>
+    </div>
+    <?php endif; ?>
+
+    <div class="cr-cal" id="crCalendar">
+        <div class="cr-cal-hd">
+            <a class="cr-cal-nav" href="<?= $e($filterUrl(['month' => $calPrevMonth])) ?>" title="上一月" aria-label="上一月">
+                <i class="fa-solid fa-chevron-left"></i>
             </a>
-          <?php else: ?>
-            <span style="<?= $cell['today'] ? 'font-weight:700' : '' ?>"><?= (int)$cell['day'] ?></span>
-          <?php endif; ?>
-        </td>
+            <button type="button" class="cr-cal-title" id="crCalTitleBtn" aria-haspopup="dialog" aria-expanded="false" title="选择年月">
+                <span id="crCalTitleText"><?= $e($calMonthLabel) ?></span>
+                <i class="fa-solid fa-caret-down" aria-hidden="true"></i>
+            </button>
+            <a class="cr-cal-nav" href="<?= $e($filterUrl(['month' => $calNextMonth])) ?>" title="下一月" aria-label="下一月">
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+        </div>
+        <div class="cr-cal-week">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+        <div class="cr-cal-grid">
+            <?php foreach ($calCells as $cell): ?>
+                <?php if ($cell === null): ?>
+                <span class="cr-cal-cell is-empty"></span>
+                <?php elseif ($cell['has']): ?>
+                <a class="cr-cal-cell has-record<?= $cell['selected'] ? ' is-selected' : '' ?><?= $cell['today'] ? ' is-today' : '' ?>"
+                   href="<?= $e($filterUrl(['month' => $calMonth, 'day' => $cell['date']])) ?>"
+                   title="<?= $e($crDay($cell['date']) . ' · ' . R::hours((float)$cell['hours']) . '节') ?>">
+                    <span class="cr-cal-num"><?= (int)$cell['day'] ?></span>
+                    <span class="cr-cal-dot" aria-hidden="true"></span>
+                </a>
+                <?php elseif ($cell['date'] <= $today && !$isStudent): ?>
+                <?php // 无记录但可回看/补录的日期（不晚于今天），也可点选 ?>
+                <a class="cr-cal-cell is-blank<?= $cell['selected'] ? ' is-selected' : '' ?><?= $cell['today'] ? ' is-today' : '' ?>"
+                   href="<?= $e($filterUrl(['month' => $calMonth, 'day' => $cell['date']])) ?>"
+                   title="<?= $e($crDay($cell['date']) . ' · 无消课记录') ?>">
+                    <span class="cr-cal-num"><?= (int)$cell['day'] ?></span>
+                </a>
+                <?php else: ?>
+                <span class="cr-cal-cell<?= $cell['today'] ? ' is-today' : '' ?>">
+                    <span class="cr-cal-num"><?= (int)$cell['day'] ?></span>
+                </span>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+        <div class="cr-cal-legend">
+            <span class="cr-cal-legend-item"><i class="cr-cal-dot"></i>有消课记录</span>
+            <?php if ($selectedDay !== ''): ?>
+            <span class="cr-cal-legend-sel">已选 <?= $e($crDay($selectedDay)) ?></span>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="cr-day-list-hd">
+        <?php if ($selectedDay !== ''): ?>
+        <h2><?= $e($crDay($selectedDay)) ?> 消课汇总</h2>
+        <?php if ($isAdmin): ?>
+        <a class="cr-empty-btn" style="float:right;" href="<?= $e($addUrl . (str_contains($addUrl, '?') ? '&' : '?') . 'course_id=0') ?>"><i class="fa-solid fa-plus"></i> 补录该日</a>
+        <?php endif; ?>
+        <?php else: ?>
+        <h2>消课汇总</h2>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($selectedDay === ''): ?>
+    <div class="lp-empty">
+        <i class="fa-solid fa-calendar-days"></i>
+        <p><?= $markedDays === [] ? ($hasFilter ? '本月当前筛选下暂无消课' : '本月暂无消课记录') : '请点击日历中有标记的日期查看' ?></p>
+        <?php if ($canAddRecord && $markedDays === []): ?>
+        <a class="cr-empty-btn" href="<?= $e($addUrl) ?>"><i class="fa-solid fa-plus"></i> 去销课</a>
+        <?php endif; ?>
+    </div>
+    <?php elseif ($dayGroups === []): ?>
+    <div class="lp-empty">
+        <i class="fa-solid fa-clipboard-list"></i>
+        <p>当天暂无消课记录</p>
+    </div>
+    <?php else: ?>
+    <div class="lp-stack">
+        <?php foreach ($dayGroups as $g):
+            $day = (string)$g['day'];
+            $tid = (int)($g['teacher_id'] ?? 0);
+            $tname = trim((string)($g['teacher_name'] ?? ''));
+            $opRole = (int)($g['operator_role'] ?? 0);
+            if ($opRole === 3) {
+                $opLabel = '管理';
+                $opKind = 'admin';
+            } elseif ($opRole === 2) {
+                $opLabel = '老师';
+                $opKind = 'teacher';
+            } else {
+                $opLabel = '';
+                $opKind = 'other';
+            }
+            $hours = (float)$g['total_hours'];
+        ?>
+        <article class="lp-card cr-day-card">
+            <div class="cr-day-top">
+                <div class="cr-day-main">
+                    <div class="cr-day-date"><?= $e($crDay($day)) ?></div>
+                    <?php if (($tname !== '' || $opLabel !== '') && !$isStudent): ?>
+                    <div class="cr-day-teacher">
+                        <i class="fa-solid fa-chalkboard-user"></i>
+                        <?php if ($tname !== ''): ?><span class="cr-day-teacher-name"><?= $e($tname) ?></span><?php endif; ?>
+                        <?php if ($opLabel !== ''): ?>
+                        <span class="cr-op-tag is-<?= $e($opKind) ?>"><?= $e($opLabel) ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <div class="cr-day-actions">
+                    <?php if ($canEditRecords): ?>
+                    <button type="button"
+                        class="cr-day-edit-btn"
+                        data-day="<?= $e($day) ?>"
+                        data-teacher-id="<?= $tid ?>"
+                        data-title="<?= $e($crDay($day) . ($tname !== '' ? ' · ' . $tname : '') . ' · 编辑') ?>">
+                        编辑
+                    </button>
+                    <?php endif; ?>
+                    <button type="button"
+                        class="cr-day-detail-btn"
+                        data-day="<?= $e($day) ?>"
+                        data-teacher-id="<?= $tid ?>"
+                        data-title="<?= $e($crDay($day) . ($tname !== '' ? ' · ' . $tname : '')) ?>">
+                        详情
+                    </button>
+                </div>
+            </div>
+            <div class="cr-day-stats">
+                <span>上课消课 <strong><?= e(R::hours($hours)) ?></strong> 节</span>
+                <span>学生 <strong><?= (int)$g['student_count'] ?></strong> 人</span>
+                <span>记录 <strong><?= (int)$g['record_count'] ?></strong> 次</span>
+            </div>
+        </article>
         <?php endforeach; ?>
-      </tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table>
+    </div>
+    <?php endif; ?>
+</div>
+
+<div class="cr-detail-modal" id="crDetailModal" aria-hidden="true">
+    <div class="cr-detail-mask" id="crDetailMask"></div>
+    <div class="cr-detail-panel" role="dialog" aria-modal="true" aria-labelledby="crDetailTitle">
+        <?= Csrf::field() /* 撤销消课 POST 的 _csrf 载体（旧 csrfToken 同源），p11c 回归锚点 */ ?>
+        <div class="cr-detail-hd">
+            <h3 id="crDetailTitle">消课详情</h3>
+            <button type="button" class="cr-detail-close" id="crDetailClose" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="cr-detail-summary" id="crDetailSummary"></div>
+        <div class="cr-detail-body" id="crDetailBody">
+            <div class="cr-detail-loading">加载中…</div>
+        </div>
+    </div>
+</div>
+
+<div class="cr-sheet" id="crMonthSheet" aria-hidden="true">
+    <div class="cr-sheet-mask" id="crMonthMask"></div>
+    <div class="cr-sheet-panel cr-month-panel" role="dialog" aria-modal="true" aria-labelledby="crMonthTitle">
+        <div class="cr-sheet-hd">
+            <h3 id="crMonthTitle">选择年月</h3>
+            <button type="button" class="cr-sheet-close" id="crMonthClose" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="cr-month-picker">
+            <div class="cr-year-hd">
+                <button type="button" class="cr-cal-nav" id="crYearPrev" aria-label="上一年"><i class="fa-solid fa-chevron-left"></i></button>
+                <div class="cr-year-label" id="crYearLabel"></div>
+                <button type="button" class="cr-cal-nav" id="crYearNext" aria-label="下一年"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+            <div class="cr-month-grid" id="crMonthGrid"></div>
+            <div class="cr-cal-legend cr-month-legend">
+                <span class="cr-cal-legend-item"><i class="cr-cal-dot"></i>该月有消课记录</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php if (!$isStudent): ?>
+<div class="cr-sheet" id="crFilterSheet" aria-hidden="true">
+    <div class="cr-sheet-mask" id="crFilterMask"></div>
+    <div class="cr-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="crFilterTitle">
+        <div class="cr-sheet-hd">
+            <h3 id="crFilterTitle">筛选条件</h3>
+            <button type="button" class="cr-sheet-close" id="crFilterClose" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form method="GET" class="cr-sheet-form" action="<?= $e($listUrl) ?>">
+            <input type="hidden" name="month" value="<?= $e($calMonth) ?>">
+            <?php if ($selectedDay !== ''): ?>
+            <input type="hidden" name="day" value="<?= $e($selectedDay) ?>">
+            <?php endif; ?>
+
+            <?php if ($isAdmin): ?>
+            <div class="ce-field">
+                <label class="ce-label">授课老师</label>
+                <select class="ce-select" name="teacher_id">
+                    <option value="0">全部老师</option>
+                    <?php foreach ($teachers as $t): ?>
+                    <option value="<?= (int)$t['id'] ?>" <?= $teacherId === (int)$t['id'] ? 'selected' : '' ?>>
+                        <?= $e($t['real_name']) ?>（<?= (int)$t['student_count'] ?>人）
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
+
+            <div class="ce-field">
+                <label class="ce-label">学生姓名 / 手机号</label>
+                <input type="text" class="ce-input" name="student_search" value="<?= $e($studentSearch) ?>" placeholder="输入后筛选" autocomplete="off">
+            </div>
+
+            <div class="ce-row">
+                <div class="ce-field">
+                    <label class="ce-label">开始日期</label>
+                    <input type="date" class="ce-input" name="start_date" value="<?= $e($startDate) ?>">
+                </div>
+                <div class="ce-field">
+                    <label class="ce-label">结束日期</label>
+                    <input type="date" class="ce-input" name="end_date" value="<?= $e($endDate) ?>">
+                </div>
+            </div>
+
+            <div class="cr-sheet-actions">
+                <a class="ce-btn-ghost" href="<?= $e($listUrl) ?>">重置</a>
+                <button type="submit" class="ce-btn-save">应用筛选</button>
+            </div>
+        </form>
+    </div>
 </div>
 <?php endif; ?>
-
-<div class="panel">
-  <strong><?= $selectedDay !== '' ? e($crDay($selectedDay)) . ' 消课汇总' : '消课汇总' ?></strong>
-  <?php if ($selectedDay === ''): ?>
-    <p class="muted"><?= $markedDays === [] ? ($hasFilter && !$isStudent ? '本月当前筛选下暂无消课' : '本月暂无消课记录') : '请点击日历中有标记的日期查看' ?></p>
-    <?php if (!$isStudent && $markedDays === []): ?>
-      <a href="<?= e($addUrl) ?>">去销课</a>
-    <?php endif; ?>
-  <?php elseif ($dayGroups === []): ?>
-    <p class="muted">当天暂无消课记录</p>
-  <?php else: ?>
-  <table style="margin-top:8px">
-    <thead><tr><th>日期</th><?php if (!$isStudent): ?><th>老师</th><?php endif; ?><th>消课</th><th>学生</th><th>记录</th><?php if ($canEdit): ?><th>操作</th><?php endif; ?></tr></thead>
-    <tbody>
-    <?php foreach ($dayGroups as $g):
-        $day = (string)$g['day'];
-        $tid = (int)($g['teacher_id'] ?? 0);
-        $tname = trim((string)($g['teacher_name'] ?? ''));
-        $opRole = (int)($g['operator_role'] ?? 0);
-        if ($opRole === 3) { $opLabel = '管理'; $opKind = 'admin'; }
-        elseif ($opRole === 2) { $opLabel = '老师'; $opKind = 'teacher'; }
-        else { $opLabel = ''; $opKind = 'other'; }
-    ?>
-      <tr>
-        <td><?= e($crDay($day)) ?></td>
-        <?php if (!$isStudent): ?>
-        <td><?= e($tname) ?><?= $opLabel !== '' ? ' <span class="tag">' . e($opLabel) . '</span>' : '' ?></td>
-        <?php endif; ?>
-        <td class="num"><strong><?= e(R::hours((float)$g['total_hours'])) ?></strong> 节</td>
-        <td><?= (int)$g['student_count'] ?> 人</td>
-        <td><?= (int)$g['record_count'] ?> 次</td>
-        <?php if ($canEdit): ?>
-        <td>
-          <button type="button" class="cr-day-detail-btn gray" data-day="<?= e($day) ?>" data-teacher-id="<?= $tid ?>"
-                  data-title="<?= e($crDay($day) . ($tname !== '' ? ' · ' . $tname : '')) ?>">详情</button>
-          <button type="button" class="cr-day-edit-btn" data-day="<?= e($day) ?>" data-teacher-id="<?= $tid ?>"
-                  data-title="<?= e($crDay($day) . ($tname !== '' ? ' · ' . $tname : '') . ' · 编辑') ?>">编辑</button>
-        </td>
-        <?php endif; ?>
-      </tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table>
-  <?php endif; ?>
-</div>
-
-<?php if ($canEdit): ?>
-<div class="panel" id="crDetailModal" style="display:none">
-  <?= Csrf::field() ?>
-  <strong id="crDetailTitle">消课详情</strong>
-  <div id="crDetailSummary" class="muted"></div>
-  <div id="crDetailBody"><div class="muted">加载中…</div></div>
-  <button type="button" class="gray" id="crDetailClose">关闭</button>
-</div>
 
 <script>
 (function () {
+    var monthSheet = document.getElementById('crMonthSheet');
+    var titleBtn = document.getElementById('crCalTitleBtn');
+    var monthClose = document.getElementById('crMonthClose');
+    var monthMask = document.getElementById('crMonthMask');
+    var yearPrev = document.getElementById('crYearPrev');
+    var yearNext = document.getElementById('crYearNext');
+    var yearLabel = document.getElementById('crYearLabel');
+    var monthGrid = document.getElementById('crMonthGrid');
+    var monthBaseUrl = <?= json_encode($filterUrl(), JSON_UNESCAPED_UNICODE) ?>;
+    var pickYear = <?= (int)substr($calMonth, 0, 4) ?>;
+    var currentYm = <?= json_encode($calMonth, JSON_UNESCAPED_UNICODE) ?>;
+    var markedMonths = <?= json_encode($markedMonths, JSON_UNESCAPED_UNICODE) ?> || {};
+    var markedYearList = <?= json_encode($markedYearList, JSON_UNESCAPED_UNICODE) ?> || [];
+    var nowYear = <?= (int)date('Y') ?>;
+    var minYear = Math.min(pickYear - 8, nowYear - 8);
+    var maxYear = Math.max(pickYear + 1, nowYear + 1);
+    if (markedYearList.length) {
+        minYear = Math.min(minYear, Math.min.apply(null, markedYearList));
+        maxYear = Math.max(maxYear, Math.max.apply(null, markedYearList));
+    }
+
+    function openMonthSheet() {
+        if (!monthSheet) return;
+        pickYear = parseInt(String(currentYm).slice(0, 4), 10) || pickYear;
+        renderMonthGrid();
+        monthSheet.classList.add('is-open');
+        monthSheet.setAttribute('aria-hidden', 'false');
+        if (titleBtn) titleBtn.setAttribute('aria-expanded', 'true');
+    }
+    function closeMonthSheet() {
+        if (!monthSheet) return;
+        monthSheet.classList.remove('is-open');
+        monthSheet.setAttribute('aria-hidden', 'true');
+        if (titleBtn) titleBtn.setAttribute('aria-expanded', 'false');
+    }
+    function yearHasRecords(y) {
+        for (var m = 1; m <= 12; m++) {
+            var ym = y + '-' + (m < 10 ? '0' : '') + m;
+            if (markedMonths[ym]) return true;
+        }
+        return false;
+    }
+    function renderMonthGrid() {
+        if (yearLabel) {
+            yearLabel.innerHTML = pickYear + '年'
+                + (yearHasRecords(pickYear) ? '<i class="cr-cal-dot cr-year-dot" aria-hidden="true"></i>' : '');
+        }
+        if (!monthGrid) return;
+        var html = '';
+        for (var m = 1; m <= 12; m++) {
+            var ym = pickYear + '-' + (m < 10 ? '0' : '') + m;
+            var info = markedMonths[ym];
+            var cls = 'cr-month-item';
+            if (ym === currentYm) cls += ' is-current';
+            if (info) cls += ' has-record';
+            var title = info
+                ? (m + '月 · 消课 ' + (info.hours || 0) + ' 节 · ' + (info.count || 0) + ' 次')
+                : (m + '月');
+            html += '<button type="button" class="' + cls + '" data-month="' + ym + '" title="' + title + '">';
+            html += '<span class="cr-month-num">' + m + '月</span>';
+            if (info) html += '<span class="cr-cal-dot" aria-hidden="true"></span>';
+            html += '</button>';
+        }
+        monthGrid.innerHTML = html;
+    }
+    function goMonth(ym) {
+        var url = monthBaseUrl + (monthBaseUrl.indexOf('?') >= 0 ? '&' : '?') + 'month=' + encodeURIComponent(ym);
+        window.location.href = url;
+    }
+    if (titleBtn) titleBtn.addEventListener('click', openMonthSheet);
+    if (monthClose) monthClose.addEventListener('click', closeMonthSheet);
+    if (monthMask) monthMask.addEventListener('click', closeMonthSheet);
+    if (yearPrev) yearPrev.addEventListener('click', function () {
+        if (pickYear <= minYear) return;
+        pickYear -= 1;
+        renderMonthGrid();
+    });
+    if (yearNext) yearNext.addEventListener('click', function () {
+        if (pickYear >= maxYear) return;
+        pickYear += 1;
+        renderMonthGrid();
+    });
+    if (monthGrid) monthGrid.addEventListener('click', function (e) {
+        var btn = e.target.closest('.cr-month-item');
+        if (!btn) return;
+        goMonth(btn.getAttribute('data-month'));
+    });
+
+    var toggle = document.getElementById('crStatsToggle');
+    var panel = document.getElementById('crCoursePanel');
+    if (toggle && panel) {
+        toggle.addEventListener('click', function () {
+            var open = panel.hasAttribute('hidden');
+            if (open) {
+                panel.removeAttribute('hidden');
+                toggle.setAttribute('aria-expanded', 'true');
+                toggle.classList.add('is-open');
+            } else {
+                panel.setAttribute('hidden', '');
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.classList.remove('is-open');
+            }
+        });
+    }
+
+    var sheet = document.getElementById('crFilterSheet');
+    var openBtn = document.getElementById('crFilterOpen');
+    var closeBtn = document.getElementById('crFilterClose');
+    var mask = document.getElementById('crFilterMask');
+    if (sheet) {
+        function openSheet() {
+            sheet.classList.add('is-open');
+            sheet.setAttribute('aria-hidden', 'false');
+        }
+        function closeSheet() {
+            sheet.classList.remove('is-open');
+            sheet.setAttribute('aria-hidden', 'true');
+        }
+        if (openBtn) openBtn.addEventListener('click', openSheet);
+        if (closeBtn) closeBtn.addEventListener('click', closeSheet);
+        if (mask) mask.addEventListener('click', closeSheet);
+    }
+
     var detailModal = document.getElementById('crDetailModal');
     var detailTitle = document.getElementById('crDetailTitle');
     var detailSummary = document.getElementById('crDetailSummary');
     var detailBody = document.getElementById('crDetailBody');
     var detailClose = document.getElementById('crDetailClose');
-    var detailBase = <?= json_encode($filterUrl(['month' => $calMonth, 'day' => $selectedDay]), JSON_UNESCAPED_UNICODE) ?>;
+    var detailMask = document.getElementById('crDetailMask');
+    var detailBase = <?= json_encode($filterUrl(['month' => $calMonth, 'day' => $selectedDay !== '' ? $selectedDay : null]), JSON_UNESCAPED_UNICODE) ?>;
     var csrfToken = <?= json_encode(Csrf::token(), JSON_UNESCAPED_UNICODE) ?>;
     var currentDay = '';
     var currentTid = '0';
 
+    function openDetail() {
+        if (!detailModal) return;
+        detailModal.classList.add('is-open');
+        detailModal.setAttribute('aria-hidden', 'false');
+    }
+    function closeDetail() {
+        if (!detailModal) return;
+        detailModal.classList.remove('is-open');
+        detailModal.setAttribute('aria-hidden', 'true');
+    }
+    if (detailClose) detailClose.addEventListener('click', closeDetail);
+    if (detailMask) detailMask.addEventListener('click', closeDetail);
+
     function escapeHtml(s) {
         return String(s == null ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
     }
 
     function renderDayRows(data) {
@@ -224,26 +532,30 @@ student_admin_flash($flash);
         }
         var rows = data.rows || [];
         if (!rows.length) {
-            detailBody.innerHTML = '<div class="muted">当天暂无消课学生</div>';
+            detailBody.innerHTML = '<div class="cr-detail-empty">当天暂无消课学生</div>';
             return;
         }
-        var html = '<table><thead><tr><th>学生</th><th>课程</th><th>操作人</th><th>时间</th><th>课时</th><th>备注</th>' + (data.edit ? '<th>操作</th>' : '') + '</tr></thead><tbody>';
+        var html = '<ul class="cr-detail-list">';
         rows.forEach(function (row) {
-            html += '<tr data-id="' + escapeHtml(row.id) + '">';
-            html += '<td>' + escapeHtml(row.student) + '</td>';
-            html += '<td>' + escapeHtml(row.course) + '</td>';
-            html += '<td>' + escapeHtml(row.operator) + (row.operator_label ? ' <span class="tag">' + escapeHtml(row.operator_label) + '</span>' : '') + '</td>';
-            html += '<td>' + escapeHtml(row.time) + '</td>';
-            html += '<td>-' + escapeHtml(row.hours) + '节</td>';
-            html += '<td>' + escapeHtml(row.remark) + '</td>';
-            if (data.edit && row.can_undo) {
-                html += '<td><button type="button" class="danger cr-undo-btn" data-id="' + escapeHtml(row.id) + '" data-name="' + escapeHtml(row.student) + '" data-hours="' + escapeHtml(row.hours) + '">撤销</button></td>';
-            } else if (data.edit) {
-                html += '<td></td>';
+            html += '<li class="cr-detail-item" data-id="' + escapeHtml(row.id) + '">';
+            html += '<div class="cr-detail-item-main">';
+            html += '<div class="cr-detail-name">' + escapeHtml(row.student) + '</div>';
+            html += '<div class="cr-detail-meta">' + escapeHtml(row.course);
+            if (row.time) html += ' · ' + escapeHtml(row.time);
+            html += '</div>';
+            if (row.remark) {
+                html += '<div class="cr-detail-remark">' + escapeHtml(row.remark) + '</div>';
             }
-            html += '</tr>';
+            html += '</div>';
+            html += '<div class="cr-detail-right">';
+            html += '<div class="cr-detail-hours">-' + escapeHtml(row.hours) + '节</div>';
+            if (data.edit && row.can_undo) {
+                html += '<button type="button" class="cr-undo-btn" data-id="' + escapeHtml(row.id) + '" data-name="' + escapeHtml(row.student) + '" data-hours="' + escapeHtml(row.hours) + '">撤销</button>';
+            }
+            html += '</div>';
+            html += '</li>';
         });
-        html += '</tbody></table>';
+        html += '</ul>';
         detailBody.innerHTML = html;
     }
 
@@ -252,8 +564,9 @@ student_admin_flash($flash);
         currentTid = tid;
         if (detailTitle) detailTitle.textContent = title || (edit ? '编辑消课' : '消课详情');
         if (detailSummary) detailSummary.textContent = '';
-        if (detailBody) detailBody.innerHTML = '<div class="muted">加载中…</div>';
-        if (detailModal) detailModal.style.display = '';
+        if (detailBody) detailBody.innerHTML = '<div class="cr-detail-loading">加载中…</div>';
+        openDetail();
+
         var url = detailBase + (detailBase.indexOf('?') >= 0 ? '&' : '?')
             + 'ajax_day_detail=1&day=' + encodeURIComponent(day)
             + '&detail_teacher_id=' + encodeURIComponent(tid)
@@ -262,27 +575,37 @@ student_admin_flash($flash);
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 if (!data || !data.ok) {
-                    detailBody.innerHTML = '<div class="muted">加载失败</div>';
+                    detailBody.innerHTML = '<div class="cr-detail-empty">加载失败</div>';
                     return;
                 }
                 renderDayRows(data);
             })
             .catch(function () {
-                detailBody.innerHTML = '<div class="muted">加载失败</div>';
+                detailBody.innerHTML = '<div class="cr-detail-empty">加载失败</div>';
             });
     }
 
     document.querySelectorAll('.cr-day-detail-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            loadDayDetail(btn.getAttribute('data-day') || '', btn.getAttribute('data-teacher-id') || '0', btn.getAttribute('data-title') || '消课详情', false);
+            loadDayDetail(
+                btn.getAttribute('data-day') || '',
+                btn.getAttribute('data-teacher-id') || '0',
+                btn.getAttribute('data-title') || '消课详情',
+                false
+            );
         });
     });
+
     document.querySelectorAll('.cr-day-edit-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            loadDayDetail(btn.getAttribute('data-day') || '', btn.getAttribute('data-teacher-id') || '0', btn.getAttribute('data-title') || '编辑消课', true);
+            loadDayDetail(
+                btn.getAttribute('data-day') || '',
+                btn.getAttribute('data-teacher-id') || '0',
+                btn.getAttribute('data-title') || '编辑消课',
+                true
+            );
         });
     });
-    if (detailClose) detailClose.addEventListener('click', function () { detailModal.style.display = 'none'; });
 
     if (detailBody) {
         detailBody.addEventListener('click', function (e) {
@@ -315,6 +638,7 @@ student_admin_flash($flash);
                         undoBtn.textContent = '撤销';
                         return;
                     }
+                    // 重新加载当天列表；若已空则刷新整页
                     var url = detailBase + (detailBase.indexOf('?') >= 0 ? '&' : '?')
                         + 'ajax_day_detail=1&day=' + encodeURIComponent(currentDay)
                         + '&detail_teacher_id=' + encodeURIComponent(currentTid)
@@ -338,6 +662,5 @@ student_admin_flash($flash);
     }
 })();
 </script>
-<?php endif; ?>
 
 <?php student_admin_footer(); ?>

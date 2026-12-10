@@ -1,0 +1,305 @@
+/* 课时备份 — 学生 / 课时数 / 上课时间（A4 横版打印友好） */
+.hbk-page { padding-bottom: 24px; }
+
+/* 顶部按钮 */
+.hbk-export-btn {
+    background: var(--xk-teal,#0f766e);
+    color: #fff;
+    border: 0;
+}
+.hbk-export-btn:hover { background: #0d6a63; }
+.hbk-preview-btn {
+    background: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+.hbk-preview-btn:hover { border-color: #94a3b8; }
+
+/* 概览 */
+.hbk-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0 15px 12px;
+    padding: 10px 14px;
+    background: #f0fdfa;
+    border: 1px solid #ccfbf1;
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--xk-teal,#0f766e);
+}
+.hbk-summary b { font-size: 15px; }
+.hbk-summary i { margin-right: 3px; }
+
+/* 只有打印时才出现的纸质表头 */
+.hbk-print-head { display: none; }
+
+/* 表格 */
+.hbk-table-wrap {
+    margin: 0 15px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    overflow-x: auto;
+}
+.hbk-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    table-layout: fixed;
+}
+.hbk-table thead th {
+    position: sticky;
+    top: 0;
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--xk-border,#e2e8f0);
+    white-space: nowrap;
+    z-index: 1;
+}
+.hbk-table tbody td {
+    padding: 7px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: baseline;
+}
+.hbk-table tbody tr:last-child td { border-bottom: 0; }
+.hbk-table tbody tr:hover { background: #f8fafc; }
+
+.hbk-col-name { width: 92px; }
+.hbk-col-hour { width: 128px; }
+
+.hbk-name {
+    font-weight: 700;
+    color: var(--xk-text,#1e293b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 6px !important;
+}
+.hbk-hour {
+    font-weight: 700;
+    color: var(--xk-teal,#0f766e);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+/* 课时数后的括号：主课+赠课 */
+.hbk-hour-sub {
+    font-weight: 400;
+    font-size: 11px;
+    color: #94a3b8;
+    letter-spacing: 0;
+}
+
+/* 上课时间：网格排列，逐列对齐 */
+.hbk-dates { vertical-align: top; }
+.hbk-date-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+    column-gap: 2px;
+    row-gap: 3px;
+}
+.hbk-date {
+    display: block;
+    color: #334155;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    white-space: nowrap;
+}
+.hbk-date-none { color: #cbd5e1; }
+
+/* 空态 / 说明 */
+.hbk-empty {
+    margin: 0 15px;
+    padding: 40px 12px;
+    background: #fff;
+    border-radius: 10px;
+    text-align: center;
+    color: #94a3b8;
+}
+.hbk-empty i { font-size: 36px; opacity: 0.5; display: block; margin-bottom: 8px; }
+.hbk-empty p { margin: 0; font-size: 14px; }
+
+.hbk-note {
+    margin: 12px 15px 0;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.8;
+}
+.hbk-note p { margin: 0; }
+.hbk-note i { margin-right: 4px; }
+
+@media (max-width: 640px) {
+    .hbk-summary, .hbk-table-wrap, .hbk-empty { margin-left: 10px; margin-right: 10px; }
+    .hbk-page .page-title-row { flex-wrap: wrap; }
+    .hbk-page .page-title { white-space: normal; min-width: 0; }
+    .hbk-table { table-layout: auto; }
+    .hbk-col-name { width: 76px; }
+    .hbk-col-hour { width: 104px; }
+}
+
+/* 手机上表格改为卡片式，避免上课日期被挤出屏幕 */
+@media screen and (max-width: 700px) {
+    .hbk-table-wrap {
+        background: transparent;
+        box-shadow: none;
+        overflow: visible;
+    }
+    .hbk-table { min-width: 0; display: block; }
+    .hbk-table thead { display: none; }
+    .hbk-table tbody { display: block; }
+    .hbk-table tbody tr {
+        display: block;
+        background: #fff;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .hbk-table tbody tr:hover { background: #fff; }
+    .hbk-table tbody td {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 2px 0;
+        border: 0;
+        font-size: 13px;
+    }
+    .hbk-table tbody td::before {
+        content: attr(data-label);
+        flex: 0 0 56px;
+        color: #94a3b8;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+    .hbk-table tbody td.hbk-name::before { content: none; }
+    .hbk-table tbody td.hbk-name {
+        font-size: 15px;
+        padding-bottom: 2px;
+    }
+    .hbk-table tbody td.hbk-dates {
+        display: block;
+        margin-top: 2px;
+    }
+    .hbk-table tbody td.hbk-dates::before {
+        display: block;
+        margin-bottom: 2px;
+    }
+}
+
+/* ============ 打印：A4 横向 ============ */
+@media print {
+    @page {
+        size: A4 landscape;
+        margin: 9mm 8mm 8mm;
+    }
+
+    /* 后台框架、按钮、说明一律不打 */
+    .admin-header,
+    .header,
+    .footer-nav,
+    .student-footer,
+    .page-title-box,
+    .hbk-note,
+    .hbk-summary {
+        display: none !important;
+    }
+
+    html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    main.content,
+    .content {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+    .hbk-page { padding: 0 !important; }
+
+    /* 纸质表头：机构名 + 备份日期 */
+    .hbk-print-head {
+        display: flex !important;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 0 0 3mm;
+        padding-bottom: 2mm;
+        border-bottom: 1.2pt solid #111;
+    }
+    .hbk-print-title { font-size: 14pt; font-weight: 700; color: #000; }
+    .hbk-print-date { font-size: 9pt; color: #333; }
+
+    .hbk-table-wrap {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+    }
+    .hbk-table {
+        width: 100% !important;
+        table-layout: fixed;
+        font-size: 10pt;
+        border-collapse: collapse;
+    }
+    .hbk-col-name { width: 19mm; }
+    .hbk-col-hour { width: 30mm; }
+
+    .hbk-table thead { display: table-header-group; }
+    .hbk-table thead th {
+        position: static !important;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 1.3mm 2mm;
+        border-bottom: 1pt solid #111;
+        font-size: 9pt;
+    }
+    .hbk-table tbody td {
+        padding: 1.1mm 2mm;
+        border-bottom: 0.4pt solid #bbb;
+        color: #000;
+        font-size: 9.5pt;
+        line-height: 1.35;
+    }
+    .hbk-table tbody tr:hover { background: transparent !important; }
+    .hbk-table tbody td { vertical-align: top; }
+    .hbk-table tbody tr { page-break-inside: avoid; break-inside: avoid; }
+
+    .hbk-name { color: #000 !important; }
+    .hbk-hour { color: #000 !important; }
+    .hbk-hour-sub { color: #000 !important; font-size: 8pt; }
+    .hbk-dates { color: #000 !important; }
+    .hbk-date-grid {
+        grid-template-columns: repeat(auto-fill, minmax(8.3mm, 1fr));
+        column-gap: 0;
+        row-gap: 0.7mm;
+        justify-items: start;
+    }
+    .hbk-date {
+        margin: 0;
+        color: #000 !important;
+        font-size: 7.6pt;
+    }
+    .hbk-date-none { color: #999 !important; }
+}
+
+/* R3-4k 补充：页头胶囊按钮基座（旧 style.css:3450-3462 原值移植；新版 admin.css 未含该基类） */
+.page-title-btn {
+    background: var(--xk-info, #4e73df);
+    color: #fff;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 13px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    border: none;
+}
