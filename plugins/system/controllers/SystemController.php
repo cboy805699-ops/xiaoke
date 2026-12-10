@@ -71,6 +71,14 @@ final class SystemController
         exit;
     }
 
+    // ================= DF-006 上传设置指路存根 =================
+
+    /** 旧 pages/upload_settings.php:1-30：机构端已取消上传设置，指路平台后台（无表单、无写操作）。 */
+    public function uploadSettings(Request $req): never
+    {
+        $this->view('upload_settings');
+    }
+
     // ================= 菜单管理 =================
 
     public function menus(Request $req): never

@@ -1,0 +1,12 @@
+# 禁止上传目录执行脚本
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(?i:php|phtml|php3|php4|php5|phar|cgi|pl|asp|aspx|jsp|htm|html|shtml)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.(?i:php|phtml|php3|php4|php5|phar|cgi|pl|asp|aspx|jsp|htm|html|shtml)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>

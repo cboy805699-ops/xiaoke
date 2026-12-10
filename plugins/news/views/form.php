@@ -4,7 +4,7 @@ use App\Tenant\TenantResolver;
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 /* DF-011 页级 CSS 补齐（css-batch-dev 2026-12-09）：旧 pages/news_edit.php form-card 表单视觉回退；
    样式取旧 css/pages/news_edit.css 的 token 化等价实现（页内 scoped，先例 copybook/views/form.php）；
-   字段契约不变；富文本编辑器（KindEditor）归 DF-004 批次 C，不在本批。 */
+   字段契约不变。DF-004：正文 textarea 挂载 system 插件共享 KindEditor 模板（见本文件末尾）。 */
 admin_layout_header($item === null ? '新建新闻' : '编辑新闻', '教务', TenantResolver::url('/news'), false);
 $e = 'htmlspecialchars';
 ?>
@@ -47,7 +47,7 @@ $e = 'htmlspecialchars';
 
 <div class="form-card">
     <div class="form-title">新闻信息</div>
-    <form method="post" action="<?= $e($action) ?>" enctype="multipart/form-data">
+    <form id="news-form" method="post" action="<?= $e($action) ?>" enctype="multipart/form-data">
         <div class="form-item">
             <label class="form-label">标题 *</label>
             <input type="text" class="form-input" name="title" value="<?= $e($values['title']) ?>" placeholder="请输入新闻标题" required>
@@ -58,7 +58,7 @@ $e = 'htmlspecialchars';
         </div>
         <div class="form-item">
             <label class="form-label">内容 *</label>
-            <textarea class="form-textarea" name="content" rows="10"><?= $e($values['content']) ?></textarea>
+            <textarea id="content" class="form-textarea" name="content" rows="10"><?= $e($values['content']) ?></textarea>
         </div>
         <div class="form-item">
             <label class="form-label">封面图 URL</label>
@@ -89,4 +89,12 @@ $e = 'htmlspecialchars';
         </div>
     </form>
 </div>
-<?php admin_layout_footer(); ?>
+<?php
+/* DF-004：复用 system 插件共享 KindEditor 资源（旧 templates/kindeditor_assets.php 移植）；
+   资源路径/上传端点/CSRF 均由模板经 TenantResolver::url + Csrf::token 解析，无硬编码租户。 */
+echo view('system::kindeditor_assets', [
+    'editorFieldId' => 'content',
+    'editorFormId' => 'news-form',
+]);
+admin_layout_footer();
+?>

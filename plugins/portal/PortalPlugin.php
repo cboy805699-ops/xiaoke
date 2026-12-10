@@ -167,7 +167,7 @@ class PortalPlugin implements PluginInterface
         'promoter_referrals'   => 'referral/promoter/referrals',
         'promoter_commissions' => 'referral/promoter/commissions',
         'promoter_logout'      => 'referral/promoter/logout', // 旧登出名即 promoter_logout（旧 index.php:216）
-        'upload_settings'      => 'platform/upload-settings', // 实路由 PlatformPlugin:92-93；租户存根页随 DF-006 批次 C
+        'upload_settings'      => 'system/upload-settings', // DF-006：租户端指路存根（旧 pages/upload_settings.php:1-30）；平台配置页仍在 platform/upload-settings
         'skin_manage'          => 'skin/manage', // 界面皮肤切换页（plugins/skin）；顶栏「管理」下拉入口，SkinController 自带 requireRole(3)
     ];
     /** 学生相关 action → 功能码（任一即可）；与旧 saas/routes.php 学生子集一致 */

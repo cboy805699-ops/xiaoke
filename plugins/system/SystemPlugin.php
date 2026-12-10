@@ -37,6 +37,10 @@ final class SystemPlugin implements PluginInterface
         $router->post('/settings', [$ctl, 'settings'], [...$settings, Csrf::middleware()]);
         $router->get('/qr', [$ctl, 'qr'], $settings);
 
+        // DF-006：租户端「上传设置」= 30 行指路存根（旧 pages/upload_settings.php:1-30，
+        // 旧页仅 requireRole([ROLE_ADMIN])，真实配置在平台域且已迁移），路由仅管理员守卫。
+        $router->get('/upload-settings', [$ctl, 'uploadSettings'], $admin);
+
         $router->get('/menus', [$ctl, 'menus'], $settings);
         $router->post('/menus', [$ctl, 'menus'], [...$settings, Csrf::middleware()]);
 
