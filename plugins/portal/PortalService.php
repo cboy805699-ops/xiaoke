@@ -236,9 +236,9 @@ final class PortalService
             }
             if ($admin) {
                 if ($key === 'home' || $name === '首页') {
-                    // 用户裁定（2026-12-11）：管理端底栏「首页」回管理宫格，不随旧版进学员门户
-                    // （旧 getAdminFooterMenus:3019 强制 url('home')，双端同址造成"首页点进学员页"混乱）
-                    $url = \App\Tenant\TenantResolver::url('portal/admin-home');
+                    // 用户最终裁定（2026-12-11）：portal/home 才是首页（两端共用门户），
+                    // portal/admin-home 只是管理页面；管理端底栏「首页」指门户（旧 :3019 同源）
+                    $url = \App\Tenant\TenantResolver::url('portal/home');
                     $key = 'home';
                 } elseif ($action === 'index') {
                     // 旧 menus 里「功能管理」指向 index（管理首页），新框架落 portal/admin-home
@@ -290,10 +290,10 @@ final class PortalService
         // 改为整段捕获（[^&]+）后再 urldecode，与 PHP 自动解码后的 $_GET['_r'] 同源。
         if (preg_match('~[?&]_r=([^&]+)~', $url, $m)) {
             $route = rtrim(urldecode($m[1]), '/');
-            // 管理宫格（portal/admin-home）与底栏「首页」项（action=home）同页归并：
-            // 管理端底栏首页已指向宫格（用户裁定内部统一），宫格页须高亮「首页」
+            // 管理宫格（portal/admin-home）归并旧 action=index（旧 pages/index.php）；
+            // 与底栏「首页」项（action=home）不同源 → 宫格页底栏不高亮（旧 pages/index.php:1194 显式置空）
             if ($route === 'portal/admin-home') {
-                return 'home';
+                return 'index';
             }
             // 管理端课程管理规范路由是 course（与 action=course_list 同源），
             // 补此归并后菜单 URL 直接存新路由也能正确高亮。

@@ -179,8 +179,7 @@ class PortalPlugin implements PluginInterface
      * 故菜单链接必须按当前角色选规范路由，否则管理端底栏会挂学员菜单。
      */
     public const ADMIN_ACTION_MAP = [
-        // 管理端语境 action=home 统一指管理宫格（学员端仍 portal/home），与底栏裁定同源
-        'home'        => 'portal/admin-home',
+        // 用户最终裁定：portal/home 才是首页，action=home 两端同指门户，不按角色分流
         'course_list' => 'course',
     ];
 
@@ -448,10 +447,10 @@ class PortalPlugin implements PluginInterface
         if ($r === '') {
             return 'index';
         }
-        // 管理宫格（portal/admin-home）归并 home：管理端底栏「首页」已指向宫格（用户裁定
-        // 内部统一，不随旧版进学员门户），宫格页须高亮「首页」（旧 index 归并弃用）
+        // 管理宫格（portal/admin-home）归并 index：portal/home 才是首页（用户最终裁定），
+        // 底栏「首页」项（action=home）在宫格页不高亮（旧 pages/index.php:1194 同源）
         if ($r === 'portal/admin-home') {
-            return 'home';
+            return 'index';
         }
         // E1 修复：CoursePlugin 根路由（/，CourseController::index 渲染 course::list 管理页）
         // 即旧 action=course_list 的管理端页面，归并之（其余插件根路由已由 ACTION_MAP 精确覆盖）
