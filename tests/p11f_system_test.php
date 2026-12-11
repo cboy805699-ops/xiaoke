@@ -316,6 +316,7 @@ if ($alive) {
         assert_true(!str_contains($html, '数据库保留旧版 <code>index.php?action='), '说明文字不应再出现旧版地址');
         assert_true(str_contains($html, '<optgroup label='), '新增菜单下拉应按分组渲染');
         assert_same(0, preg_match('~<option value=""></option>~', $html), '下拉不应再有空选项');
+        assert_same(1, substr_count($html, 'name="url"'), '新增表单应只有一个 url 字段（对齐旧版，修复双同名覆盖致新增失败）');
     });
 
     test('HTTP：二维码端点输出 PNG', function (): void {

@@ -102,12 +102,11 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
       <div class="ml-field ml-field-sm"><label>排序</label><input type="number" name="sort_order" value="10"></div>
     </div>
     <div class="ml-form-row">
-      <div class="ml-field"><label>链接页面</label><select name="url"><?php foreach ($options as $g): ?>
+      <div class="ml-field"><label>链接页面</label><select name="url" required><option value="">请选择链接页面</option><?php foreach ($options as $g): ?>
         <optgroup label="<?= e($g['group']) ?>"><?php foreach ($g['items'] as $opt): ?>
           <option value="<?= e($opt['value']) ?>"><?= e($opt['route'] . ' · ' . $opt['name']) ?></option>
         <?php endforeach; ?></optgroup>
       <?php endforeach; ?></select></div>
-      <div class="ml-field"><label>或自定义链接</label><input type="text" name="url" placeholder="http(s)://外部链接（内部页面请用上方下拉）"></div>
     </div>
     <div><button type="submit" class="ml-btn primary"><i class="fa-solid fa-plus"></i> 添加菜单</button></div>
   </form>
