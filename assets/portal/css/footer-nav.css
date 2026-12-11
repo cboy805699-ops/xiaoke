@@ -29,7 +29,7 @@
   border-top: 1px solid var(--xk-footer-line);
   box-shadow: 0 -6px 20px rgba(26, 31, 54, 0.05);
   display: flex;
-  justify-content: center;
+  justify-content: space-around;
   align-items: center;
   z-index: 100;
 }
@@ -37,7 +37,7 @@
 .xk-footer-nav .xk-footer-item,
 .xk-footer-nav a.footer-item {
   position: relative;
-  flex: 0 1 86px; /* 5×86=430：宽屏按钮组限宽居中与页面内容对齐；窄屏 flex-shrink 均匀收缩铺满 */
+  flex: 1; /* 用户终态裁定：按钮平铺整屏宽（两侧不留空），两页均分一致 */
   height: 100%;
   display: flex;
   flex-direction: column;
