@@ -28,10 +28,6 @@ body.page-list .header.admin-header {
     margin: 0;
 }
 body.page-list .footer-nav {
-    max-width: none;
-    left: 0;
-    transform: none;
-    width: 100%;
     background: #fff !important;
     border-top: 1px solid var(--lp-line);
 }

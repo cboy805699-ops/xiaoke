@@ -1,0 +1,115 @@
+<?php
+/**
+ * ui_footergeom：只读验证学员端底栏几何统一（430 居中）+ 管理端不受影响。
+ * 1) home / message list 两页底栏几何声明一致（:not 基准 + 无页级全宽覆写）
+ * 2) CSS 文件含 .footer-nav:not(.admin-footer-nav) 规则
+ * 3) 管理端底栏（admin-footer-nav）引用同一 CSS 版本
+ * 自建账号 ui_fgeo_ 前缀，shutdown 自清。
+ */
+declare(strict_types=1);
+
+const FG_BASE = 'http://127.0.0.1:8910';
+
+function fg_http(string $jar, string $url, array $post = []): array
+{
+    $ch = curl_init($url);
+    $opts = [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_COOKIEFILE => $jar,
+        CURLOPT_COOKIEJAR => $jar,
+        CURLOPT_FOLLOWLOCATION => false,
+    ];
+    if ($post) {
+        $opts[CURLOPT_POST] = true;
+        $opts[CURLOPT_POSTFIELDS] = http_build_query($post);
+    }
+    curl_setopt_array($ch, $opts);
+    $body = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    return [$code, $body];
+}
+
+function fg_login(string $jar, string $username, string $password): void
+{
+    [, $html] = fg_http($jar, FG_BASE . '/v2.php?_r=auth/login&tenant=demo');
+    if (!preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m)) {
+        fwrite(STDERR, "登录页无 csrf\n");
+        exit(1);
+    }
+    [$code] = fg_http($jar, FG_BASE . '/v2.php?_r=auth/login&tenant=demo', [
+        '_csrf' => $m[1], 'username' => $username, 'password' => $password,
+    ]);
+    if ($code !== 302) {
+        fwrite(STDERR, "登录 {$username} 应 302，实际 {$code}\n");
+        exit(1);
+    }
+}
+
+$uniq = substr((string)microtime(true), -6);
+$pdo = new PDO('mysql:host=127.0.0.1;dbname=school_hdbjwl_cn;charset=utf8mb4', 'root', '123456', [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+$stu = 'ui_fgeo_stu_' . $uniq;
+$adm = 'ui_fgeo_adm_' . $uniq;
+$pdo->exec("INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES
+    ('{$stu}', '" . password_hash('ui_fgeo_pass', PASSWORD_DEFAULT) . "', '几何学员', 1, 1, 1, NOW()),
+    ('{$adm}', '" . password_hash('ui_fgeo_pass', PASSWORD_DEFAULT) . "', '几何管理', 3, 1, 1, NOW())");
+$ids = implode(',', array_map('intval', [$pdo->lastInsertId(), $pdo->lastInsertId() + 1]));
+register_shutdown_function(function () use ($ids, $pdo): void {
+    try {
+        $pdo->exec("DELETE FROM messages WHERE receiver_id IN ({$ids}) OR sender_id IN ({$ids})");
+        $pdo->exec("DELETE FROM users WHERE id IN ({$ids})");
+    } catch (\Throwable $e) {
+    }
+});
+
+$fails = 0;
+function fg_check(bool $cond, string $msg): void
+{
+    global $fails;
+    echo ($cond ? '  ✓ ' : '  ✗ ') . $msg . "\n";
+    if (!$cond) {
+        $fails++;
+    }
+}
+
+// ---- 学员端两页 ----
+$jars = [];
+foreach (['stu' => ['user' => $stu, 'routes' => ['home' => 'portal/home', 'msg' => 'portal/message/list']]] as $who => $cfg) {
+    $jar = sys_get_temp_dir() . '/ui_fgeo_' . $who . '.txt';
+    @unlink($jar);
+    fg_login($jar, $cfg['user'], 'ui_fgeo_pass');
+    $jars[$who] = $jar;
+    foreach ($cfg['routes'] as $tag => $route) {
+        [, $html] = fg_http($jar, FG_BASE . '/v2.php?_r=' . urlencode($route));
+        echo "== {$who}/{$tag} ==\n";
+        fg_check((bool)preg_match('~footer-nav\.css\?v=20261211u~', $html), '引用 footer-nav.css v=20261211u');
+        fg_check((bool)preg_match('~list-pages\.css\?v=20261211u|home-student\.css\?v=20261211u~', $html), '页级 CSS 已 bump v=20261211u');
+        // 页级 CSS 不再含全宽覆写
+        $m = [];
+        if (preg_match('~(list-pages|home-student)\.css\?v=20261211u~', $html, $m)) {
+            [, $cssBody] = fg_http($jar, FG_BASE . '/assets/portal/css/' . $m[1] . '.css?v=20261211u');
+            fg_check(!preg_match('~\.footer-nav\s*\{[^}]*max-width:\s*none~s', $cssBody), $m[1] . ' 无 footer-nav 全宽覆写');
+        }
+    }
+}
+
+// ---- footer-nav.css 基准规则 ----
+[, $fcss] = fg_http($jars['stu'], FG_BASE . '/assets/portal/css/footer-nav.css?v=20261211u');
+fg_check((bool)preg_match('~\.footer-nav:not\(\.admin-footer-nav\)\s*\{[^}]*max-width:\s*430px~s', $fcss), ':not(.admin-footer-nav) 430 居中基准存在');
+fg_check((bool)preg_match('~\.footer-nav:not\(\.admin-footer-nav\)\s*\{[^}]*translateX\(-50%\)~s', $fcss), '基准含 translateX(-50%)');
+fg_check((bool)preg_match('~--xk-footer-active:\s*var\(--xk-primary~', $fcss), '激活色仍接皮肤 token');
+
+// ---- 管理端底栏仍全宽（无 :not 命中） ----
+$jarA = sys_get_temp_dir() . '/ui_fgeo_adm.txt';
+@unlink($jarA);
+fg_login($jarA, $adm, 'ui_fgeo_pass');
+[, $admHtml] = fg_http($jarA, FG_BASE . '/v2.php?_r=portal%2Fadmin-home');
+echo "== admin/admin-home ==\n";
+fg_check((bool)preg_match('~footer-nav\.css\?v=20261211u~', $admHtml), '管理端引用同一 footer-nav.css');
+fg_check((bool)preg_match('~class="[^"]*admin-footer-nav[^"]*"~', $admHtml), '管理端底栏含 admin-footer-nav class（:not 不命中，保持全宽）');
+
+echo $fails === 0 ? "\nALL PASS\n" : "\nFAILS={$fails}\n";
+exit($fails === 0 ? 0 : 1);

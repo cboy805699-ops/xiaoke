@@ -588,9 +588,4 @@ body.page-home-student .footer-nav {
         max-width: none;
         box-shadow: none;
     }
-    body.page-home-student .footer-nav {
-        max-width: none;
-        left: 0;
-        transform: none;
-    }
 }
