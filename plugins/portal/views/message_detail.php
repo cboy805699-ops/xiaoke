@@ -6,6 +6,9 @@
 use App\Core\Csrf;
 
 require __DIR__ . '/_layout.php';
+// 与 message_list 同源：旧 renderFooter 同页双角色，管理员/老师挂管理底栏（迁移时写死学员底栏）
+require_once __DIR__ . '/_admin_layout.php';
+$isAdminCtx = in_array((int)\App\Auth\Session::get('role', 0), [2, 3], true);
 
 portal_layout_header('消息详情', '', '/assets/portal/css/pages/message_detail.css?v=pages-2');
 $displayContent = (string)($message['content'] ?? '');
@@ -248,4 +251,4 @@ $viewAmount = $extra && isset($extra['amount'])
     </div>
 </div>
 
-<?php portal_layout_footer('messages'); ?>
+<?php if ($isAdminCtx) { admin_layout_footer_nav(); } else { portal_layout_footer('messages'); } ?>

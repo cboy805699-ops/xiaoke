@@ -8,6 +8,10 @@ use Plugin\portal\MessageService as S;
 use Plugin\portal\PortalService;
 
 require __DIR__ . '/_layout.php';
+// 旧 renderFooter（modules/functions.php:3321）同页双角色：管理员/老师挂管理底栏、学员挂学员底栏。
+// 迁移时写死学员底栏，管理端底栏「消息」点进来后整条底栏错配成学员菜单（用户报 2026-12-11）。
+require_once __DIR__ . '/_admin_layout.php';
+$isAdminCtx = in_array((int)\App\Auth\Session::get('role', 0), [2, 3], true);
 
 portal_layout_header('消息通知', 'page-list page-messages', '/assets/portal/css/list-pages.css?v=36');
 $typeIcon = static fn(int $type): array => S::typeIcon($type);
@@ -165,4 +169,4 @@ $buildPageUrl = static fn(int $p): string => $listUrl . '&type=' . (int)$msgType
 })();
 </script>
 
-<?php portal_layout_footer('messages'); ?>
+<?php if ($isAdminCtx) { admin_layout_footer_nav(); } else { portal_layout_footer('messages'); } ?>
