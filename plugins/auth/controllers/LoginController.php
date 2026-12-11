@@ -51,8 +51,12 @@ final class LoginController
             } else {
                 $result = Auth::login($username, $password);
                 if ($result['success']) {
-                    // 旧版 redirect('home')：P10f 起落新站门户首页（会话互通，登录态直接生效）
-                    Response::redirect(TenantResolver::url('portal/home'));
+                    // 旧版 redirect('home')；按用户裁定（2026-12-11）管理端首页=portal/admin-home：
+                    // 管理员/老师登录落管理宫格，学员落门户首页（会话互通，登录态直接生效）
+                    $role = (int)Session::get('role', 0);
+                    Response::redirect(TenantResolver::url(
+                        in_array($role, [2, 3], true) ? 'portal/admin-home' : 'portal/home'
+                    ));
                 }
                 if ($result['message'] === '用户不存在或已被禁用') {
                     // 回落推广员（旧 pages/login.php L31-45）：仅 password_verify，无 MD5 兼容/升级
