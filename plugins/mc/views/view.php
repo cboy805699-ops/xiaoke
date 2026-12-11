@@ -41,8 +41,9 @@ $num = static function ($v): string {
             <div class="mc-remark"><?= e($task['remark']) ?></div>
         <?php endif; ?>
         <div class="mc-card-actions">
-            <label class="mc-notify-toggle">
+            <label class="xk-switch">
                 <input type="checkbox" id="notifySwitch" <?= (int)($task['notify_student'] ?? 1) === 1 ? 'checked' : '' ?>>
+                <span class="xk-switch-slider"></span>
                 <span>记分发消息给学生</span>
             </label>
             <a href="<?= e(\App\Tenant\TenantResolver::url('mc/edit/' . $task['id'])) ?>" class="mc-btn-plain">编辑任务</a>

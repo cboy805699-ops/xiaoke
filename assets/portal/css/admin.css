@@ -1665,3 +1665,49 @@ body.admin-backend .header.student-header:not(.admin-header) .user-popup-btn.log
 /* ============ R3-2 其余 a 类（§1.3 补充：推广人列表核销按钮，旧 promoter_list.css:160-169） ============ */
 body.admin-backend .xk-link-btn.is-settle { background: #fff8e6; border-color: #f6d365; color: #d68910; }
 body.admin-backend .xk-link-btn.is-settle:hover { background: #fef3cd; border-color: #f6d365; color: #b9770e; }
+
+/* ═══════════════════ 语义开关（对齐旧版 ctl-switch/mc-notify-slider 滑块形态，与 ui-kit.css .xk-switch 同步） ═══════════════════ */
+.xk-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+.xk-switch input {
+    display: none;
+}
+.xk-switch-slider {
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: #cfd6e4;
+    position: relative;
+    transition: background .2s;
+    flex-shrink: 0;
+}
+.xk-switch-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left .2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.xk-switch input:checked + .xk-switch-slider {
+    background: var(--xk-primary-hover, #4e73df);
+}
+.xk-switch input:checked + .xk-switch-slider::after {
+    left: 18px;
+}
+.xk-switch input:focus-visible + .xk-switch-slider {
+    box-shadow: 0 0 0 3px rgba(78, 115, 223, .22);
+}
+.xk-switch input:disabled + .xk-switch-slider {
+    opacity: .65;
+    cursor: default;
+}

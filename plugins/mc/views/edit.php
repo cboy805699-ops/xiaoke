@@ -51,7 +51,10 @@ $selectedMembers = array_map('intval', array_column($members, 'student_id'));
             </div>
             <div class="mc-form-row">
                 <label>记分后消息提醒学生</label>
-                <input type="checkbox" name="notify_student" value="1" <?= !empty($values['notify_student']) ? 'checked' : '' ?>>
+                <label class="xk-switch">
+                    <input type="checkbox" name="notify_student" value="1" <?= !empty($values['notify_student']) ? 'checked' : '' ?>>
+                    <span class="xk-switch-slider"></span>
+                </label>
             </div>
             <div class="mc-form-row">
                 <label>参与成员</label>
@@ -77,7 +80,7 @@ $selectedMembers = array_map('intval', array_column($members, 'student_id'));
 .mc-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:18px}
 .mc-errors{background:#fef2f2;color:#b91c1c;padding:10px 14px;border-radius:6px;margin-bottom:12px}
 .mc-form-row{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
-.mc-form-row>label{width:150px;flex:none;padding-top:6px;color:#475569;font-weight:600}
+.mc-form-row>label:not(.xk-switch){width:150px;flex:none;padding-top:6px;color:#475569;font-weight:600}
 .mc-form-row input[type=text],.mc-form-row input[type=date],.mc-form-row input[type=number],.mc-form-row textarea{flex:1;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;max-width:420px}
 .mc-rest-checks,.mc-member-checks{display:flex;flex-wrap:wrap;gap:8px;flex:1}
 .mc-rest-day,.mc-member-day{padding:4px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;font-size:13px}

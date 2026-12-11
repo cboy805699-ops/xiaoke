@@ -22,8 +22,7 @@ student_admin_flash($flash);
 /* 旧 css/pages/class_time_list.css token 化等价实现 */
 .panel strong { display: flex; align-items: center; gap: 8px; }
 .panel strong i { color: var(--xk-primary); }
-#ctlRuleForm label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--xk-text); }
-#ctlRuleSwitch { width: 20px; height: 20px; accent-color: var(--xk-success); }
+#ctlRuleForm label { font-weight: 600; color: var(--xk-text); }
 .panel form label { font-size: 13px; color: var(--xk-text-2); margin-right: 10px; }
 .panel form select, .panel form input[type="time"] { height: 38px; border: 1px solid var(--xk-border); border-radius: 8px; padding: 0 10px; font-size: 14px; background: var(--xk-surface); color: var(--xk-text); }
 #ctlPeopleModal { position: fixed; inset: 0; margin: 0; z-index: 1000; background: rgba(0,0,0,0.45); justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
@@ -45,7 +44,7 @@ student_admin_flash($flash);
   <form method="POST" id="ctlRuleForm" action="<?= e($actionUrl) ?>" style="margin-top:8px">
     <?= Csrf::field() ?>
     <input type="hidden" name="action" value="set_change_rule">
-    <label><input type="checkbox" name="need_approval" value="1" id="ctlRuleSwitch" <?= $needApproval ? 'checked' : '' ?>> 学生改上课时间需要我确认</label>
+    <label class="xk-switch"><input type="checkbox" name="need_approval" value="1" id="ctlRuleSwitch" <?= $needApproval ? 'checked' : '' ?>><span class="xk-switch-slider"></span><span>学生改上课时间需要我确认</span></label>
     <div class="muted" id="ctlRuleDesc" style="font-size:12px"><?= $needApproval ? '开启后：学生提交调课申请，在本页「调课待确认」通过后才生效。' : '关闭后：学生改完立即生效，授课老师和管理员都会收到通知。' ?></div>
     <div class="muted" id="ctlRuleState" style="font-size:12px">当前：<b><?= $needApproval ? '需要确认' : '不需要确认（立即生效）' ?></b>　拨动开关即自动保存</div>
   </form>
