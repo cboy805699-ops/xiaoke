@@ -96,12 +96,22 @@ function sf_check(bool $cond, string $msg): void
     }
 }
 
+/** 版本断言抗 bump：提取实际版本号，断言 ≥ 基线（lexicographic，aa<ab<ac…） */
+function sf_ver_at_least(string $html, string $file, string $min, string $msg): void
+{
+    if (!preg_match('~' . $file . '\.css\?v=20261211([a-z]{1,2})~', $html, $m)) {
+        sf_check(false, $msg . '（未找到引用）');
+        return;
+    }
+    sf_check(strcmp($m[1], $min) >= 0, $msg . "（实际 v=20261211{$m[1]}）");
+}
+
 foreach (['home' => 'portal/home', 'msg' => 'portal/message/list'] as $tag => $route) {
     [, $html] = sf_http($jar, SF_BASE . '/v2.php?_r=' . urlencode($route));
     echo "== {$tag} ==\n";
     sf_check((bool)preg_match('~<style id="xk-skin">~', $html), '注入 xk-skin style');
     sf_check((bool)preg_match('~--xk-primary\s*:#~', $html), '注入 --xk-primary token');
-    sf_check((bool)preg_match('~footer-nav\.css\?v=20261211v~', $html), '引用 footer-nav.css 新版本');
+    sf_ver_at_least($html, 'footer-nav', 'ab', '引用 footer-nav.css 新版本');
     sf_check(substr_count($html, 'footer-nav.css?v=') === 1, 'footer-nav.css 仅引用一次');
 }
 

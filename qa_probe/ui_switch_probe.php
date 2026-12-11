@@ -73,9 +73,19 @@ function sw_check(bool $cond, string $msg): void
     }
 }
 
+/** 版本断言抗 bump：提取实际版本号，断言 ≥ 基线（lexicographic，aa<ab<ac…） */
+function sw_ver_at_least(string $html, string $file, string $min, string $msg): void
+{
+    if (!preg_match('~' . $file . '\.css\?v=20261211([a-z]{1,2})~', $html, $m)) {
+        sw_check(false, $msg . '（未找到引用）');
+        return;
+    }
+    sw_check(strcmp($m[1], $min) >= 0, $msg . "（实际 v=20261211{$m[1]}）");
+}
+
 // ui-kit.css 含 xk-switch 且版本已 bump
 [, $uikitHtml] = sw_http($jar, SW_BASE . '/v2.php?_r=portal%2Fadmin-home');
-sw_check((bool)preg_match('~admin\\.css\\?v=20261211w~', $uikitHtml), '管理布局引用 admin.css v=20261211w');
+sw_ver_at_least($uikitHtml, 'admin', 'aa', '管理布局引用 admin.css 版本未过期(≥aa)');
 [, $uikit] = sw_http($jar, SW_BASE . '/assets/portal/css/admin.css?v=20261211w');
 sw_check((bool)preg_match('~\.xk-switch\s*\{~', $uikit), 'admin.css 含 .xk-switch 组件');
 sw_check((bool)preg_match('~\.xk-switch input:checked \+ \.xk-switch-slider\s*\{[^}]*var\(--xk-primary-hover~s', $uikit), '开关选中色接皮肤 token');

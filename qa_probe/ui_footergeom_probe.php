@@ -1,6 +1,6 @@
 <?php
 /**
- * ui_footergeom：只读验证学员端底栏几何统一（430 居中）+ 管理端不受影响。
+ * ui_footergeom：只读验证学员端底栏几何统一（终态：全宽平铺 flex:1+space-around）+ 管理端一致。
  * 1) home / message list 两页底栏几何声明一致（:not 基准 + 无页级全宽覆写）
  * 2) CSS 文件含 .footer-nav:not(.admin-footer-nav) 规则
  * 3) 管理端底栏（admin-footer-nav）引用同一 CSS 版本
@@ -75,6 +75,16 @@ function fg_check(bool $cond, string $msg): void
     }
 }
 
+/** 版本断言抗 bump：提取实际版本号，断言 ≥ 基线（lexicographic，aa<ab<ac…） */
+function fg_ver_at_least(string $html, string $file, string $min, string $msg): void
+{
+    if (!preg_match('~' . $file . '\.css\?v=20261211([a-z]{1,2})~', $html, $m)) {
+        fg_check(false, $msg . '（未找到引用）');
+        return;
+    }
+    fg_check(strcmp($m[1], $min) >= 0, $msg . "（实际 v=20261211{$m[1]}）");
+}
+
 // ---- 学员端两页 ----
 $jars = [];
 foreach (['stu' => ['user' => $stu, 'routes' => ['home' => 'portal/home', 'msg' => 'portal/message/list']]] as $who => $cfg) {
@@ -85,12 +95,12 @@ foreach (['stu' => ['user' => $stu, 'routes' => ['home' => 'portal/home', 'msg' 
     foreach ($cfg['routes'] as $tag => $route) {
         [, $html] = fg_http($jar, FG_BASE . '/v2.php?_r=' . urlencode($route));
         echo "== {$who}/{$tag} ==\n";
-        fg_check((bool)preg_match('~footer-nav\.css\?v=20261211ab~', $html), '引用 footer-nav.css v=20261211x');
-        fg_check((bool)preg_match('~list-pages\.css\?v=20261211x|home-student\.css\?v=20261211x~', $html), '页级 CSS 已 bump v=20261211x');
+        fg_ver_at_least($html, 'footer-nav', 'ab', '引用 footer-nav.css 版本未过期(≥ab)');
+        fg_ver_at_least($html, '(?:list-pages|home-student)', 'ab', '页级 CSS 已 bump 版本未过期(≥ab)');
         // 页级 CSS 不再含全宽覆写
         $m = [];
-        if (preg_match('~(list-pages|home-student)\.css\?v=20261211u~', $html, $m)) {
-            [, $cssBody] = fg_http($jar, FG_BASE . '/assets/portal/css/' . $m[1] . '.css?v=20261211u');
+        if (preg_match('~(list-pages|home-student)\.css\?v=20261211[a-z]{1,2}~', $html, $m)) {
+            [, $cssBody] = fg_http($jar, FG_BASE . '/assets/portal/css/' . $m[1] . '.css');
             fg_check(!preg_match('~\.footer-nav\s*\{[^}]*max-width:\s*430px~s', $cssBody), $m[1] . ' 无 footer-nav 430 覆写');
         }
     }
@@ -109,7 +119,7 @@ $jarA = sys_get_temp_dir() . '/ui_fgeo_adm.txt';
 fg_login($jarA, $adm, 'ui_fgeo_pass');
 [, $admHtml] = fg_http($jarA, FG_BASE . '/v2.php?_r=portal%2Fadmin-home');
 echo "== admin/admin-home ==\n";
-fg_check((bool)preg_match('~footer-nav\.css\?v=20261211ab~', $admHtml), '管理端引用同一 footer-nav.css');
+fg_ver_at_least($admHtml, 'footer-nav', 'ab', '管理端引用同一 footer-nav.css 版本未过期(≥ab)');
 fg_check((bool)preg_match('~class="[^"]*footer-nav[^"]*"~', $admHtml), '管理端底栏引用同一全宽基准');
 
 echo $fails === 0 ? "\nALL PASS\n" : "\nFAILS={$fails}\n";
