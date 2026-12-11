@@ -108,10 +108,33 @@ final class SystemController
             $m['route'] = PortalPlugin::menuUrl((string)($m['url'] ?? ''), $roleType);
         }
         unset($m);
+        // 旧 getMenuLinkOptions() 返回「分组 => [旧URL => 名称]」两层结构，直接 foreach 会拿到
+        // 整组数组导致空 option。这里预处理为可渲染形态；显示统一走新路由，底层 value 保留旧键
+        // （新旧双系统共用 menus 表，旧程序仍按 action 键读取）。
+        $options = [];
+        foreach (S::menuOptions($roleType) as $group => $items) {
+            $groupItems = [];
+            if (is_array($items)) {
+                foreach ($items as $optUrl => $optName) {
+                    $groupItems[] = [
+                        'value' => (string)$optUrl,
+                        'route' => PortalPlugin::menuUrl((string)$optUrl, $roleType),
+                        'name' => (string)$optName,
+                    ];
+                }
+            } else {
+                $groupItems[] = [
+                    'value' => (string)$items,
+                    'route' => PortalPlugin::menuUrl((string)$items, $roleType),
+                    'name' => (string)$items,
+                ];
+            }
+            $options[] = ['group' => (string)$group, 'items' => $groupItems];
+        }
         $this->view('menus', [
             'tab' => $tab,
             'menus' => $menus,
-            'options' => S::menuOptions($roleType),
+            'options' => $options,
             'preview' => array_values(array_filter($menus, static fn($m) => !empty($m['is_visible']))),
             'presets' => [
                 'fa-solid fa-home' => '首页', 'fa-solid fa-book' => '课程', 'fa-solid fa-comments' => '消息',

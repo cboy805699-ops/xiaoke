@@ -305,12 +305,17 @@ if ($alive) {
         assert_same(200, $code, '学生端菜单页应 200');
         assert_true(str_contains($html, '/v2.php?_r=portal%2Fhome'), '学生端首页应显示新路由 portal/home');
         assert_true(str_contains($html, '/v2.php?_r=course%2Fmine'), '学生端我的课程应显示新路由 course/mine');
+        assert_true(str_contains($html, '<option value="index.php?action=course_list">/v2.php?_r=course%2Flist'), '学生端下拉课程应显示选课页');
 
         [$code, $html] = http('GET', BASE . '/v2.php?_r=system/menus&tab=admin&tenant=demo');
         assert_same(200, $code, '管理端菜单页应 200');
         assert_true(str_contains($html, '/v2.php?_r=course'), '管理端课程应显示新路由 course');
+        assert_true(str_contains($html, '<option value="index.php?action=course_list">/v2.php?_r=course · '), '管理端下拉课程应显示课程管理');
         assert_same(0, preg_match('~<td style="word-break:break-all;font-size:12px"[^>]*>\s*index\.php\?action=~', $html), '链接列不应再直接显示旧版地址');
-        assert_true(str_contains($html, 'title="原始菜单键：index.php?action='), '原始菜单键仅保留在悬停提示中');
+        assert_same(0, preg_match('~title="原始菜单键：index\.php\?action=~', $html), '悬停提示不应再暴露旧版地址');
+        assert_true(!str_contains($html, '数据库保留旧版 <code>index.php?action='), '说明文字不应再出现旧版地址');
+        assert_true(str_contains($html, '<optgroup label='), '新增菜单下拉应按分组渲染');
+        assert_same(0, preg_match('~<option value=""></option>~', $html), '下拉不应再有空选项');
     });
 
     test('HTTP：二维码端点输出 PNG', function (): void {
