@@ -6,6 +6,10 @@
 use Plugin\portal\PortalPlugin;
 
 require __DIR__ . '/_layout.php';
+// 旧 renderFooter（modules/functions.php:3321）同页双角色：管理员/老师挂管理底栏、学员挂学员底栏。
+// 管理端底栏「我的」指向本页，写死学员底栏会让管理端入口错配（同 message_list，2026-12-11）。
+require_once __DIR__ . '/_admin_layout.php';
+$isAdminCtx = in_array((int)\App\Auth\Session::get('role', 0), [2, 3], true);
 
 $name = trim((string)($userInfo['real_name'] ?? ''));
 if ($name === '') {
@@ -310,4 +314,4 @@ portal_layout_header('个人中心', 'page-mine', '/assets/portal/css/mine.css?v
 </script>
 <?php endif; ?>
 
-<?php portal_layout_footer('user_center'); ?>
+<?php if ($isAdminCtx) { admin_layout_footer_nav(); } else { portal_layout_footer('user_center'); } ?>

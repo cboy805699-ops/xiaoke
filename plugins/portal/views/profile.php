@@ -7,6 +7,9 @@ use App\Core\Csrf;
 use Plugin\portal\PortalPlugin;
 
 require __DIR__ . '/_layout.php';
+// 与 user_center 同源：旧 renderFooter 同页双角色，管理员/老师挂管理底栏
+require_once __DIR__ . '/_admin_layout.php';
+$isAdminCtx = in_array((int)\App\Auth\Session::get('role', 0), [2, 3], true);
 
 $name = trim((string)($userInfo['real_name'] ?? ''));
 if ($name === '') {
@@ -185,4 +188,4 @@ portal_layout_header('修改资料', 'page-mine page-profile', '/assets/portal/c
 })();
 </script>
 
-<?php portal_layout_footer('user_center'); ?>
+<?php if ($isAdminCtx) { admin_layout_footer_nav(); } else { portal_layout_footer('user_center'); } ?>
