@@ -3,16 +3,16 @@
  *
  * 两端只切换菜单数据，不改视觉：同高度、同图标字号、同激活色、同红点。
  * 由 _admin_layout.php 与 portal/views/_layout.php 共同引入。
- * 注意：这里使用独立 token，避免 ui-kit.css 的蓝色 --xk-primary 与
- * admin.css 的绿色 --xk-primary 造成两套激活色。
- * E0-b：按旧版底栏尺寸与蓝色激活态对齐，token 仍保持独立。
+ * 注意：底栏几何/灰阶 token 保持独立；激活色已接入皮肤系统
+ * （--xk-footer-active 引用 --xk-primary），换肤时底栏随全局联动。
+ * E0-b：按旧版底栏尺寸与蓝色激活态对齐，回退值保持旧版蓝。
  */
 :root {
   --xk-footer-h: 62px;
   --xk-footer-bg: #ffffff;
   --xk-footer-line: rgba(26, 31, 54, 0.06);
   --xk-footer-ink: #9aa3b5;
-  --xk-footer-active: #1e6bff;
+  --xk-footer-active: var(--xk-primary, #1e6bff);
   --xk-footer-dot: #ff4d4f;
   --xk-footer-icon: 20px;
   --xk-footer-label: 11px;
