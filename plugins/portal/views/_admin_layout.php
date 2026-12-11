@@ -29,7 +29,7 @@ function admin_layout_icon_css(): string
 /** 两端共用的底部导航样式（管理端 / 学员端唯一视觉源） */
 function admin_layout_footer_css(): string
 {
-    return '/assets/portal/css/footer-nav.css?v=20261211u';
+    return '/assets/portal/css/footer-nav.css?v=20261211v';
 }
 
 /** 当前登录用户展示名（导航右侧；未登录返回空串） */

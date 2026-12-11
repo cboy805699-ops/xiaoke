@@ -80,9 +80,8 @@
   transform: none;
 }
 
-/* 学员端底栏几何统一（用户裁定 2026-12-11）：430px 居中悬浮条。
-   管理端（.admin-footer-nav）保持全宽，不受影响。 */
-.footer-nav:not(.admin-footer-nav) {
+/* 底栏几何统一（用户裁定 2026-12-11，含管理端）：430px 居中悬浮条 */
+.xk-footer-nav.footer-nav {
   max-width: 430px;
   left: 50%;
   transform: translateX(-50%);
