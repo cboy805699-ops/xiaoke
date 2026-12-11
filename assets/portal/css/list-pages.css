@@ -13,9 +13,9 @@ body.page-list {
     background: #f2f5f9 !important;
 }
 body.page-list .content {
-    padding: 0 !important;
-    max-width: none;
-    margin: 0;
+    padding: 0 16px !important;
+    max-width: 1100px; /* 用户裁定：内容区中等宽度居中（原 none 全宽） */
+    margin: 0 auto;
     min-height: auto;
     background: transparent !important;
     background-image: none !important;
@@ -24,8 +24,8 @@ body.page-list .content {
 body.page-list .header,
 body.page-list .header.student-header,
 body.page-list .header.admin-header {
-    max-width: none;
-    margin: 0;
+    max-width: 1100px;
+    margin: 0 auto;
 }
 body.page-list .footer-nav {
     background: #fff !important;

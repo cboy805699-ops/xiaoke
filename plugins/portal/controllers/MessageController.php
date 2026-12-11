@@ -95,7 +95,7 @@ final class MessageController
         Response::html(view('portal::message_list', [
             'pageTitle' => '消息通知',
             'bodyClass' => 'page-list page-messages',
-            'extraCssFile' => '/assets/portal/css/list-pages.css?v=20261211x',
+            'extraCssFile' => '/assets/portal/css/list-pages.css?v=20261211ab',
             'flash' => CourseS::flashGet(),
             'messages' => $result['rows'],
             'total' => $result['total'],

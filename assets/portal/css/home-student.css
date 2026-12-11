@@ -18,10 +18,10 @@ body.page-home-student .content {
     padding-top: 0 !important;
     padding-bottom: 0 !important;
     background: transparent;
-    max-width: 430px;
+    max-width: 1100px; /* 用户裁定：内容区中等宽度（原 430 手机模拟框宽） */
     margin: 0 auto;
     min-height: 100vh;
-    box-shadow: 0 0 0 1px rgba(11, 31, 58, 0.06), 0 24px 60px rgba(11, 31, 58, 0.12);
+    box-shadow: none;
     background: var(--hs-canvas);
 }
 
@@ -29,7 +29,7 @@ body.page-home-student .header.student-header,
 body.page-home-student .header {
     background: var(--xk-grad, linear-gradient(90deg, var(--xk-primary, #1e6bff) 0%, #6a5cff 52%, #8b5cf6 100%)) !important;
     box-shadow: 0 4px 18px rgba(30, 107, 255, 0.28) !important;
-    max-width: 430px;
+    max-width: 1100px;
     margin: 0 auto;
     width: 100%;
     left: auto;
