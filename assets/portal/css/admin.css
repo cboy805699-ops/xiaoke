@@ -978,8 +978,9 @@ body.admin-backend textarea:focus {
   border-color: var(--xk-focus-border);
   box-shadow: var(--xk-focus-ring);
 }
-/* 容器宽度对齐旧 .container（style.css:3386 ≥1024px 视口取 1024px） */
-body.admin-backend .xk-wrap { max-width: 1024px; }
+/* 容器宽度：2026-12-11 用户裁定管理端主内容拉开铺满（撤销旧 .container 1024 对齐），
+   保留基础规则 padding 0 20px 作为两侧最小留白 */
+body.admin-backend .xk-wrap { max-width: none; }
 
 /* ---- 旧分页（css/style.css:2619-2808 renderPagination 配套样式原值移植） ---- */
 body.admin-backend .pagination { display: block; margin-top: 12px; padding: 0; }
