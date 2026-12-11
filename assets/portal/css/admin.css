@@ -1157,9 +1157,11 @@ body.admin-backend .sl-hours {
 body.admin-backend .sl-hours span { font-size: 11px; font-weight: 600; color: #94a3b8; }
 body.admin-backend .sl-hours.is-warn { color: #d97706; }
 body.admin-backend .sl-hours.is-low { color: #dc2626; }
-body.admin-backend .sl-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-body.admin-backend .sl-actions.is-simple { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-body.admin-backend .sl-act {
+/* 卡片行操作区 = 旧 .sl-actions / .sl-act（原值移植；2026-12-11 双形态改造时 scoped 到 .sl-list，
+   修复 width:100% 泄漏到桌面表格 a 按钮导致的横向溢出） */
+body.admin-backend .sl-list .sl-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+body.admin-backend .sl-list .sl-actions.is-simple { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.admin-backend .sl-list .sl-act {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1177,11 +1179,11 @@ body.admin-backend .sl-act {
   white-space: nowrap;
   box-sizing: border-box;
 }
-body.admin-backend .sl-act.is-main { background: var(--xk-teal); border-color: var(--xk-teal); color: #fff; }
-body.admin-backend .sl-act:hover { background: var(--xk-hover-soft); color: var(--xk-primary-hover); border-color: var(--xk-hover-border); text-decoration: none; }
-body.admin-backend .sl-act.is-main:hover { background: var(--xk-teal-light); border-color: var(--xk-teal-light); color: #fff; }
-body.admin-backend .sl-more { position: relative; min-width: 0; }
-body.admin-backend .sl-more-menu {
+body.admin-backend .sl-list .sl-act.is-main { background: var(--xk-teal); border-color: var(--xk-teal); color: #fff; }
+body.admin-backend .sl-list .sl-act:hover { background: var(--xk-hover-soft); color: var(--xk-primary-hover); border-color: var(--xk-hover-border); text-decoration: none; }
+body.admin-backend .sl-list .sl-act.is-main:hover { background: var(--xk-teal-light); border-color: var(--xk-teal-light); color: #fff; }
+body.admin-backend .sl-list .sl-more { position: relative; min-width: 0; }
+body.admin-backend .sl-list .sl-more-menu {
   display: none;
   position: absolute;
   right: 0;
@@ -1194,10 +1196,10 @@ body.admin-backend .sl-more-menu {
   z-index: 40;
   overflow: hidden;
 }
-body.admin-backend .sl-more.is-open .sl-more-menu { display: block; }
-body.admin-backend .sl-more-menu a { display: block; padding: 10px 12px; font-size: 13px; color: #334155; text-decoration: none; }
-body.admin-backend .sl-more-menu a:hover { background: #f8fafc; text-decoration: none; }
-body.admin-backend .sl-more-menu a.is-danger { color: #dc2626; border-top: 1px solid #f1f5f9; }
+body.admin-backend .sl-list .sl-more.is-open .sl-more-menu { display: block; }
+body.admin-backend .sl-list .sl-more-menu a { display: block; padding: 10px 12px; font-size: 13px; color: #334155; text-decoration: none; }
+body.admin-backend .sl-list .sl-more-menu a:hover { background: #f8fafc; text-decoration: none; }
+body.admin-backend .sl-list .sl-more-menu a.is-danger { color: #dc2626; border-top: 1px solid #f1f5f9; }
 body.admin-backend .sl-member { position: relative; }
 body.admin-backend .sl-member-btn {
   width: 36px;
@@ -1775,3 +1777,12 @@ body.admin-backend .sl-batch-del {
   background: #fff; color: var(--xk-danger); font-size: 12px; cursor: pointer;
 }
 body.admin-backend .sl-batch-del:hover { background: #fef2f2; }
+
+/* ==================== 学生列表双形态（2026-12-11 手机端修复） ====================
+   桌面 ≥721px：sl-table-wrap 表格（2026-12-11 整页重排形态）；
+   手机 ≤720px：sl-list 卡片行（旧版原样回退，样式 = 623e7c1 之前原值，scoped 到 .sl-list）。 */
+body.admin-backend .sl-list { display: none; }
+@media (max-width: 720px) {
+  body.admin-backend .sl-table-wrap { display: none; }
+  body.admin-backend .sl-list { display: flex; flex-direction: column; }
+}

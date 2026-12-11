@@ -138,6 +138,7 @@ $editReturnQuery = $listQuery($page);
       </div>
     <?php endif; ?>
 
+    <div class="sl-table-wrap">
     <table class="xk-table sl-table">
       <colgroup>
         <?php if ($isAdmin): ?><col style="width:4%"><?php endif; ?>
@@ -203,10 +204,64 @@ $editReturnQuery = $listQuery($page);
       <?php endforeach; ?>
       </tbody>
     </table>
+    </div>
 
     <?php if ($isAdmin): ?>
     </form>
     <?php endif; ?>
+
+    <?php // 手机端卡片形态（旧 sl-row 原样回退；桌面由 CSS 隐藏，见 admin.css sl-cards 段） ?>
+    <div class="sl-list">
+    <?php foreach ($rows as $row):
+        $sid = (int)$row['id'];
+        $remaining = (float)$row['remaining'];
+        $hoursClass = $remaining <= 3 ? 'is-low' : ($remaining <= 10 ? 'is-warn' : '');
+        $isNew = empty($row['new_viewed']) && strtotime((string)$row['created_at']) > time() - 7 * 86400;
+        $teacherNames = array_values(array_unique(array_filter($teachers[$sid] ?? [], static fn ($v) => (string)$v !== '')));
+        $subParts = [];
+        if ((string)$row['phone'] !== '') $subParts[] = (string)$row['phone'];
+        if ($teacherNames !== []) $subParts[] = implode('、', $teacherNames);
+    ?>
+        <div class="sl-row">
+            <div class="sl-row-main">
+                <?php if ($isAdmin): ?>
+                <label class="sl-check">
+                    <input type="checkbox" name="student_ids[]" value="<?= e((string)$sid) ?>" class="student-checkbox" form="batchForm">
+                </label>
+                <?php endif; ?>
+                <div class="sl-info">
+                    <div class="sl-name">
+                        <?= e((string)$row['real_name']) ?>
+                        <?php if ($isNew): ?><em class="sl-tag">新生</em><?php endif; ?>
+                        <?php if ((int)$row['status'] === 0): ?><em class="sl-tag is-off">禁用</em><?php endif; ?>
+                    </div>
+                    <?php if ($subParts !== []): ?>
+                    <div class="sl-sub"><?= e(implode(' · ', $subParts)) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="sl-hours <?= $hoursClass ?>"><?= e(PortalService::formatHours($remaining)) ?><span>课时</span></div>
+            </div>
+            <div class="sl-actions<?= $isAdmin ? '' : ' is-simple' ?>">
+                <a class="sl-act is-main" href="<?= e(TenantResolver::url('student/detail/' . $sid)) ?>">详情</a>
+                <?php if ($isAdmin): ?>
+                <a class="sl-act" href="<?= e(TenantResolver::url('student/edit/' . $sid, $editReturnQuery)) ?>">编辑</a>
+                <a class="sl-act" href="<?= e(TenantResolver::url('student/send-reminder', ['id' => $sid])) ?>">提醒</a>
+                <div class="sl-more">
+                    <button type="button" class="sl-act sl-more-btn">更多</button>
+                    <div class="sl-more-menu">
+                        <a href="<?= e(TenantResolver::url('student/gift-hours', ['id' => $sid])) ?>">赠课</a>
+                        <a href="<?= e(TenantResolver::url('student/refund', ['id' => $sid])) ?>">退费</a>
+                        <a class="is-danger" href="<?= e(TenantResolver::url('student/delete/' . $sid)) ?>"
+                           onclick="return confirm('确定删除该学生吗？删除后可在回收站恢复。')">删除</a>
+                    </div>
+                </div>
+                <?php else: ?>
+                <a class="sl-act" href="<?= e(TenantResolver::url('student/send-reminder', ['id' => $sid])) ?>">提醒</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endforeach; ?>
+    </div>
 
     <?php xk_legacy_pagination($total, $page, $perPage, 'student', $listQuery($page)); ?>
     <?php endif; ?>
