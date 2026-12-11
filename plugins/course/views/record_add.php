@@ -2,14 +2,15 @@
 /**
  * 消课录入（R3-4k 视觉还原 · 旧 pages/course_record_add.php:406-752 cra-* 三卡表单 + 拼音分组索引条）。
  * 功能契约不变：AJAX 契约逐字段等价（ajax_get_students / ajax_check_duplicate）、
- * POST 字段（student_ids[]/course_id/hours/remark/selected_teacher_id/student_points[]）+ CSRF 不变。
- * 差异备案：旧版管理员「补录上课日期 class_date」依赖旧控制器日期口径（deduct 带补录参数），
- * 新控制器 R::deduct 无补录参数，故不渲染该字段（避免假功能）。
+ * POST 字段（student_ids[]/course_id/hours/remark/selected_teacher_id/student_points[]/class_date）+ CSRF 不变。
+ * 补录（2026-12-11）：管理员「上课日期 class_date」字段按旧版原样渲染；留空=现在，选过去日期=补录
+ * （记录挂到该日 23:59、备注自动加【补录MM-DD】前缀、>3天不推微信）。
  *
  * @var string $error
  * @var array $pointsPresets
  * @var bool $isAdmin
  * @var int $uid
+ * @var string $classDate @var string $classDatePrefill
  */
 use App\Core\Csrf;
 
@@ -74,6 +75,15 @@ $e = 'htmlspecialchars';
 
         <div class="cra-card">
             <div class="cra-section-title"><i class="fa-solid fa-sliders"></i>消课设置</div>
+            <?php if ($isAdmin): ?>
+            <div class="cra-field">
+                <label for="class_date">上课日期 <span style="font-weight:normal;color:#999;">（留空=现在；仅补录过去的课才选日期）</span></label>
+                <input type="date" name="class_date" id="class_date"
+                       value="<?= $e(($classDate ?? '') !== '' ? $classDate : ($classDatePrefill ?? '')) ?>"
+                       max="<?= $e(date('Y-m-d')) ?>"
+                       min="<?= $e(date('Y-m-d', strtotime('-180 days'))) ?>">
+            </div>
+            <?php endif; ?>
             <div class="cra-field">
                 <label for="hours">节课数</label>
                 <input type="number" name="hours" id="hours" step="1" min="1" value="1" required>
@@ -124,6 +134,10 @@ function loadStudents() {
     if (teacherId) {
         url += '&teacher_id=' + encodeURIComponent(teacherId);
     }
+    var classDateEl = document.getElementById('class_date');
+    if (classDateEl && classDateEl.value) {
+        url += '&class_date=' + encodeURIComponent(classDateEl.value);
+    }
 
     fetch(url, { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
@@ -136,6 +150,11 @@ document.getElementById('course_id').addEventListener('change', function () { lo
 document.getElementById('filter_teacher_id').addEventListener('change', function () {
     if (document.getElementById('course_id').value) { loadStudents(); }
 });
+<?php if ($isAdmin): ?>
+document.getElementById('class_date').addEventListener('change', function () {
+    if (document.getElementById('course_id').value) { loadStudents(); }
+});
+<?php endif; ?>
 
 function renderStudents(students, todayCount, otherCount) {
     var container = document.getElementById('student_container');
@@ -304,12 +323,18 @@ document.getElementById('deductForm').addEventListener('submit', function (e) {
 
     var url = <?= json_encode($ajaxDuplicateUrl, JSON_UNESCAPED_UNICODE) ?>;
     url += (url.indexOf('?') >= 0 ? '&' : '?') + 'course_id=' + encodeURIComponent(courseId) + '&student_ids=' + encodeURIComponent(studentIds.join(','));
+    var classDateEl = document.getElementById('class_date');
+    var dayText = '今日';
+    if (classDateEl && classDateEl.value) {
+        url += '&class_date=' + encodeURIComponent(classDateEl.value);
+        dayText = classDateEl.value;
+    }
     fetch(url, { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (response) {
             if (response.has_duplicate) {
                 var studentNames = response.students.join('、');
-                alert('以下学生今日已在该课程销过课：' + studentNames + '\n\n请选择其他学生。');
+                alert('以下学生 ' + dayText + ' 已在该课程销过课：' + studentNames + '\n\n请选择其他学生。');
             } else {
                 form.submit();
             }

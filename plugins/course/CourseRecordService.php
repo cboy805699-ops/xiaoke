@@ -133,11 +133,22 @@ final class CourseRecordService
     // ---- 销课（旧 deductHours，functions.php:2435） ----
 
     /**
+     * 补录（旧 functions.php:2438）：$classDate 留空或=今天 → 按当前时间（原逻辑不变）；
+     * 仅早于今天才视为补录，记录挂到该日 23:59。非法或未来日期一律回退当前时间。
+     * 补录超过 3 天的课程不推送微信订阅消息（仍写站内信），避免学员隔多日收到"今天上课"的困惑。
      * @return array{success:bool,message:string,record_id?:int}
      */
-    public static function deduct(int $studentId, float $hours, int $courseId, int $operatorId, string $remark = '', ?int $customPoints = null): array
+    public static function deduct(int $studentId, float $hours, int $courseId, int $operatorId, string $remark = '', ?int $customPoints = null, string $classDate = ''): array
     {
         $ts = self::tenantAnd();
+        // 补录日期口径（旧 deductHours 原样移植）
+        $classDate = trim($classDate);
+        if ($classDate !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $classDate) || $classDate > date('Y-m-d'))) {
+            $classDate = '';
+        }
+        $isBackfill = ($classDate !== '' && $classDate < date('Y-m-d'));
+        $recordCreatedAt = $isBackfill ? $classDate . ' 23:59:00' : date('Y-m-d H:i:s');
+        $msgTime = $isBackfill ? $classDate : date('Y-m-d H:i');
         // 旧版口径：校验在事务外（C7 决策：保持等价，不顺手加固）
         $studentCourse = Db::first(
             'SELECT id FROM student_courses WHERE student_id = ? AND course_id = ?' . $ts . ' LIMIT 1',
@@ -167,7 +178,7 @@ final class CourseRecordService
 
         $newRemaining = $remaining - $hours;
 
-        $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $newRemaining, $customPoints, $ts) {
+        $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $newRemaining, $customPoints, $ts, $recordCreatedAt, $msgTime) {
             // 同步更新 users 表（保持向后兼容，旧版同款写法）
             $student = Db::first('SELECT used_lessons FROM users WHERE id = ?' . $ts . ' FOR UPDATE', [$studentId]);
             Db::update(
@@ -187,13 +198,14 @@ final class CourseRecordService
                 'record_type' => self::RECORD_TYPE_DEDUCT,
                 'remark' => $remark,
                 'tenant_id' => self::tid(),
+                'created_at' => $recordCreatedAt,
             ]);
 
             Db::insert('messages', [
                 'sender_id' => 0,
                 'receiver_id' => $studentId,
                 'title' => '销课通知',
-                'content' => date('Y-m-d H:i') . ' 上了一节 ' . (($course['name'] ?? '') ?: '课') . '，授课老师：' . (($teacher['real_name'] ?? '') ?: '未知') . '。剩余 ' . $newRemaining . ' 节课。',
+                'content' => $msgTime . ' 上了一节 ' . (($course['name'] ?? '') ?: '课') . '，授课老师：' . (($teacher['real_name'] ?? '') ?: '未知') . '。剩余 ' . $newRemaining . ' 节课。',
                 'msg_type' => self::MSG_TYPE_CLASS,
                 'is_read' => 0,
                 'tenant_id' => self::tid(),
@@ -209,7 +221,7 @@ final class CourseRecordService
                     'reference_id' => $recordId,
                     'description' => '上课积分：' . (($course['name'] ?? '') ?: '课程'),
                     'tenant_id' => self::tid(),
-                    'created_at' => date('Y-m-d H:i:s'),
+                    'created_at' => $recordCreatedAt,
                 ]);
             }
 
@@ -219,17 +231,20 @@ final class CourseRecordService
         self::lowLessonNotify($studentId);
 
         // 微信订阅消息：消课后通知学员（未绑定微信或无订阅额度时静默跳过；旧版同款容错）
-        try {
-            \SubscribeService::notifyLessonConsumed(
-                $studentId,
-                (string)($course['name'] ?? ''),
-                (float)$hours,
-                (float)$newRemaining,
-                (string)($teacher['real_name'] ?? ''),
-                $remark
-            );
-        } catch (\Throwable $e) {
-            // 静默
+        // 补录超过3天的课程不推送，避免学员隔多日收到"今天上课"的困惑（旧 functions.php:2538）
+        if (!$isBackfill || strtotime($classDate) >= strtotime('-3 days')) {
+            try {
+                \SubscribeService::notifyLessonConsumed(
+                    $studentId,
+                    (string)($course['name'] ?? ''),
+                    (float)$hours,
+                    (float)$newRemaining,
+                    (string)($teacher['real_name'] ?? ''),
+                    $remark
+                );
+            } catch (\Throwable $e) {
+                // 静默
+            }
         }
 
         return ['success' => true, 'message' => '销课成功', 'record_id' => $recordId];
@@ -456,7 +471,7 @@ final class CourseRecordService
      * AJAX 学生列表（旧 ajax_get_students）：
      * @return array{students:list<array>,today_count:int,other_count:int}
      */
-    public static function deductibleStudents(int $courseId, int $filterTeacherId, int $operatorId, bool $operatorIsTeacher, bool $showAll): array
+    public static function deductibleStudents(int $courseId, int $filterTeacherId, int $operatorId, bool $operatorIsTeacher, bool $showAll, string $classDate = ''): array
     {
         $ts = self::tenantAnd();
         $classTimes = Db::select('SELECT id, day_of_week, start_time, end_time FROM class_times WHERE status = 1' . $ts);
@@ -507,6 +522,13 @@ final class CourseRecordService
 
         $today = date('Y-m-d');
         $todayWeekday = (int)date('N');
+        // 补录模式（旧 ajax_get_students 口径）：管理员指定早于今天的日期 → "已销课"检查与分组都按所选日期，
+        // 补录模式下不分今日/其他，全部平铺（has_class_today=true）
+        $checkDay = $today;
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $classDate) && $classDate <= $today) {
+            $checkDay = $classDate;
+        }
+        $isBackfill = ($checkDay < $today);
 
         foreach ($studentsData as $s) {
             $sid = (int)$s['id'];
@@ -518,10 +540,10 @@ final class CourseRecordService
             if ($hasPurchased <= 0) {
                 continue;
             }
-            // ② 今日该课程未销课
+            // ② 所选日期（补录）或今日该课程未销课
             $todayDeduct = Db::first(
                 'SELECT id FROM course_records WHERE student_id = ? AND course_id = ? AND record_type = ? AND DATE(created_at) = ?' . $ts,
-                [$sid, $courseId, self::RECORD_TYPE_DEDUCT, $today]
+                [$sid, $courseId, self::RECORD_TYPE_DEDUCT, $checkDay]
             );
             if ($todayDeduct) {
                 continue;
@@ -529,8 +551,8 @@ final class CourseRecordService
 
             $remaining = self::remainingHours($sid);
 
-            // ③ 今日是否有课（class_time JSON 含今日时段）
-            $hasClassToday = false;
+            // ③ 今日是否有课（class_time JSON 含今日时段）；补录模式不分组，全部平铺
+            $hasClassToday = $isBackfill;
             $timeLabels = [];
             if (!empty($s['class_time'])) {
                 $ctIds = json_decode((string)$s['class_time'], true);
@@ -591,11 +613,16 @@ final class CourseRecordService
         ];
     }
 
-    /** AJAX 查重（旧 ajax_check_duplicate）：今日该课程已销学生姓名列表 */
-    public static function duplicateToday(array $studentIds, int $courseId): array
+    /** AJAX 查重（旧 ajax_check_duplicate）：所选日期（补录）或今日该课程已销学生姓名列表 */
+    public static function duplicateToday(array $studentIds, int $courseId, string $classDate = ''): array
     {
         $ts = self::tenantAnd();
         $today = date('Y-m-d');
+        // 补录模式（旧 ajax_check_duplicate 口径）：查重按所选日期；留空或今天 = 原逻辑
+        $checkDay = $today;
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $classDate) && $classDate <= $today) {
+            $checkDay = $classDate;
+        }
         $names = [];
         foreach ($studentIds as $sid) {
             $sid = (int)$sid;
@@ -604,7 +631,7 @@ final class CourseRecordService
             }
             $exists = Db::first(
                 'SELECT id FROM course_records WHERE student_id = ? AND course_id = ? AND record_type = ? AND DATE(created_at) = ?' . $ts,
-                [$sid, $courseId, self::RECORD_TYPE_DEDUCT, $today]
+                [$sid, $courseId, self::RECORD_TYPE_DEDUCT, $checkDay]
             );
             if ($exists) {
                 $stu = Db::first('SELECT real_name FROM users WHERE id = ?' . $ts, [$sid]);

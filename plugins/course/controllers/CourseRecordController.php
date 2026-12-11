@@ -506,7 +506,8 @@ final class CourseRecordController
             'dayGroups' => $dayGroups,
             'groupByTeacher' => $groupByTeacher,
             'listUrl' => $this->url('records'),
-            'addUrl' => $this->url('record-add'),
+            // 补录该日（旧 course_record.php:648）：带上所选日期，录入页自动预填上课日期
+            'addUrl' => $this->url('record-add', $selectedDay !== '' ? ['class_date' => $selectedDay] : []),
             'flash' => S::flashGet(),
         ]));
     }
@@ -527,6 +528,14 @@ final class CourseRecordController
             $pointsPresets = [5, 10, 15, 20];
         }
 
+        // 补录日期预填（旧 course_record_add.php:16-20）：仅当从消课记录页「补录该日」带来
+        // 严格早于今天的日期时才填；否则留空=正常消课
+        $prefillDate = trim((string)$req->query('class_date', ''));
+        if ($prefillDate !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $prefillDate) || $prefillDate >= date('Y-m-d') || $prefillDate < date('Y-m-d', strtotime('-180 days')))) {
+            $prefillDate = '';
+        }
+        $classDate = '';
+
         if ($req->isPost()) {
             $studentIds = array_unique(array_map('intval', (array)$req->input('student_ids', [])));
             $courseId = (int)$req->input('course_id', 0);
@@ -535,6 +544,27 @@ final class CourseRecordController
             $selectedTeacherId = (int)$req->input('selected_teacher_id', 0);
             $pointsMap = is_array($req->input('student_points', [])) ? (array)$req->input('student_points', []) : [];
             $pointsCustomMap = is_array($req->input('student_points_custom', [])) ? (array)$req->input('student_points_custom', []) : [];
+
+            // 补录：上课日期（旧 course_record_add.php:32-51，仅管理员可指定）。
+            // 留空或选今天 = 正常消课（按当前时间）；选过去日期 = 补录
+            if ($isAdmin) {
+                $rawDate = trim((string)$req->input('class_date', ''));
+                if ($rawDate !== '') {
+                    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate)) {
+                        $error = '上课日期格式无效';
+                    } elseif ($rawDate > date('Y-m-d')) {
+                        $error = '补录日期不能晚于今天';
+                    } elseif ($rawDate < date('Y-m-d', strtotime('-180 days'))) {
+                        $error = '仅支持补录180天内的课程';
+                    } else {
+                        $classDate = $rawDate;
+                    }
+                }
+            }
+            if ($classDate !== '' && $classDate < date('Y-m-d')) {
+                // 仅补录过去日期时自动加【补录MM-DD】前缀，便于在明细与导出中识别；选今天不加
+                $remark = '【补录' . substr($classDate, 5) . '】' . $remark;
+            }
 
             $resolveStudentPoints = static function (int $sid) use ($pointsMap, $pointsCustomMap): int {
                 $raw = (string)($pointsMap[$sid] ?? '0');
@@ -549,7 +579,9 @@ final class CourseRecordController
 
             $operatorId = $selectedTeacherId > 0 ? $selectedTeacherId : $uid;
 
-            if ($studentIds === []) {
+            if ($error !== '') {
+                // 补录日期校验未通过，直接落到页面显示错误（旧 course_record_add.php:80 口径）
+            } elseif ($studentIds === []) {
                 $error = '请选择至少一个学生';
             } elseif ($courseId <= 0) {
                 $error = '请选择课程';
@@ -559,7 +591,7 @@ final class CourseRecordController
                 $successCount = 0;
                 $failCount = 0;
                 foreach ($studentIds as $sid) {
-                    $result = R::deduct($sid, $hours, $courseId, $operatorId, $remark, $resolveStudentPoints($sid));
+                    $result = R::deduct($sid, $hours, $courseId, $operatorId, $remark, $resolveStudentPoints($sid), $classDate);
                     $result['success'] ? $successCount++ : $failCount++;
                 }
                 $message = "操作完成：成功 {$successCount} 个";
@@ -571,21 +603,22 @@ final class CourseRecordController
             }
         }
 
-        // AJAX：可销课学生列表（旧 ajax_get_students）
+        // AJAX：可销课学生列表（旧 ajax_get_students）——补录模式下查重与分组按所选日期
         if ($req->query('ajax_get_students')) {
             Response::json(R::deductibleStudents(
                 (int)$req->query('course_id', 0),
                 (int)$req->query('teacher_id', 0),
                 $uid,
                 $isTeacher,
-                (bool)(int)$req->query('show_all', 0)
+                (bool)(int)$req->query('show_all', 0),
+                trim((string)$req->query('class_date', ''))
             ));
         }
 
-        // AJAX：今日销课查重（旧 ajax_check_duplicate）
+        // AJAX：销课查重（旧 ajax_check_duplicate）——补录模式按所选日期
         if ($req->query('ajax_check_duplicate')) {
             $ids = array_unique(array_filter(array_map('intval', explode(',', (string)$req->query('student_ids', '')))));
-            $names = R::duplicateToday($ids, (int)$req->query('course_id', 0));
+            $names = R::duplicateToday($ids, (int)$req->query('course_id', 0), trim((string)$req->query('class_date', '')));
             Response::json(['has_duplicate' => $names !== [], 'students' => $names]);
         }
 
@@ -617,6 +650,8 @@ final class CourseRecordController
             'teachers' => $teachers,
             'courses' => $courses,
             'selectedCourseId' => (int)$req->query('course_id', 0),
+            'classDate' => $classDate,
+            'classDatePrefill' => $prefillDate,
             'actionUrl' => $this->url('record-add'),
             'ajaxStudentsUrl' => $this->url('record-add', ['ajax_get_students' => 1]),
             'ajaxDuplicateUrl' => $this->url('record-add', ['ajax_check_duplicate' => 1]),
