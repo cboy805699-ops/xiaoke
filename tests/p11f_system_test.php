@@ -306,6 +306,8 @@ if ($alive) {
         assert_true(str_contains($html, '/v2.php?_r=portal%2Fhome'), '学生端首页应显示新路由 portal/home');
         assert_true(str_contains($html, '/v2.php?_r=course%2Fmine'), '学生端我的课程应显示新路由 course/mine');
         assert_true(str_contains($html, '<option value="index.php?action=course_list">/v2.php?_r=course%2Flist'), '学生端下拉课程应显示选课页');
+        assert_same(1, substr_count($html, 'id="ml-sort-form"'), '排序表单应独立于菜单表格（修复 form 嵌套致保存排序失效）');
+        assert_true(str_contains($html, 'form="ml-sort-form" name="sort_orders['), '排序输入框应经 form 属性关联排序表单');
 
         [$code, $html] = http('GET', BASE . '/v2.php?_r=system/menus&tab=admin&tenant=demo');
         assert_same(200, $code, '管理端菜单页应 200');

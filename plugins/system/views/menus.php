@@ -61,15 +61,12 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
 </div>
 <div class="ml-card">
   <div class="ml-card-title"><i class="fa-solid fa-list"></i> <?= $tab === 'admin' ? '管理端' : '学生端' ?>菜单列表</div>
-  <form method="POST" action="<?= e($base) ?>">
-    <?= Csrf::field() ?>
-    <input type="hidden" name="action" value="sort"><input type="hidden" name="tab" value="<?= e($tab) ?>">
-    <table style="margin-top:10px">
+  <table style="margin-top:10px">
       <thead><tr><th>排序</th><th>名称</th><th>图标</th><th>实际打开地址</th><th>显示</th><th>操作</th></tr></thead>
       <tbody>
       <?php foreach ($menus as $m): ?>
         <tr>
-          <td><input name="sort_orders[<?= (int)$m['id'] ?>]" value="<?= (int)$m['sort_order'] ?>" style="width:60px"></td>
+          <td><input form="ml-sort-form" name="sort_orders[<?= (int)$m['id'] ?>]" value="<?= (int)$m['sort_order'] ?>" style="width:60px"></td>
           <td><?= e($m['name']) ?></td><td><code><?= e($m['icon']) ?></code></td>
           <td style="word-break:break-all;font-size:12px"><?= e($m['route'] ?? $m['url']) ?></td>
           <td><?= !empty($m['is_visible']) ? '是' : '否' ?></td>
@@ -87,8 +84,13 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
       </tbody>
     </table>
     <p class="muted" style="margin-top:10px;font-size:12px">链接列与新增下拉框均显示新程序实际打开地址；菜单底层标识由系统维护，无需手动填写。</p>
-    <div style="margin-top:10px"><button type="submit" class="ml-btn primary"><i class="fa-solid fa-save"></i> 保存排序</button></div>
-  </form>
+    <!-- 行内显隐/删除为独立 form；排序 input 经 form 属性关联本 form，
+         避免 form 嵌套被浏览器提前闭表单致"保存排序"失效（旧版此处为 type=button+JS） -->
+    <form id="ml-sort-form" method="POST" action="<?= e($base) ?>">
+      <?= Csrf::field() ?>
+      <input type="hidden" name="action" value="sort"><input type="hidden" name="tab" value="<?= e($tab) ?>">
+      <div style="margin-top:10px"><button type="submit" class="ml-btn primary"><i class="fa-solid fa-save"></i> 保存排序</button></div>
+    </form>
 </div>
 <div class="ml-card">
   <div class="ml-card-title"><i class="fa-solid fa-plus"></i> 新增<?= $tab === 'admin' ? '管理端' : '学生端' ?>菜单</div>
