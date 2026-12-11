@@ -1729,3 +1729,49 @@ body.admin-backend .xk-link-btn.is-settle:hover { background: #fef3cd; border-co
     opacity: .65;
     cursor: default;
 }
+
+/* 页头主操作按钮（实底主色，如「+ 添加学生」；与 .xk-btn-head 同族） */
+body.admin-backend .xk-btn-head.is-primary {
+  background: var(--xk-primary-hover);
+  border-color: var(--xk-primary-hover);
+  color: #fff;
+}
+body.admin-backend .xk-btn-head.is-primary i { color: #fff; }
+body.admin-backend .xk-btn-head.is-primary:hover { background: var(--xk-primary-active); border-color: var(--xk-primary-active); color: #fff; }
+
+/* 学生列表桌面表格化（sl-row 卡片布局的桌面替代；2026-12-11 整页重排） */
+body.admin-backend .sl-table { table-layout: fixed; }
+body.admin-backend .sl-table .sl-name { font-weight: 600; color: var(--xk-text); }
+body.admin-backend .sl-table .sl-sub { color: var(--xk-text-2); font-size: 12px; margin-top: 2px; }
+body.admin-backend .sl-table .sl-hours { font-weight: 700; color: var(--xk-text); }
+body.admin-backend .sl-table .sl-hours span { font-size: 11px; font-weight: 400; color: var(--xk-text-2); margin-left: 2px; }
+body.admin-backend .sl-table .sl-hours.is-low { color: var(--xk-danger); }
+body.admin-backend .sl-table .sl-hours.is-warn { color: var(--xk-warning); }
+body.admin-backend .sl-table .sl-act {
+  display: inline-block; padding: 3px 10px; margin-left: 6px;
+  border-radius: 6px; font-size: 12px; color: var(--xk-text-2);
+  background: #f1f5f9; text-decoration: none; border: 0; cursor: pointer;
+}
+body.admin-backend .sl-table .sl-act.is-main { color: #fff; background: var(--xk-primary-hover); }
+body.admin-backend .sl-table .sl-act:hover { color: var(--xk-primary-hover); background: var(--xk-primary-soft); }
+body.admin-backend .sl-table .sl-act.is-main:hover { color: #fff; background: var(--xk-primary-active); }
+body.admin-backend .sl-table .sl-more { position: relative; display: inline-block; margin-left: 6px; }
+body.admin-backend .sl-table .sl-more-menu {
+  position: absolute; right: 0; top: 100%; margin-top: 4px; z-index: 60;
+  display: none; min-width: 96px; background: #fff; border: 1px solid #e2e8f0;
+  border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); padding: 4px;
+}
+body.admin-backend .sl-more.is-open .sl-more-menu { display: block; }
+body.admin-backend .sl-table .sl-more-menu a {
+  display: block; padding: 6px 10px; border-radius: 6px;
+  font-size: 12px; color: var(--xk-text); text-decoration: none; white-space: nowrap;
+}
+body.admin-backend .sl-table .sl-more-menu a:hover { background: #f1f5f9; }
+body.admin-backend .sl-table .sl-more-menu a.is-danger { color: var(--xk-danger); }
+body.admin-backend .sl-table .sl-check { display: inline-flex; align-items: center; cursor: pointer; }
+body.admin-backend .sl-batch { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+body.admin-backend .sl-batch-del {
+  height: 30px; padding: 0 12px; border: 1px solid #fecaca; border-radius: 6px;
+  background: #fff; color: var(--xk-danger); font-size: 12px; cursor: pointer;
+}
+body.admin-backend .sl-batch-del:hover { background: #fef2f2; }
