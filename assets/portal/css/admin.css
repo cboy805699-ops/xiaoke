@@ -1241,8 +1241,26 @@ body.admin-backend .sl-member-menu a {
 }
 body.admin-backend .sl-member-menu a i { width: 16px; text-align: center; color: #64748b; }
 body.admin-backend .sl-member-menu a:hover { background: #f8fafc; text-decoration: none; }
-body.admin-backend .sl-head .page-title-btn-add {
-  width: 36px;
+/* 页头次级文字按钮（图标+文字，白底描边；用于久未上课查询等页头入口） */
+body.admin-backend .xk-btn-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease;
+}
+body.admin-backend .xk-btn-head i { color: var(--xk-primary); }
+body.admin-backend .xk-btn-head:hover { border-color: var(--xk-primary-hover); color: var(--xk-primary-hover); }
+body.admin-backend .sl-head .page-title-btn-add {  width: 36px;
   height: 36px;
   min-width: 36px;
   background: var(--xk-teal);

@@ -1,7 +1,7 @@
 <?php
 /**
  * 久未上课查询（流失预警，2026-12-11 新增，无旧版对应页）。
- * 视觉复用学生列表 sl-* 样式族（admin.css body.admin-backend 作用域）。
+ * 视觉复用学生列表 sl-* 样式族 + 全局 xk-table/xk-tag（admin.css）。
  *
  * 口径见 StudentController::idle() 注释：消课(record_type=1)为「来上课」；
  * 从未上课学员纳入并标注，天数按最早报名时间算；阈值 days 页面自选（默认 30）。
@@ -30,9 +30,8 @@ $buildUrl = static fn (int $p): string => TenantResolver::url('student/idle', $l
             <span class="sl-count">共 <?= e((string)$total) ?> 人</span>
         </div>
         <div class="page-title-actions">
-            <a href="<?= e(TenantResolver::url('student')) ?>" class="page-title-btn-add" title="返回学生列表"
-               style="text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:6px">
-                <i class="fa-solid fa-arrow-left"></i>返回学生列表
+            <a href="<?= e(TenantResolver::url('student')) ?>" class="xk-btn-head" title="返回学生列表">
+                <i class="fa-solid fa-arrow-left"></i><span>返回学生列表</span>
             </a>
         </div>
     </div>
@@ -40,55 +39,59 @@ $buildUrl = static fn (int $p): string => TenantResolver::url('student/idle', $l
 
 <div class="sl-card">
     <form method="get" class="sl-search-bar" action="<?= e(TenantResolver::url('student/idle')) ?>">
-        <label style="font-size:13px;color:var(--xk-text-2,#475569);display:inline-flex;align-items:center;gap:6px">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--xk-text-2);flex:0 0 auto">
             超过
-            <input type="number" name="days" min="1" max="3650" value="<?= e((string)$days) ?>"
-                   style="width:76px;height:34px;border:1px solid var(--xk-border,#d1d5db);border-radius:8px;padding:0 8px;font-size:14px;background:var(--xk-surface,#fff);color:var(--xk-text,#111827)">
+            <input type="number" name="days" min="1" max="3650" value="<?= e((string)$days) ?>" class="sl-sort" style="flex:0 0 84px">
             天没来上课的学生
         </label>
-        <input type="text" name="search" value="<?= e($search) ?>" placeholder="姓名 / 手机号"
-               style="height:34px;border:1px solid var(--xk-border,#d1d5db);border-radius:8px;padding:0 10px;font-size:13px;background:var(--xk-surface,#fff);color:var(--xk-text,#111827)">
-        <button type="submit" class="page-title-btn-add" title="查询"
-                style="width:auto;padding:0 16px;font-size:13px"><i class="fa-solid fa-magnifying-glass"></i> 查询</button>
+        <input type="text" name="search" value="<?= e($search) ?>" placeholder="搜索姓名 / 手机号" class="sl-search-input">
+        <button type="submit" class="sl-search-btn"><i class="fa-solid fa-magnifying-glass"></i> 查询</button>
     </form>
 </div>
 
 <div class="sl-card">
     <?php if ($rows === []): ?>
-        <div style="padding:32px;text-align:center;color:var(--xk-text-2,#94a3b8);font-size:14px">
-            没有符合条件的学员 —— 当前阈值 <?= e((string)$days) ?> 天内所有学员都来上过课（或暂无报名数据）
+        <div style="padding:36px;text-align:center;color:var(--xk-text-2);font-size:14px">
+            <i class="fa-solid fa-circle-check" style="font-size:22px;color:var(--xk-success);display:block;margin-bottom:10px"></i>
+            没有符合条件的学员 —— 当前阈值<?= e((string)$days) ?>天内所有学员都来上过课（或暂无报名数据）
         </div>
     <?php else: ?>
-        <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <table class="xk-table" style="table-layout:fixed">
+            <colgroup>
+                <col style="width:16%">
+                <col style="width:16%">
+                <col style="width:26%">
+                <col style="width:15%">
+                <col style="width:17%">
+                <col style="width:10%">
+            </colgroup>
             <thead>
-            <tr style="color:var(--xk-text-2,#64748b);text-align:left;border-bottom:1px solid var(--xk-border,#e5e7eb)">
-                <th style="padding:10px 12px">学员</th>
-                <th style="padding:10px 12px">手机号</th>
-                <th style="padding:10px 12px">报名课程</th>
-                <th style="padding:10px 12px">最近上课</th>
-                <th style="padding:10px 12px">多久没来</th>
-                <th style="padding:10px 12px"></th>
+            <tr>
+                <th>学员</th>
+                <th>手机号</th>
+                <th>报名课程</th>
+                <th>最近上课</th>
+                <th>多久没来</th>
+                <th style="text-align:right">操作</th>
             </tr>
             </thead>
             <tbody>
             <?php foreach ($rows as $r): ?>
-                <tr style="border-bottom:1px solid var(--xk-border,#f1f5f9)">
-                    <td style="padding:10px 12px;font-weight:600;color:var(--xk-text,#111827)"><?= e((string)$r['real_name']) ?></td>
-                    <td style="padding:10px 12px;color:var(--xk-text-2,#475569)"><?= e((string)($r['phone'] ?? '')) ?></td>
-                    <td style="padding:10px 12px;color:var(--xk-text-2,#475569);max-width:260px;word-break:break-all"><?= e((string)($r['course_names'] ?? '')) ?></td>
-                    <td style="padding:10px 12px;color:var(--xk-text-2,#475569)">
-                        <?= $r['never_attended'] ? '—' : e((string)substr((string)$r['last_class_at'], 0, 10)) ?>
-                    </td>
-                    <td style="padding:10px 12px">
+                <tr>
+                    <td style="font-weight:600;color:var(--xk-text);word-break:break-all"><?= e((string)$r['real_name']) ?></td>
+                    <td style="color:var(--xk-text-2)"><?= e((string)($r['phone'] ?? '')) ?: '—' ?></td>
+                    <td style="color:var(--xk-text-2);word-break:break-all"><?= e((string)($r['course_names'] ?? '')) ?: '—' ?></td>
+                    <td style="color:var(--xk-text-2)"><?= $r['never_attended'] ? '—' : e((string)substr((string)$r['last_class_at'], 0, 10)) ?></td>
+                    <td>
                         <?php if ($r['never_attended']): ?>
-                            <span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;background:var(--xk-warning-soft,#fef3c7);color:var(--xk-warning,#b45309)">从未上课（报名已 <?= e((string)$r['days_away']) ?> 天）</span>
+                            <span class="xk-tag xk-tag-warning">从未上课 · 报名已 <?= e((string)$r['days_away']) ?> 天</span>
                         <?php else: ?>
-                            <span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;background:var(--xk-danger-soft,#fee2e2);color:var(--xk-danger,#b91c1c)"><?= e((string)$r['days_away']) ?> 天没来</span>
+                            <span class="xk-tag xk-tag-danger"><?= e((string)$r['days_away']) ?> 天没来</span>
                         <?php endif; ?>
                     </td>
-                    <td style="padding:10px 12px;text-align:right">
+                    <td style="text-align:right">
                         <a href="<?= e(TenantResolver::url('student/detail/' . (int)$r['id'])) ?>"
-                           style="color:var(--xk-primary,#4e73df);text-decoration:none;font-size:13px">详情</a>
+                           style="color:var(--xk-primary);text-decoration:none;font-size:13px">详情<i class="fa-solid fa-chevron-right" style="font-size:10px;margin-left:4px"></i></a>
                     </td>
                 </tr>
             <?php endforeach; ?>
