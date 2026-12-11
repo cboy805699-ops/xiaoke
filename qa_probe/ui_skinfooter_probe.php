@@ -101,12 +101,12 @@ foreach (['home' => 'portal/home', 'msg' => 'portal/message/list'] as $tag => $r
     echo "== {$tag} ==\n";
     sf_check((bool)preg_match('~<style id="xk-skin">~', $html), '注入 xk-skin style');
     sf_check((bool)preg_match('~--xk-primary\s*:#~', $html), '注入 --xk-primary token');
-    sf_check((bool)preg_match('~footer-nav\.css\?v=20261211t~', $html), '引用 footer-nav.css 新版本');
+    sf_check((bool)preg_match('~footer-nav\.css\?v=20261211v~', $html), '引用 footer-nav.css 新版本');
     sf_check(substr_count($html, 'footer-nav.css?v=') === 1, 'footer-nav.css 仅引用一次');
 }
 
 // 直接抓 CSS 确认 var 引用
-[, $css] = sf_http($jar, SF_BASE . '/assets/portal/css/footer-nav.css?v=20261211t');
+[, $css] = sf_http($jar, SF_BASE . '/assets/portal/css/footer-nav.css?v=20261211v');
 sf_check((bool)preg_match('~--xk-footer-active:\s*var\(--xk-primary,\s*#1e6bff\)~', $css), 'CSS 中 --xk-footer-active 引用 var(--xk-primary)');
 sf_check(!preg_match('~--xk-footer-active:\s*#1e6bff;~', $css), '无裸 #1e6bff 激活色残留');
 
