@@ -99,10 +99,82 @@ final class StudentController
         ]));
     }
 
+    /**
+     * 久未上课查询（流失预警，2026-12-11 新增）。
+     *
+     * 口径（与用户确认）：
+     *  - 「来上课」= course_records.record_type = 1（消课）；充值/退费不算；
+     *  - 取学员「最近任意一次消课」MAX(created_at)，报多门课不按课程拆分；
+     *  - 报了名但从没上过课的学员纳入并单独标注，天数按最早报名时间算；
+     *  - 阈值 days 由页面输入框自选（默认 30），HAVING last < NOW()-days OR last IS NULL；
+     *  - 范围沿用学员列表过滤：role=1、未删除、排除 wx_ 访客、老师只看关联学员。
+     */
+    public function idle(Request $req): never
+    {
+        $tenantId = TenantResolver::id();
+        $days = max(1, min(3650, (int)$req->query('days', 30)));
+        $search = trim((string)$req->query('search', ''));
+
+        $user = Auth::user();
+        $isTeacher = $user !== null && (int)($user['role'] ?? 0) === 2;
+
+        $where = "u.role = 1 AND u.status != -1 AND u.tenant_id = ?";
+        $where .= " AND (u.username IS NULL OR u.username = '' OR LEFT(u.username, 3) <> 'wx_')";
+        $args = [$tenantId];
+        if ($isTeacher) {
+            $where .= ' AND EXISTS (SELECT 1 FROM student_courses sct WHERE sct.student_id = u.id AND sct.teacher_id = ?)';
+            $args[] = (int)($user['id'] ?? 0);
+        }
+        if ($search !== '') {
+            $where .= ' AND (u.real_name LIKE ? OR u.phone LIKE ?)';
+            $like = '%' . $search . '%';
+            array_push($args, $like, $like);
+        }
+
+        // 内层：聚合出每名学员的最近消课时间与报名课程；外层：取联系方式 + 计算未上天数
+        $inner = "SELECT u.id, u.real_name,
+                     MIN(sc.created_at) AS first_enrolled_at,
+                     MAX(cr.created_at) AS last_class_at,
+                     GROUP_CONCAT(DISTINCT c.name SEPARATOR '、') AS course_names
+                  FROM users u
+                  JOIN student_courses sc ON sc.student_id = u.id AND sc.tenant_id = ?
+                  LEFT JOIN course_records cr ON cr.student_id = u.id AND cr.record_type = 1 AND cr.tenant_id = ?
+                  LEFT JOIN courses c ON c.id = sc.course_id AND c.tenant_id = ?
+                  WHERE {$where}
+                  GROUP BY u.id, u.real_name
+                  HAVING last_class_at IS NULL OR last_class_at < DATE_SUB(NOW(), INTERVAL {$days} DAY)";
+        $innerArgs = [$tenantId, $tenantId, $tenantId, ...$args];
+
+        $page = max(1, (int)$req->query('page', 1));
+        $perPage = 15;
+        $offset = ($page - 1) * $perPage;
+
+        $total = (int)Db::scalar("SELECT COUNT(*) FROM ({$inner}) t", $innerArgs);
+        $rows = Db::select(
+            "SELECT t.id, t.real_name, t.first_enrolled_at, t.last_class_at, t.course_names,
+                    u.phone,
+                    CASE WHEN t.last_class_at IS NULL THEN 1 ELSE 0 END AS never_attended,
+                    DATEDIFF(NOW(), COALESCE(t.last_class_at, t.first_enrolled_at)) AS days_away
+             FROM ({$inner}) t
+             JOIN users u ON u.id = t.id
+             ORDER BY never_attended DESC, t.last_class_at ASC
+             LIMIT {$offset}, {$perPage}",
+            $innerArgs
+        );
+
+        Response::html(view('student::idle', [
+            'rows'   => $rows,
+            'total'  => $total,
+            'page'   => $page,
+            'pages'  => max(1, (int)ceil($total / $perPage)),
+            'days'   => $days,
+            'search' => $search,
+        ]));
+    }
+
     /** 批量软删（旧 student_list batch_delete：status=-1 + deleted_at，进回收站） */
     public function batchDelete(Request $req): never
-    {
-        $ids = array_values(array_filter(array_map('intval', (array)$req->input('student_ids', [])), static fn ($v) => $v > 0));
+    {        $ids = array_values(array_filter(array_map('intval', (array)$req->input('student_ids', [])), static fn ($v) => $v > 0));
         if ($ids !== []) {
             $ph = implode(',', array_fill(0, count($ids), '?'));
             Db::execute(

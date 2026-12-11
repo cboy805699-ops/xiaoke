@@ -36,6 +36,8 @@ final class StudentPlugin implements PluginInterface
 
         // P11b 学员管理扩展（B 域 14 action；详情页用 /detail/{id} 避开与既有路由的通配冲突）
         $router->get('/detail/{id}', [controllers\StudentController::class, 'detail'], $guard);
+        // 久未上课查询（流失预警）：有报名关系的学员按最近一次消课排序
+        $router->get('/idle', [controllers\StudentController::class, 'idle'], $guard);
         $router->get('/trash', [controllers\StudentController::class, 'trash'], $guard);
         $router->post('/trash/empty', [controllers\StudentController::class, 'trashEmpty'], [...$guard, $csrf]);
         $router->post('/restore/{id}', [controllers\StudentController::class, 'restore'], [...$guard, $csrf]);
