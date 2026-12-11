@@ -19,7 +19,7 @@ if ($name === '') {
     $name = 'U';
 }
 
-portal_layout_header('个人中心', 'page-mine', '/assets/portal/css/mine.css?v=20261211s');
+portal_layout_header('个人中心', 'page-mine', '/assets/portal/css/mine.css?v=20261211x');
 ?>
 
 <div class="um-page">

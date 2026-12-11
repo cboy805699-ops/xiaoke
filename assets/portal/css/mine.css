@@ -35,10 +35,6 @@ body.page-mine .header {
     overflow: visible !important;
 }
 body.page-mine .footer-nav {
-    max-width: 430px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100%;
     background: #fff !important;
     border-top: 1px solid var(--um-line);
 }

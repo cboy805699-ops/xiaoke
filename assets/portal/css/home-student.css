@@ -40,14 +40,7 @@ body.page-home-student .header .header-right {
     overflow: visible !important;
 }
 
-body.page-home-student .footer-nav {
-    max-width: 430px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100%;
-    border-radius: 0;
-    border-top: 1px solid var(--hs-line);
-}
+/* 底栏几何随 footer-nav.css 全宽铺满（2026-12-11 用户终态裁定），页级 430 覆写已撤 */
 
 .hs-page {
     padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));

@@ -85,21 +85,22 @@ foreach (['stu' => ['user' => $stu, 'routes' => ['home' => 'portal/home', 'msg' 
     foreach ($cfg['routes'] as $tag => $route) {
         [, $html] = fg_http($jar, FG_BASE . '/v2.php?_r=' . urlencode($route));
         echo "== {$who}/{$tag} ==\n";
-        fg_check((bool)preg_match('~footer-nav\.css\?v=20261211v~', $html), '引用 footer-nav.css v=20261211v');
-        fg_check((bool)preg_match('~list-pages\.css\?v=20261211u|home-student\.css\?v=20261211u~', $html), '页级 CSS 已 bump v=20261211u');
+        fg_check((bool)preg_match('~footer-nav\.css\?v=20261211x~', $html), '引用 footer-nav.css v=20261211x');
+        fg_check((bool)preg_match('~list-pages\.css\?v=20261211x|home-student\.css\?v=20261211x~', $html), '页级 CSS 已 bump v=20261211x');
         // 页级 CSS 不再含全宽覆写
         $m = [];
         if (preg_match('~(list-pages|home-student)\.css\?v=20261211u~', $html, $m)) {
             [, $cssBody] = fg_http($jar, FG_BASE . '/assets/portal/css/' . $m[1] . '.css?v=20261211u');
-            fg_check(!preg_match('~\.footer-nav\s*\{[^}]*max-width:\s*none~s', $cssBody), $m[1] . ' 无 footer-nav 全宽覆写');
+            fg_check(!preg_match('~\.footer-nav\s*\{[^}]*max-width:\s*430px~s', $cssBody), $m[1] . ' 无 footer-nav 430 覆写');
         }
     }
 }
 
-// ---- footer-nav.css 基准规则（用户裁定 2026-12-11：含管理端统一 430 居中） ----
-[, $fcss] = fg_http($jars['stu'], FG_BASE . '/assets/portal/css/footer-nav.css?v=20261211v');
-fg_check((bool)preg_match('~\.xk-footer-nav\.footer-nav\s*\{[^}]*max-width:\s*430px~s', $fcss), '全体底栏 430 居中基准存在');
-fg_check((bool)preg_match('~\.xk-footer-nav\.footer-nav\s*\{[^}]*translateX\(-50%\)~s', $fcss), '基准含 translateX(-50%)');
+// ---- footer-nav.css 基准（用户裁定 2026-12-11 终态：全宽铺满，430 基准撤销） ----
+[, $fcss] = fg_http($jars['stu'], FG_BASE . '/assets/portal/css/footer-nav.css?v=20261211x');
+fg_check(!preg_match('~\.xk-footer-nav\.footer-nav\s*\{[^}]*max-width:\s*430px~s', $fcss), '430 居中基准已撤销');
+fg_check(!preg_match('~\.footer-nav[^{]*\{[^}]*max-width:\s*430px~s', $fcss), 'footer-nav.css 无任何 430 限宽');
+fg_check((bool)preg_match('~\.xk-footer-nav\.footer-nav\s*\{[^}]*left:\s*0~s', $fcss), '底栏恢复全宽定位(left:0)');
 fg_check((bool)preg_match('~--xk-footer-active:\s*var\(--xk-primary~', $fcss), '激活色仍接皮肤 token');
 
 // ---- 管理端底栏同样统一（引用同一 CSS、同一基准） ----
@@ -108,8 +109,8 @@ $jarA = sys_get_temp_dir() . '/ui_fgeo_adm.txt';
 fg_login($jarA, $adm, 'ui_fgeo_pass');
 [, $admHtml] = fg_http($jarA, FG_BASE . '/v2.php?_r=portal%2Fadmin-home');
 echo "== admin/admin-home ==\n";
-fg_check((bool)preg_match('~footer-nav\.css\?v=20261211v~', $admHtml), '管理端引用同一 footer-nav.css');
-fg_check((bool)preg_match('~class="[^"]*footer-nav[^"]*"~', $admHtml), '管理端底栏命中同一基准（统一 430 居中）');
+fg_check((bool)preg_match('~footer-nav\.css\?v=20261211x~', $admHtml), '管理端引用同一 footer-nav.css');
+fg_check((bool)preg_match('~class="[^"]*footer-nav[^"]*"~', $admHtml), '管理端底栏引用同一全宽基准');
 
 echo $fails === 0 ? "\nALL PASS\n" : "\nFAILS={$fails}\n";
 exit($fails === 0 ? 0 : 1);
