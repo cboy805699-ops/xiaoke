@@ -179,7 +179,7 @@ e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=portal%2Fho
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=portal%2Fmessage%2Flist') === 'message_list', '_r=portal%2Fmessage%2Flist → message_list');
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=student') === 'student_list', '_r=student → student_list');
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=course%2Flist') === 'course_list', '_r=course%2Flist → course_list');
-e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=portal%2Fadmin-home') === 'index', '_r=portal%2Fadmin-home → index（旧管理首页归并）');
+e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=portal%2Fadmin-home') === 'home', '_r=portal%2Fadmin-home → home（管理宫格与底栏首页同页归并）');
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('index.php?action=course_record_add') === 'course_record_add', '旧式 URL 直提 action 不回归');
 e1f_check(\Plugin\portal\PortalService::footerMenuAction('/v2.php?_r=course') === 'course_list', '_r=course → course_list（管理端规范路由高亮同源）');
 
@@ -199,7 +199,7 @@ if ($_e1fRoleBak === null) {
 
 echo "— 单元：currentAction（E1 病灶 3：admin-home 归并 + 占位符路由精确匹配）\n";
 $_GET['_r'] = 'portal/admin-home';
-e1f_check(\Plugin\portal\PortalPlugin::currentAction() === 'index', 'portal/admin-home → index');
+e1f_check(\Plugin\portal\PortalPlugin::currentAction() === 'home', 'portal/admin-home → home（宫格页高亮底栏首页）');
 $_GET['_r'] = 'portal/home';
 e1f_check(\Plugin\portal\PortalPlugin::currentAction() === 'home', 'portal/home → home');
 $_GET['_r'] = 'course/mine/5';
@@ -217,7 +217,7 @@ e1f_check(\Plugin\portal\PortalPlugin::adminFooterActive() === 'students', 'stud
 $_GET['_r'] = 'course/record-add';
 e1f_check(\Plugin\portal\PortalPlugin::adminFooterActive() === 'courses', 'course_record_add → courses');
 $_GET['_r'] = 'portal/admin-home';
-e1f_check(\Plugin\portal\PortalPlugin::adminFooterActive() === '', 'index（管理宫格）→ 空（旧 pages/index.php:1194 显式不高亮）');
+e1f_check(\Plugin\portal\PortalPlugin::adminFooterActive() === 'home', 'portal/admin-home → home（宫格页高亮底栏首页，旧版不高亮已按内部统一裁定弃用）');
 $_GET['_r'] = 'system/teachers';
 e1f_check(\Plugin\portal\PortalPlugin::adminFooterActive() === 'home', 'teacher_list → home（旧 map teacher_list 归 home 组，修复前误归 settings）');
 e1f_check(\Plugin\portal\PortalPlugin::adminFooterActive('user_center') === 'profile', '互认：user_center → profile（旧 admin_footer.php:20-21 别名）');
@@ -247,7 +247,7 @@ e1f_check(e1f_active_names(e1f_footer_items($html)) === ['学生管理'], '【�
 e1f_check(e1f_active_names(e1f_footer_items($html)) === ['功能管理'], '【高亮5】老师管理页（home 组）→ 「功能管理」active（旧 strpos action=index）');
 
 [$code, $html] = e1f_http($adminJar, E1F_BASE . '/v2.php?_r=portal%2Fadmin-home&tenant=demo');
-e1f_check(e1f_active_names(e1f_footer_items($html)) === [], '【对齐负例】管理宫格页无高亮（旧 pages/index.php:1193-1194 显式置空）');
+e1f_check(e1f_active_names(e1f_footer_items($html)) === ['功能管理'], '【统一高亮】管理宫格页 → 指向宫格的底栏项 active（demo 源名为「功能管理」；tenant9 同位置为「首页」）');
 
 // 消息红点：无未读 → 无点
 [, $html] = e1f_http($adminJar, E1F_BASE . '/v2.php?_r=student&tenant=demo');
