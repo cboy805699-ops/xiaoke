@@ -90,7 +90,7 @@ final class PortalController
         Response::html(view('portal::home', [
             'pageTitle' => '首页',
             'bodyClass' => 'page-home-student',
-            'extraCssFile' => '/assets/portal/css/home-student.css?v=15',
+            'extraCssFile' => '/assets/portal/css/home-student.css?v=20261211s',
             'banners' => $banners,
             'news' => $news,
             'newsCarousel' => $newsCarousel,

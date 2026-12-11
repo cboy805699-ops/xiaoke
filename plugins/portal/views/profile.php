@@ -24,7 +24,7 @@ foreach ($avatarPresets as $pid => $preset) {
     $presetUrls[$pid] = $presetAvatarUrl($pid);
 }
 
-portal_layout_header('修改资料', 'page-mine page-profile', '/assets/portal/css/mine.css?v=22');
+portal_layout_header('修改资料', 'page-mine page-profile', '/assets/portal/css/mine.css?v=20261211s');
 ?>
 
 <div class="um-page">

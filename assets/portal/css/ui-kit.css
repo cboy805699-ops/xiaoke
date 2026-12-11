@@ -3,12 +3,12 @@
  * 顶栏蓝底、圆形彩色入口、底栏激活态、分区竖条标题
  */
 :root {
-    --xk-primary: #1e6bff;
-    --xk-primary-2: #4e73df;
-    --xk-primary-deep: #1554d1;
-    --xk-grad: linear-gradient(90deg, #1e6bff 0%, #6a5cff 52%, #8b5cf6 100%);
-    --xk-grad-soft: linear-gradient(135deg, #e8f0ff 0%, #f3eeff 100%);
-    --xk-grad-hero: linear-gradient(135deg, #1e6bff 0%, #5b6cff 48%, #8b5cf6 100%);
+    --xk-primary: var(--xk-primary, #1e6bff);
+    --xk-primary-2: var(--xk-primary-hover, #4e73df);
+    --xk-primary-deep: var(--xk-primary-active, #1554d1);
+    --xk-grad: var(--xk-grad, linear-gradient(90deg, var(--xk-primary, #1e6bff) 0%, #6a5cff 52%, #8b5cf6 100%));
+    --xk-grad-soft: var(--xk-grad-soft, linear-gradient(135deg, #e8f0ff 0%, #f3eeff 100%));
+    --xk-grad-hero: var(--xk-grad-hero, linear-gradient(135deg, var(--xk-primary, #1e6bff) 0%, #5b6cff 48%, #8b5cf6 100%));
     --xk-bg: #f2f5f9;
     --xk-shell: #e4eaf2;
     --xk-surface: #ffffff;
@@ -109,7 +109,7 @@ body.page-messages .content {
 .page-title i,
 .msg-bar .lp-title > i {
     margin: 0 !important;
-    color: #1e6bff !important;
+    color: var(--xk-primary, #1e6bff) !important;
     font-size: var(--xk-title-icon) !important;
     width: auto !important;
     height: auto !important;
@@ -227,7 +227,7 @@ body.page-mine .header,
 body.page-list .header,
 body.page-profile .header,
 body.page-messages .header {
-    background: linear-gradient(90deg, #1e6bff 0%, #6a5cff 52%, #8b5cf6 100%) !important;
+    background: var(--xk-grad, linear-gradient(90deg, var(--xk-primary, #1e6bff) 0%, #6a5cff 52%, #8b5cf6 100%)) !important;
     box-shadow: 0 4px 18px rgba(30, 107, 255, 0.28) !important;
 }
 
@@ -406,7 +406,7 @@ body.page-messages .header {
     font-weight: 500;
 }
 
-/* 激活态唯一视觉源 = footer-nav.css（蓝色 #1e6bff / 仅变色 / 无位移）。
+/* 激活态唯一视觉源 = footer-nav.css（蓝色 var(--xk-primary, #1e6bff) / 仅变色 / 无位移）。
    本段原用 var(--xk-primary)=紫 #6d28d9 且 translateY(-1px)，与 footer-nav.css
    冲突，导致学员端底栏高亮偏紫、图标点击跳动。已删除冲突声明。 */
 

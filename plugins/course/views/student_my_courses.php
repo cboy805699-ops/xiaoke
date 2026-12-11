@@ -5,7 +5,7 @@ use App\Core\Csrf;
 use Plugin\course\CourseStudentService as S;
 use Plugin\portal\PortalPlugin;
 
-portal_layout_header('我的课程', 'page-student', '/assets/portal/css/my_courses.css?v=6');
+portal_layout_header('我的课程', 'page-student', '/assets/portal/css/my_courses.css?v=20261211s');
 ?>
 <div class="mc-page">
     <div class="page-title-box">

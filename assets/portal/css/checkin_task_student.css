@@ -23,7 +23,7 @@
 }
 
 .cts-section-title i {
-    color: #1e6bff;
+    color: var(--xk-primary, #1e6bff);
     font-size: 15px;
 }
 
@@ -68,7 +68,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #1e6bff 0%, #3b82f6 100%);
+    background: var(--xk-grad-hero, linear-gradient(135deg, var(--xk-primary, #1e6bff) 0%, #3b82f6 100%));
     color: #fff;
     font-size: 20px;
 }
@@ -155,7 +155,7 @@
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #1e6bff, #10b981);
+    background: var(--xk-grad, linear-gradient(90deg, var(--xk-primary, #1e6bff), #10b981));
 }
 
 .cts-cta {

@@ -63,7 +63,7 @@
     outline-color: rgba(30, 107, 255, 0.45);
 }
 .poster-sheet.is-editable .poster-layer.is-active {
-    outline: 2px solid #1e6bff;
+    outline: 2px solid var(--xk-primary, #1e6bff);
     z-index: 5;
 }
 .poster-resize-handle {
@@ -72,7 +72,7 @@
     bottom: -5px;
     width: 12px;
     height: 12px;
-    background: #1e6bff;
+    background: var(--xk-primary, #1e6bff);
     border: 2px solid #fff;
     border-radius: 2px;
     cursor: nwse-resize;
@@ -91,7 +91,7 @@
     align-items: center;
     justify-content: center;
     background: rgba(30, 107, 255, 0.12);
-    color: #1e6bff;
+    color: var(--xk-primary, #1e6bff);
     font-size: 28px;
 }
 
@@ -147,7 +147,7 @@
     width: 100%;
     height: 100%;
     border-radius: 999px;
-    background: #1e6bff;
+    background: var(--xk-primary, #1e6bff);
     color: #fff;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -196,7 +196,7 @@
     padding: 8px 14px;
 }
 .poster-code-label { font-size: 0.7em; color: #64748b; font-weight: 650; }
-.poster-code-value { color: #1e6bff; font-weight: 900; letter-spacing: 0.08em; }
+.poster-code-value { color: var(--xk-primary, #1e6bff); font-weight: 900; letter-spacing: 0.08em; }
 .poster-code-ref { font-size: 0.65em; color: #64748b; }
 
 /* —— 预设风格 —— */
@@ -339,14 +339,14 @@
     cursor: pointer;
 }
 .poster-course-row button { background: #fee2e2; color: #b91c1c; }
-.poster-add-course { background: #eff6ff; color: #1e6bff; width: 100%; }
+.poster-add-course { background: #eff6ff; color: var(--xk-primary, #1e6bff); width: 100%; }
 .poster-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 8px;
 }
-.poster-actions .btn-primary { background: #1e6bff; color: #fff; }
+.poster-actions .btn-primary { background: var(--xk-primary, #1e6bff); color: #fff; }
 .poster-actions .btn-green { background: #10b981; color: #fff; }
 .poster-actions .btn-outline {
     background: #fff;
@@ -394,7 +394,7 @@
     cursor: pointer;
 }
 .poster-preset-item.active {
-    border-color: #1e6bff;
+    border-color: var(--xk-primary, #1e6bff);
     background: #eff6ff;
 }
 .poster-preset-item strong { display: block; font-size: 13px; color: #0f172a; }

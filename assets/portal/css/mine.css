@@ -6,7 +6,7 @@ body.page-mine {
     --um-muted: #6b7c93;
     --um-line: rgba(11, 31, 58, 0.14);
     --um-border: 3px solid rgba(11, 31, 58, 0.12);
-    --um-accent: #0b5fff;
+    --um-accent: var(--xk-primary, #0b5fff);
     --um-canvas: #f2f5f9;
     --um-surface: #ffffff;
     --um-radius: 20px;
@@ -28,7 +28,7 @@ body.page-mine .content {
 body.page-mine .header.student-header,
 body.page-mine .header.admin-header,
 body.page-mine .header {
-    background: linear-gradient(90deg, #1e6bff 0%, #6a5cff 52%, #8b5cf6 100%) !important;
+    background: var(--xk-grad, linear-gradient(90deg, var(--xk-primary, #1e6bff) 0%, #6a5cff 52%, #8b5cf6 100%)) !important;
     box-shadow: 0 4px 18px rgba(30, 107, 255, 0.28) !important;
     max-width: 430px;
     margin: 0 auto;
@@ -43,7 +43,7 @@ body.page-mine .footer-nav {
     border-top: 1px solid var(--um-line);
 }
 /* 底栏激活色唯一视觉源 = footer-nav.css（var(--xk-footer-active)），
-   原先此处硬编码 #0b5fff 致「我的」页高亮与其他页不一致 */
+   原先此处硬编码 var(--xk-primary, #0b5fff) 致「我的」页高亮与其他页不一致 */
 body.page-mine .footer-nav .footer-item.active,
 body.page-mine .footer-nav a.active {
     color: var(--xk-footer-active);
@@ -164,7 +164,7 @@ body.page-mine .footer-nav a.active i {
     appearance: none;
     border: 1px solid rgba(11, 95, 255, 0.22);
     background: #eef4ff;
-    color: #0b5fff;
+    color: var(--xk-primary, #0b5fff);
     height: 28px;
     padding: 0 12px;
     border-radius: 999px;
@@ -303,7 +303,7 @@ body.is-um-dock-open .footer-nav {
     justify-content: center;
 }
 .um-dock-pick.is-on .um-dock-pick-check {
-    background: #0b5fff;
+    background: var(--xk-primary, #0b5fff);
     color: #fff;
 }
 .um-dock-sheet-ft {
@@ -331,7 +331,7 @@ body.is-um-dock-open .footer-nav {
     min-width: 120px;
     padding: 0 20px;
     border-radius: 12px;
-    background: linear-gradient(145deg, #4e8cff, #0b5fff);
+    background: linear-gradient(145deg, #4e8cff, var(--xk-primary, #0b5fff));
     color: #fff;
     font-size: 15px;
     font-weight: 750;
@@ -410,7 +410,7 @@ body.is-um-dock-open .footer-nav {
     box-sizing: border-box;
     box-shadow: 0 8px 18px rgba(11, 31, 58, 0.1);
 }
-.um-act-ico.a1 { background: linear-gradient(145deg, #4e8cff, #0b5fff); border-color: rgba(11, 95, 255, 0.35); }
+.um-act-ico.a1 { background: linear-gradient(145deg, #4e8cff, var(--xk-primary, #0b5fff)); border-color: rgba(11, 95, 255, 0.35); }
 .um-act-ico.a2 { background: linear-gradient(145deg, #34d399, #10b981); border-color: rgba(16, 185, 129, 0.35); }
 .um-act-ico.a3 { background: linear-gradient(145deg, #f472b6, #ec4899); border-color: rgba(236, 72, 153, 0.35); }
 .um-act-ico.a4 { background: linear-gradient(145deg, #fbbf24, #f59e0b); border-color: rgba(245, 158, 11, 0.4); }
@@ -535,7 +535,7 @@ body.page-profile .um-hero.um-hero-bar {
     text-decoration: none;
 }
 .um-hero-bar-sub:active {
-    color: #1e6bff;
+    color: var(--xk-primary, #1e6bff);
 }
 .um-hero-bar-action {
     display: inline-flex;
@@ -559,7 +559,7 @@ body.page-profile .um-hero.um-hero-bar {
 }
 .um-hero-bar-action:active {
     background: #eef4ff;
-    color: #1e6bff;
+    color: var(--xk-primary, #1e6bff);
 }
 
 body.page-profile .um-dock .pf-field {
@@ -688,7 +688,7 @@ body.page-profile .pf-save {
     margin: 0;
     border: 0;
     border-radius: 16px;
-    background: linear-gradient(135deg, #0b5fff 0%, #0a54e6 100%);
+    background: linear-gradient(135deg, var(--xk-primary, #0b5fff) 0%, #0a54e6 100%);
     color: #fff;
     font-size: 15px;
     font-weight: 780;

@@ -13,7 +13,7 @@ require __DIR__ . '/_layout.php';
 require_once __DIR__ . '/_admin_layout.php';
 $isAdminCtx = in_array((int)\App\Auth\Session::get('role', 0), [2, 3], true);
 
-portal_layout_header('消息通知', 'page-list page-messages', '/assets/portal/css/list-pages.css?v=36');
+portal_layout_header('消息通知', 'page-list page-messages', '/assets/portal/css/list-pages.css?v=20261211s');
 $typeIcon = static fn(int $type): array => S::typeIcon($type);
 $buildPageUrl = static fn(int $p): string => $listUrl . '&type=' . (int)$msgType . '&page=' . $p;
 ?>

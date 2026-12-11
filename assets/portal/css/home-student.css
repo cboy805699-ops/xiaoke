@@ -6,7 +6,7 @@ body.page-home-student {
     --hs-ink: #0b1f3a;
     --hs-muted: #6b7c93;
     --hs-line: rgba(11, 31, 58, 0.08);
-    --hs-accent: #0b5fff;
+    --hs-accent: var(--xk-primary, #0b5fff);
     --hs-accent-2: #00a3ff;
     --hs-canvas: #f2f5f9;
     --hs-surface: #ffffff;
@@ -27,7 +27,7 @@ body.page-home-student .content {
 
 body.page-home-student .header.student-header,
 body.page-home-student .header {
-    background: linear-gradient(90deg, #1e6bff 0%, #6a5cff 52%, #8b5cf6 100%) !important;
+    background: var(--xk-grad, linear-gradient(90deg, var(--xk-primary, #1e6bff) 0%, #6a5cff 52%, #8b5cf6 100%)) !important;
     box-shadow: 0 4px 18px rgba(30, 107, 255, 0.28) !important;
     max-width: 430px;
     margin: 0 auto;
@@ -66,7 +66,7 @@ body.page-home-student .footer-nav {
     padding: 18px 18px 42px;
     background:
         radial-gradient(80% 120% at 100% 0%, rgba(0, 163, 255, 0.45), transparent 55%),
-        linear-gradient(135deg, #0b5fff 0%, #0a6cf0 48%, #0891d4 100%);
+        linear-gradient(135deg, var(--xk-primary, #0b5fff) 0%, #0a6cf0 48%, #0891d4 100%);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -225,7 +225,7 @@ body.page-home-student .footer-nav {
     line-height: 1 !important;
     color: #fff !important;
 }
-.hs-act-ico.a1 { background: linear-gradient(160deg, #4d8fff, #0b5fff); }
+.hs-act-ico.a1 { background: linear-gradient(160deg, #4d8fff, var(--xk-primary, #0b5fff)); }
 .hs-act-ico.a2 { background: linear-gradient(160deg, #38bdf8, #0284c7); }
 .hs-act-ico.a3 { background: linear-gradient(160deg, #34d399, #059669); }
 .hs-act-ico.a4 { background: linear-gradient(160deg, #fb923c, #ea580c); }
@@ -339,7 +339,7 @@ body.page-home-student .footer-nav {
     border: 0;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.96);
-    color: #1e6bff;
+    color: var(--xk-primary, #1e6bff);
     box-shadow: 0 4px 14px rgba(11, 31, 58, 0.16);
     display: inline-flex;
     align-items: center;
@@ -385,7 +385,7 @@ body.page-home-student .footer-nav {
 }
 .hs-course-dot.is-active {
     width: 16px;
-    background: #1e6bff;
+    background: var(--xk-primary, #1e6bff);
 }
 
 .hs-course {
@@ -402,7 +402,7 @@ body.page-home-student .footer-nav {
     position: relative;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    background: linear-gradient(145deg, #0b5fff, #00a3ff);
+    background: linear-gradient(145deg, var(--xk-primary, #0b5fff), #00a3ff);
 }
 .hs-course-cover.c2 { background: linear-gradient(145deg, #059669, #34d399); }
 .hs-course-cover.c3 { background: linear-gradient(145deg, #0284c7, #38bdf8); }
@@ -477,7 +477,7 @@ body.page-home-student .footer-nav {
     overflow: hidden;
     position: relative;
     height: 140px;
-    background: linear-gradient(135deg, #0b5fff, #0369a1);
+    background: linear-gradient(135deg, var(--xk-primary, #0b5fff), #0369a1);
     color: #fff;
     display: flex;
     flex-direction: column;

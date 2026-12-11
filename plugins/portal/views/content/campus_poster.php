@@ -21,7 +21,7 @@
  * @var string $formUrl
  */
 require_once __DIR__ . '/../_admin_layout.php';
-admin_layout_header('招生海报', '内容', '', false, '/assets/portal/css/poster_editor.css?v=1');
+admin_layout_header('招生海报', '内容', '', false, '/assets/portal/css/poster_editor.css?v=20261211s');
 $e = 'htmlspecialchars';
 $content = $design['content'];
 $presetId = $design['presetId'];
