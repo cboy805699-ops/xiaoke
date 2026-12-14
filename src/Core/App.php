@@ -70,8 +70,10 @@ class App
         // 全局中间件：POST CSRF（豁免清单对照旧 modules/security.php skipPost，2026-12-14 白1）
         $app->use(\App\Core\Csrf::globalMiddleware());
 
-        // 插件装载（enabledPlugins 为空 = 全部启用）
-        $manager = new PluginManager($rootDir, $app->router, $app->menu, $enabledPlugins);
+        // 插件装载（enabledPlugins 为空 = 全部启用；XIAOKE_DISABLED_PLUGINS 逗号分隔禁用清单，
+        // 生产环境配置该项关闭 demo 等开发插件——白8，禁用优先于启用）
+        $disabled = array_values(array_filter(array_map('trim', explode(',', (string)getenv('XIAOKE_DISABLED_PLUGINS')))));
+        $manager = new PluginManager($rootDir, $app->router, $app->menu, $enabledPlugins, $disabled);
         // 用反射注入 enabledPlugins 后替换（保持构造简单）
         $app->plugins = $manager;
         $manager->boot();

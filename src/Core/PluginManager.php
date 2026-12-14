@@ -25,6 +25,8 @@ class PluginManager
         private MenuRegistry $menu,
         /** @var list<string> 启用的插件名，空数组=全部启用 */
         private array $enabled = [],
+        /** @var list<string> 禁用的插件名（白8：生产环境经 XIAOKE_DISABLED_PLUGINS 关闭 demo 等），优先于 enabled */
+        private array $disabled = [],
     ) {}
 
     /** 扫描并装载所有插件。返回成功装载数。 */
@@ -34,6 +36,9 @@ class PluginManager
         $ordered = $this->sortByDeps($manifests);
         $loaded = 0;
         foreach ($ordered as $name => $manifest) {
+            if (in_array($name, $this->disabled, true)) {
+                continue;
+            }
             if ($this->enabled !== [] && !in_array($name, $this->enabled, true)) {
                 continue;
             }
