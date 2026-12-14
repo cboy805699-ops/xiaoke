@@ -40,7 +40,7 @@ $e = fn($v) => \App\Core\View::e($v);
     <tr>
         <td><?= $e($n['content']) ?></td>
         <td class="tip"><?= $e($n['created_at']) ?></td>
-        <td><a class="del" href="/demo/delete/<?= (int)$n['id'] ?>">删除</a></td>
+        <td><a class="del" href="/demo/delete/<?= (int)$n['id'] ?>?_csrf=<?= urlencode(\App\Core\Csrf::token()) ?>">删除</a></td>
     </tr>
     <?php endforeach; ?>
 </table>

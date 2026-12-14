@@ -26,7 +26,7 @@ final class HomeworkPlugin implements PluginInterface
         $router->get('/', [controllers\HomeworkController::class, 'index'], $manage);
         $router->get('/review/{id}', [controllers\HomeworkController::class, 'reviewForm'], $manage);
         $router->post('/review/{id}', [controllers\HomeworkController::class, 'review'], $manage);
-        $router->get('/delete/{id}', [controllers\HomeworkController::class, 'delete'], $manage);
+        $router->get('/delete/{id}', [controllers\HomeworkController::class, 'delete'], [...$manage, Csrf::getMiddleware()]);
 
         $router->get('/mine', [controllers\HomeworkController::class, 'mine'], $student);
         $router->get('/submit', [controllers\HomeworkController::class, 'submitForm'], $student);

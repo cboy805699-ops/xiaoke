@@ -60,4 +60,14 @@ class Request
     {
         return $this->method === 'POST';
     }
+
+    /** 分页页码（2026-12-14 PM 裁定黑C：钳制 [1,1e9]，防超大 page 使 offset 相乘溢出进 LIMIT 致 500） */
+    public function page(int $default = 1): int
+    {
+        $page = (int)($this->get['page'] ?? $default);
+        if ($page < 1) {
+            $page = 1;
+        }
+        return min($page, 1000000000);
+    }
 }

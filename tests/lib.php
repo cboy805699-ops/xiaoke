@@ -94,6 +94,25 @@ function assert_throws(string $messageContains, callable $fn, string $msg = ''):
     throw new \AssertionError(($msg !== '' ? $msg . '：' : '') . '预期抛出异常但未抛出');
 }
 
+/**
+ * Windows CLI 下 PHP 8.2 的 openssl 扩展启动时默认 config 路径常缺失
+ * （openssl_pkey_new 报 "configuration file routines::no such file"，运行时
+ * putenv OPENSSL_CONF 无效——扩展启动时已读取）。返回存在的 openssl.cnf，
+ * 供调用点以 openssl_pkey_new(['config' => ...]) 注入；找不到返回 null（交由默认行为）。
+ */
+function opensslConf(): ?string
+{
+    foreach ([
+        'D:/phpstudy_pro/Extensions/php/php8.2.9nts/extras/ssl/openssl.cnf',
+        'D:/phpstudy_pro/Extensions/Apache2.4.39/conf/openssl.cnf',
+    ] as $cnf) {
+        if (is_file($cnf)) {
+            return $cnf;
+        }
+    }
+    return null;
+}
+
 function run(): int
 {
     $before = $GLOBALS['__MINIT_BEFORE'] ?? null;

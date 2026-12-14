@@ -30,7 +30,7 @@ final class NewsPlugin implements PluginInterface
         $router->post('/create', [controllers\NewsController::class, 'store'], $manage);
         $router->get('/edit/{id}', [controllers\NewsController::class, 'edit'], $manage);
         $router->post('/edit/{id}', [controllers\NewsController::class, 'update'], $manage);
-        $router->get('/delete/{id}', [controllers\NewsController::class, 'delete'], $manage);
+        $router->get('/delete/{id}', [controllers\NewsController::class, 'delete'], [...$manage, Csrf::getMiddleware()]);
         $router->get('/toggle_top/{id}', [controllers\NewsController::class, 'toggleTop'], $manage);
 
         // 评论/互动 AJAX（P11e）：公开端点，POST 受 CSRF；旧站无功能码（登录分支在契约内）

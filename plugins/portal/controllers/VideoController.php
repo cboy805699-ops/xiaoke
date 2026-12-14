@@ -28,7 +28,7 @@ final class VideoController
         Auth::requireUser($req);
 
         $uid = (int)Session::get('user_id', 0);
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $result = S::list($uid, P10dService::isStudent(), $page);
 
         Response::html(view('portal::video_list', [

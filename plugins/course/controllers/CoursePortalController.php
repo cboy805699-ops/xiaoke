@@ -288,7 +288,7 @@ final class CoursePortalController
         if ($req->isPost()) {
             $this->apply($req);
         }
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $tab = (string)$req->query('tab', 'course');
         $isStudent = (int)Session::get('role', 0) === 1;

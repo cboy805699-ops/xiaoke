@@ -22,7 +22,7 @@ class DemoPlugin implements PluginInterface
         // 路由路径自动带插件名前缀：这里注册后的实际路径是 /demo、/demo/add、/demo/delete/{id}
         $router->get('/', [controllers\DemoController::class, 'index']);
         $router->post('/add', [controllers\DemoController::class, 'add']);
-        $router->get('/delete/{id}', [controllers\DemoController::class, 'delete']);
+        $router->get('/delete/{id}', [controllers\DemoController::class, 'delete'], [\App\Core\Csrf::getMiddleware()]);
 
         // P2 守卫示例：/demo/protected 需登录；/demo/admin 需教务角色
         $router->get('/protected', [controllers\DemoController::class, 'protected'], [[\App\Auth\Auth::class, 'requireUser']]);

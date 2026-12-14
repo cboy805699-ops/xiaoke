@@ -29,7 +29,7 @@ final class BannerPlugin implements PluginInterface
         $router->post('/create', [controllers\BannerController::class, 'store'], $manage);
         $router->get('/edit/{id}', [controllers\BannerController::class, 'edit'], $manage);
         $router->post('/edit/{id}', [controllers\BannerController::class, 'update'], $manage);
-        $router->get('/delete/{id}', [controllers\BannerController::class, 'delete'], $manage);
+        $router->get('/delete/{id}', [controllers\BannerController::class, 'delete'], [...$manage, \App\Core\Csrf::getMiddleware()]);
         $router->get('/toggle/{id}', [controllers\BannerController::class, 'toggle'], $manage);
         $router->post('/sort/{id}', [controllers\BannerController::class, 'sort'], $manage);
     }

@@ -140,7 +140,7 @@ final class BookingController
             $where .= ' AND status = ?';
             $params[] = $status;
         }
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 20; // 旧版 20/页（booking_record_list.php:14）
         $total = (int)Db::scalar("SELECT COUNT(*) FROM booking_records WHERE {$where}", $params);
         $rows = Db::select(

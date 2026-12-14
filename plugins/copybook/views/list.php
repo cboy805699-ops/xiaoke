@@ -120,7 +120,7 @@ if ($flash !== null) {
             <?php endif; ?>
             <a href="<?= e(TenantResolver::url('copybook/toggle/' . $r['id'])) ?>" class="copybook-action-btn"
                onclick="return confirm('确定切换状态？');"><?= (int)$r['status'] === 1 ? '停用' : '启用' ?></a>
-            <a href="<?= e(TenantResolver::url('copybook/delete/' . $r['id'])) ?>" class="copybook-action-btn danger"
+            <a href="<?= e(TenantResolver::url('copybook/delete/' . $r['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" class="copybook-action-btn danger"
                onclick="return confirm('确定删除该字帖？');">删除</a>
         </div>
     </div>

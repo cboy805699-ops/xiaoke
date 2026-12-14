@@ -92,7 +92,7 @@ final class CopybookStudentController
             Auth::requireUser($req);
         }
 
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $format = in_array($req->query('format'), ['pdf', 'png'], true) ? (string)$req->query('format') : 'png';
 
         $book = FileService::active((int)$id, true);

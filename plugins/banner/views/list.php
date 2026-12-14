@@ -41,7 +41,7 @@ $e = 'htmlspecialchars';
             <div class="banner-actions">
                 <a class="action-btn" href="<?= $e(TenantResolver::url('/banner/toggle/' . $b['id'])) ?>"><?= (int)$b['status'] === 1 ? '隐藏' : '显示' ?></a>
                 <a class="action-btn" href="<?= $e(TenantResolver::url('/banner/edit/' . $b['id'])) ?>">编辑</a>
-                <a class="action-btn" href="<?= $e(TenantResolver::url('/banner/delete/' . $b['id'])) ?>" onclick="return confirm('确定删除该轮播图吗？')">删除</a>
+                <a class="action-btn" href="<?= $e(TenantResolver::url('/banner/delete/' . $b['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" onclick="return confirm('确定删除该轮播图吗？')">删除</a>
             </div>
         </div>
     </div>

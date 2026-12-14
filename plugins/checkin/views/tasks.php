@@ -82,7 +82,7 @@ $total = count($rows);
         <div class="ctl-actions">
             <a href="<?= $e(TenantResolver::url('checkin/detail/' . $r['id'])) ?>" class="ctl-btn is-primary">详情</a>
             <a href="<?= $e(TenantResolver::url('checkin/edit/' . $r['id'])) ?>" class="ctl-btn">编辑</a>
-            <a href="<?= $e(TenantResolver::url('checkin/delete/' . $r['id'])) ?>" class="ctl-btn is-danger" onclick="return confirm('确定要删除此任务吗？相关打卡记录也会被删除。')">删除</a>
+            <a href="<?= $e(TenantResolver::url('checkin/delete/' . $r['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" class="ctl-btn is-danger" onclick="return confirm('确定要删除此任务吗？相关打卡记录也会被删除。')">删除</a>
         </div>
     </article>
     <?php endforeach; ?>

@@ -33,7 +33,7 @@ final class StudentController
             'remaining_desc' => 'remaining DESC',
             default => 'u.created_at DESC',
         };
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $offset = ($page - 1) * $perPage;
 
@@ -145,7 +145,7 @@ final class StudentController
                   HAVING last_class_at IS NULL OR last_class_at < DATE_SUB(NOW(), INTERVAL {$days} DAY)";
         $innerArgs = [$tenantId, $tenantId, $tenantId, ...$args];
 
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $offset = ($page - 1) * $perPage;
 
@@ -298,7 +298,7 @@ final class StudentController
     {
         $tid = TenantResolver::id();
         $search = trim((string)$req->query('search', ''));
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $offset = ($page - 1) * $perPage;
 

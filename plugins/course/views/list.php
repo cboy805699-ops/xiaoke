@@ -108,7 +108,7 @@ $renewalCount = count($packages);
                     <?php endif; ?>
                     <?php if ($isAdmin): ?>
                     <a class="cl-icon-btn" href="<?= $e(TenantResolver::url('course/edit/' . $row['id'])) ?>" title="编辑"><i class="fa-solid fa-pen"></i></a>
-                    <a class="cl-icon-btn is-danger" href="<?= $e(TenantResolver::url('course/delete/' . $row['id'])) ?>" title="删除" onclick="return confirm('确定要删除该课程吗？')"><i class="fa-solid fa-trash"></i></a>
+                    <a class="cl-icon-btn is-danger" href="<?= $e(TenantResolver::url('course/delete/' . $row['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" title="删除" onclick="return confirm('确定要删除该课程吗？')"><i class="fa-solid fa-trash"></i></a>
                     <?php endif; ?>
                 </div>
             </div>

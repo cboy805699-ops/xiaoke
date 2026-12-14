@@ -23,7 +23,7 @@ final class PublicPageController
 
     public function publicCourses(Request $req): void
     {
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $result = S::publicVideos($page);
 
         Response::html(view('portal::public_course_list', [
@@ -42,7 +42,7 @@ final class PublicPageController
 
     public function courseShow(Request $req): void
     {
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $result = S::courses($page);
 
         Response::html(view('portal::course_show', [
@@ -61,7 +61,7 @@ final class PublicPageController
 
     public function teacherShow(Request $req): void
     {
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $result = S::teachers($page);
 
         Response::html(view('portal::teacher_show', [

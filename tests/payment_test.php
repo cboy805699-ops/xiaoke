@@ -377,8 +377,13 @@ test('微信回调（HTTP）：篡改签名 → FAIL XML，订单不变', functi
 
 test('支付宝回调（HTTP）：RSA2 合法签名落账 + success 文本', function () {
     [$planId, $tenantId] = ptFixture();
-    $priv = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-    openssl_pkey_export($priv, $privPem);
+    $ptOpts = ['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA];
+    if ($cnf = \MiniT\opensslConf()) {
+        $ptOpts['config'] = $cnf; // Windows CLI openssl 默认 config 缺失时显式注入（见 lib.php opensslConf）
+    }
+    $priv = openssl_pkey_new($ptOpts);
+    $exportOpts = $cnf ? ['config' => $cnf] : []; // export 同样读 config（OpenSSL 3 Windows CLI）
+    openssl_pkey_export($priv, $privPem, null, $exportOpts);
     // OpenSSL 3 默认导出 PKCS#8（BEGIN PRIVATE KEY），通用提取 base64 body
     if (!preg_match('/-----BEGIN [A-Z ]+-----\s*(.+?)\s*-----END [A-Z ]+-----/s', $privPem, $m)) {
         throw new RuntimeException('测试私钥导出失败');

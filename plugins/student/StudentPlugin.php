@@ -32,7 +32,7 @@ final class StudentPlugin implements PluginInterface
         $router->post('/create', [controllers\StudentController::class, 'store'], [...$guard, $csrf]);
         $router->get('/edit/{id}', [controllers\StudentController::class, 'edit'], $guard);
         $router->post('/edit/{id}', [controllers\StudentController::class, 'update'], [...$guard, $csrf]);
-        $router->get('/delete/{id}', [controllers\StudentController::class, 'delete'], $guard);
+        $router->get('/delete/{id}', [controllers\StudentController::class, 'delete'], [...$guard, Csrf::getMiddleware()]);
 
         // P11b 学员管理扩展（B 域 14 action；详情页用 /detail/{id} 避开与既有路由的通配冲突）
         $router->get('/detail/{id}', [controllers\StudentController::class, 'detail'], $guard);

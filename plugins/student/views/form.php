@@ -35,6 +35,7 @@ $listReturnUrl = TenantResolver::url('student');
     <?php endif; ?>
 
     <form method="POST" id="studentForm" action="<?= e($action) ?>">
+        <?= \App\Core\Csrf::field() ?>
         <div class="se-card">
             <div class="se-card-title">
                 <span>基本信息</span>

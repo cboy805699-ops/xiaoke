@@ -35,7 +35,7 @@ admin_layout_header('积分商品管理', '教务', '', false);
                 <div class="xk-list-actions">
                     <a class="xk-link-btn" href="<?= e(TenantResolver::url('/points/products/edit/' . $p['id'])) ?>">编辑</a>
                     <a class="xk-link-btn" href="<?= e(TenantResolver::url('/points/products/toggle/' . $p['id'])) ?>"><?= (int)$p['status'] === 1 ? '下架' : '上架' ?></a>
-                    <a class="xk-link-btn is-danger" href="<?= e(TenantResolver::url('/points/products/delete/' . $p['id'])) ?>" onclick="return confirm('删除商品不可恢复，确认？')">删除</a>
+                    <a class="xk-link-btn is-danger" href="<?= e(TenantResolver::url('/points/products/delete/' . $p['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" onclick="return confirm('删除商品不可恢复，确认？')">删除</a>
                 </div>
             </td>
         </tr>

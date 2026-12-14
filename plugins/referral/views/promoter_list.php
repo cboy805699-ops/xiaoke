@@ -39,7 +39,7 @@ admin_layout_header('推广人管理', '教务', '', false);
                     <?php if ((float)$p['total_commission'] > 0): ?>
                     <a class="xk-link-btn is-settle" href="<?= e(TenantResolver::url('/referral/promoters/settle/' . $p['id'])) ?>" onclick="return confirm('确定核销该推广人的佣金 ¥<?= number_format((float)$p['total_commission'], 2) ?>？')">核销</a>
                     <?php endif; ?>
-                    <a class="xk-link-btn is-danger" href="<?= e(TenantResolver::url('/referral/promoters/delete/' . $p['id'])) ?>" onclick="return confirm('确定删除？')">删除</a>
+                    <a class="xk-link-btn is-danger" href="<?= e(TenantResolver::url('/referral/promoters/delete/' . $p['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" onclick="return confirm('确定删除？')">删除</a>
                 </div>
             </td>
         </tr>

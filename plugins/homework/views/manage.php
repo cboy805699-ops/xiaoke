@@ -19,5 +19,5 @@ use App\Tenant\TenantResolver;
 <td><?= e($r['id']) ?></td><td><?= e($r['student_name'] ?: $r['student_id']) ?></td><td><?= e($r['course_name'] ?: '—') ?></td>
 <td><?= e($r['submitted_at']) ?></td><td><?= e(mb_strimwidth((string)$r['content'], 0, 50, '…')) ?></td>
 <td><?= (int)$r['status'] === 1 ? '已点评' : '待点评' ?></td><td><?= e($r['points'] ?? 0) ?></td>
-<td><a href="<?= e(TenantResolver::url('homework/review/' . $r['id'])) ?>">点评</a><a href="<?= e(TenantResolver::url('homework/delete/' . $r['id'])) ?>" onclick="return confirm('删除该提交及点评记录？')">删除</a></td>
+<td><a href="<?= e(TenantResolver::url('homework/review/' . $r['id'])) ?>">点评</a><a href="<?= e(TenantResolver::url('homework/delete/' . $r['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" onclick="return confirm('删除该提交及点评记录？')">删除</a></td>
 </tr><?php endforeach; ?></tbody></table><?php endif; ?></div></div></body></html>

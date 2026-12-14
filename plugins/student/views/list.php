@@ -192,7 +192,7 @@ $editReturnQuery = $listQuery($page);
                 <span class="sl-more-menu">
                     <a href="<?= e(TenantResolver::url('student/gift-hours', ['id' => $sid])) ?>">赠课</a>
                     <a href="<?= e(TenantResolver::url('student/refund', ['id' => $sid])) ?>">退费</a>
-                    <a class="is-danger" href="<?= e(TenantResolver::url('student/delete/' . $sid)) ?>"
+                    <a class="is-danger" href="<?= e(TenantResolver::url('student/delete/' . $sid, ['_csrf' => \App\Core\Csrf::token()])) ?>"
                        onclick="return confirm('确定删除该学生吗？删除后可在回收站恢复。')">删除</a>
                 </span>
             </span>
@@ -251,7 +251,7 @@ $editReturnQuery = $listQuery($page);
                     <div class="sl-more-menu">
                         <a href="<?= e(TenantResolver::url('student/gift-hours', ['id' => $sid])) ?>">赠课</a>
                         <a href="<?= e(TenantResolver::url('student/refund', ['id' => $sid])) ?>">退费</a>
-                        <a class="is-danger" href="<?= e(TenantResolver::url('student/delete/' . $sid)) ?>"
+                        <a class="is-danger" href="<?= e(TenantResolver::url('student/delete/' . $sid, ['_csrf' => \App\Core\Csrf::token()])) ?>"
                            onclick="return confirm('确定删除该学生吗？删除后可在回收站恢复。')">删除</a>
                     </div>
                 </div>

@@ -38,7 +38,7 @@ final class PointsPlugin implements PluginInterface
         $router->post('/products/create', [controllers\PointsController::class, 'productStore'], $manage);
         $router->get('/products/edit/{id}', [controllers\PointsController::class, 'productEdit'], $manage);
         $router->post('/products/edit/{id}', [controllers\PointsController::class, 'productUpdate'], $manage);
-        $router->get('/products/delete/{id}', [controllers\PointsController::class, 'productDelete'], $manage);
+        $router->get('/products/delete/{id}', [controllers\PointsController::class, 'productDelete'], [...$manage, \App\Core\Csrf::getMiddleware()]);
         $router->get('/products/toggle/{id}', [controllers\PointsController::class, 'productToggle'], $manage);
 
         // 学生端

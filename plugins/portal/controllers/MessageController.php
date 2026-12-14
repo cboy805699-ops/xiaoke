@@ -51,7 +51,7 @@ final class MessageController
     {
         $uid = (int)Session::get('user_id', 0);
         $type = (int)$req->query('type', 0);
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
 
         if ($req->isPost()) {
             if ($req->input('mark_all_read')) {

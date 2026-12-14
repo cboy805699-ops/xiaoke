@@ -669,7 +669,7 @@ final class CourseRecordController
 
         $studentId = (int)$req->query('student_id', 0);
         $keyword = trim((string)$req->query('keyword', ''));
-        $page = max(1, (int)$req->query('p', 1));
+        $page = $req->page();
         $perPage = 5;
         $offset = ($page - 1) * $perPage;
 

@@ -29,7 +29,7 @@ final class CheckinPlugin implements PluginInterface
         $router->post('/create', [$ctl, 'store'], [...$manage, Csrf::middleware()]);
         $router->get('/edit/{id}', [$ctl, 'edit'], $manage);
         $router->post('/edit/{id}', [$ctl, 'update'], [...$manage, Csrf::middleware()]);
-        $router->get('/delete/{id}', [$ctl, 'delete'], $manage);
+        $router->get('/delete/{id}', [$ctl, 'delete'], [...$manage, Csrf::getMiddleware()]);
         $router->get('/end/{id}', [$ctl, 'endTask'], $manage);
         // DF-007：补卡开关切换（旧 checkin_task_list POST toggle_makeup）
         $router->post('/toggle-makeup/{id}', [$ctl, 'toggleMakeup'], [...$manage, Csrf::middleware()]);

@@ -67,6 +67,9 @@ class App
         // 全局中间件：租户状态校验（不存在/停用/过期）
         $app->use(fn(Request $req) => \App\Tenant\TenantResolver::requireActive());
 
+        // 全局中间件：POST CSRF（豁免清单对照旧 modules/security.php skipPost，2026-12-14 白1）
+        $app->use(\App\Core\Csrf::globalMiddleware());
+
         // 插件装载（enabledPlugins 为空 = 全部启用）
         $manager = new PluginManager($rootDir, $app->router, $app->menu, $enabledPlugins);
         // 用反射注入 enabledPlugins 后替换（保持构造简单）

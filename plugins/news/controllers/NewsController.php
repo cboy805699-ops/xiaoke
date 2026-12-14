@@ -23,7 +23,7 @@ final class NewsController
             $where .= ' AND title LIKE ?';
             $params[] = '%' . $kw . '%';
         }
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $total = (int)Db::scalar("SELECT COUNT(*) FROM news WHERE {$where}", $params);
         $rows = Db::select(
@@ -115,7 +115,7 @@ final class NewsController
 
     public function portal(Request $req): never
     {
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $tenantId = TenantResolver::id();
         $total = (int)Db::scalar('SELECT COUNT(*) FROM news WHERE tenant_id = ? AND status = 1', [$tenantId]);

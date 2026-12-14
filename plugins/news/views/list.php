@@ -47,7 +47,7 @@ $e = 'htmlspecialchars';
             <a href="<?= $e(TenantResolver::url('/news/view/' . $n['id'])) ?>" class="action-btn" target="_blank">预览</a>
             <a href="<?= $e(TenantResolver::url('/news/edit/' . $n['id'])) ?>" class="action-btn">编辑</a>
             <a href="<?= $e(TenantResolver::url('/news/toggle_top/' . $n['id'])) ?>" class="action-btn"><?= (int)$n['is_top'] === 1 ? '取消置顶' : '置顶' ?></a>
-            <a href="<?= $e(TenantResolver::url('/news/delete/' . $n['id'])) ?>" class="action-btn" onclick="return confirm('删除新闻将同时删除其评论与点赞，确认？')">删除</a>
+            <a href="<?= $e(TenantResolver::url('/news/delete/' . $n['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" class="action-btn" onclick="return confirm('删除新闻将同时删除其评论与点赞，确认？')">删除</a>
         </div>
     </div>
     <?php endforeach; ?>

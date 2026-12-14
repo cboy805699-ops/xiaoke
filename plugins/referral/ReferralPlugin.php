@@ -83,7 +83,7 @@ final class ReferralPlugin implements PluginInterface
         $router->get('/promoters/edit/{id}', [$p, 'edit'], $promoterManage);
         $router->post('/promoters/edit/{id}', [$p, 'edit'], $promoterManage);
         $router->get('/promoters/detail/{id}', [$p, 'detail'], $promoterManage);
-        $router->get('/promoters/delete/{id}', [$p, 'delete'], $promoterManage);
+        $router->get('/promoters/delete/{id}', [$p, 'delete'], [...$promoterManage, \App\Core\Csrf::getMiddleware()]);
         $router->get('/promoters/settle/{id}', [$p, 'settle'], $promoterManage);
     }
 

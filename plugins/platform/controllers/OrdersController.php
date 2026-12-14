@@ -17,7 +17,7 @@ final class OrdersController
             $statusFilter = '';
         }
         $keyword = trim((string)$req->query('q', ''));
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 30;
         $offset = ($page - 1) * $perPage;
 

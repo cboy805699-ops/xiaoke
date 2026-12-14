@@ -61,7 +61,7 @@ final class PromoterController
     {
         $promoter = $this->currentPromoter();
         $tenantId = TenantResolver::id();
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $pageSize = 20;
 
         $total = (int)Db::scalar('SELECT COUNT(*) FROM referrals WHERE promoter_id = ? AND tenant_id = ?', [$promoter['id'], $tenantId]);
@@ -85,7 +85,7 @@ final class PromoterController
     {
         $promoter = $this->currentPromoter();
         $tenantId = TenantResolver::id();
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $pageSize = 20;
 
         $totalReferrals = (int)Db::scalar('SELECT COUNT(*) FROM referrals WHERE promoter_id = ? AND tenant_id = ?', [$promoter['id'], $tenantId]);

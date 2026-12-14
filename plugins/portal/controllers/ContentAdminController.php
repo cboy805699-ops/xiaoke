@@ -265,7 +265,7 @@ final class ContentAdminController
 
     public function videoList(Request $req): never
     {
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
 
         if ($req->method === 'POST') {

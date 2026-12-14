@@ -339,7 +339,11 @@ test('积分商品：上下架与删除入口走已登记路由', function () us
     [$code] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points/products/toggle/' . $pid . '&tenant=' . $pointsSlug);
     assert_same(302, $code, '下架请求应 302');
     assert_same(0, (int)Db::scalar('SELECT status FROM point_products WHERE id = ?', [$pid]), '商品应下架');
-    [$code] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points/products/delete/' . $pid . '&tenant=' . $pointsSlug);
+    // 2026-12-14 白2：GET delete 现要求 _csrf；页面表单 token 由 _layout JS 动态补，
+    // 静态源码以删除链接携带 token（与真实点击行为一致），直接从链接提取
+    [, $plist] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points/products&tenant=' . $pointsSlug);
+    assert_true((bool)preg_match('#products(?:%2F|/)delete(?:%2F|/)' . $pid . '[^"\']*?_csrf=([0-9a-f]+)#', $plist, $ptk), '商品删除链接应携带 _csrf');
+    [$code] = uiHttp($pointsAdminJar, 'GET', UI_BASE . '/v2.php?_r=points/products/delete/' . $pid . '&tenant=' . $pointsSlug . '&_csrf=' . $ptk[1]);
     assert_same(302, $code, '删除请求应 302');
     assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM point_products WHERE id = ?', [$pid]), '商品应删除');
 });

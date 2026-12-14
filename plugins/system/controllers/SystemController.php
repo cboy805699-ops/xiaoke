@@ -161,7 +161,7 @@ final class SystemController
         }
         $search = trim((string)$req->query('search', ''));
         $this->view('teachers', [
-            'data' => S::teachers($search, (int)$req->query('page', 1)),
+            'data' => S::teachers($search, $req->page()),
             'search' => $search,
             'flash' => $this->flash(),
         ]);

@@ -69,7 +69,7 @@ final class ReferralController
     {
         $tenantId = TenantResolver::id();
         $uid = (int)(Auth::user()['id'] ?? 0);
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
 
         $total = (int)Db::scalar('SELECT COUNT(*) FROM referrals WHERE referrer_id = ? AND tenant_id = ?', [$uid, $tenantId]);
@@ -94,7 +94,7 @@ final class ReferralController
         $tenantId = TenantResolver::id();
         $user = Auth::user();
         $uid = (int)$user['id'];
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
 
         $totalAmount = (float)Db::scalar('SELECT COALESCE(SUM(amount), 0) FROM commissions WHERE referrer_id = ? AND tenant_id = ?', [$uid, $tenantId]);
@@ -190,7 +190,7 @@ final class ReferralController
     {
         $tenantId = TenantResolver::id();
         $uid = (int)(Auth::user()['id'] ?? 0);
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
 
         $total = (int)Db::scalar('SELECT COUNT(*) FROM commission_withdrawals WHERE user_id = ? AND tenant_id = ?', [$uid, $tenantId]);
@@ -253,7 +253,7 @@ final class ReferralController
             default => '',
         };
 
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 20;
         $total = (int)Db::scalar("SELECT COUNT(*) FROM commission_withdrawals w WHERE 1=1{$statusFilter} AND w.tenant_id = ?", [$tenantId]);
         $rows = Db::select(
@@ -338,7 +338,7 @@ final class ReferralController
     public function details(Request $req): never
     {
         $tenantId = TenantResolver::id();
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 30;
         $tab = (string)$req->query('tab', 'referrals');
         if (!in_array($tab, ['referrals', 'commissions', 'promoter_commissions'], true)) {

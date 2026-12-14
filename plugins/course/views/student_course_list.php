@@ -106,7 +106,7 @@ $makePageUrl = static function (int $target) use ($paginationUrl): string {
                     <?php endif; ?>
                     <?php if ($isAdmin): ?>
                     <a class="cl-icon-btn" href="<?= e(TenantResolver::url('course/edit/' . (int)$course['id'])) ?>" title="编辑"><i class="fa-solid fa-pen"></i></a>
-                    <a class="cl-icon-btn is-danger" href="<?= e(TenantResolver::url('course/delete/' . (int)$course['id'])) ?>" title="删除" onclick="return confirm('确定要删除该课程吗？')"><i class="fa-solid fa-trash"></i></a>
+                    <a class="cl-icon-btn is-danger" href="<?= e(TenantResolver::url('course/delete/' . (int)$course['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" title="删除" onclick="return confirm('确定要删除该课程吗？')"><i class="fa-solid fa-trash"></i></a>
                     <?php endif; ?>
                 </div>
             </div>

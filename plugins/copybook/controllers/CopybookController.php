@@ -26,7 +26,7 @@ final class CopybookController
         // 新版此前无分页。仅补 LIMIT/OFFSET 与总数查询，不改排序/字段/状态语义；
         // 分页参数走 GET 且 intval 白名单校验。
         $tenantId = TenantResolver::id();
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $total = (int)Db::scalar('SELECT COUNT(*) FROM copybooks WHERE tenant_id = ?', [$tenantId]);
         $pages = max(1, (int)ceil($total / $perPage));

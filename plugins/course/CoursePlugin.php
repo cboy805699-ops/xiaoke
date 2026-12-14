@@ -27,7 +27,7 @@ final class CoursePlugin implements PluginInterface
         $router->post('/create', [controllers\CourseController::class, 'store'], $editGuard);
         $router->get('/edit/{id}', [controllers\CourseController::class, 'edit'], $editGuard);
         $router->post('/edit/{id}', [controllers\CourseController::class, 'update'], $editGuard);
-        $router->get('/delete/{id}', [controllers\CourseController::class, 'delete'], $editGuard);
+        $router->get('/delete/{id}', [controllers\CourseController::class, 'delete'], [...$editGuard, Csrf::getMiddleware()]);
 
         // ---- P10b 学生端课程域（迁移自旧 pages/ 学生页） ----
         $student = [static function (\App\Core\Request $req): void { Auth::requireUser($req); }];

@@ -31,7 +31,7 @@ final class CopybookPlugin implements PluginInterface
         $router->post('/create', [controllers\CopybookController::class, 'store'], [...$manage, Csrf::middleware()]);
         $router->get('/edit/{id}', [controllers\CopybookController::class, 'edit'], $manage);
         $router->post('/edit/{id}', [controllers\CopybookController::class, 'update'], [...$manage, Csrf::middleware()]);
-        $router->get('/delete/{id}', [controllers\CopybookController::class, 'delete'], $manage);
+        $router->get('/delete/{id}', [controllers\CopybookController::class, 'delete'], [...$manage, Csrf::getMiddleware()]);
         $router->get('/toggle/{id}', [controllers\CopybookController::class, 'toggle'], $manage);
         $router->get('/categories', [controllers\CopybookController::class, 'categories'], $manage);
         // 字库写操作：POST + CSRF（旧版页内 csrfField 等价守卫，R1 §3.2 批次 C）
