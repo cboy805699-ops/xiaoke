@@ -237,7 +237,7 @@ final class SystemController
         $campusId = (int)$id;
         $error = '';
         if ($req->isPost() && isset($req->post['create_admin']) && $campusId > 0) {
-            $error = S::campusCreateAdmin($req->post, $campusId);
+            $error = S::campusCreateAdmin($req->post, $campusId, (int)Session::get('user_id', 0));
             if ($error === '') {
                 StudentHourService::flashSet('success', '校区管理员已创建：' . $req->post['admin_username'] . '，初始密码 ' . $req->post['admin_password']);
             }

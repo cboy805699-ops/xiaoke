@@ -206,6 +206,12 @@ final class HomeworkChatService
                 $submissionId, $uid, $messageType, $content, $filePath, $points, $isTeacher,
                 $submission, $studentId, $courseName, $now, $tenantId
             ): void {
+                // 2026-12-14 PM 裁定白7（批次2）：行锁 submission 后复查积分奖励，使「查重→插入」原子化，
+                // 防并发双击奖励积分双重发分（事务外检查与事务内插入此前存在竞态窗口）
+                Db::execute('SELECT id FROM homework_submissions WHERE id = ? FOR UPDATE', [$submissionId]);
+                if ($points > 0 && self::pointsAwarded($submissionId, $studentId) > 0) {
+                    throw new \RuntimeException('该作业已奖励过积分，不能重复奖励');
+                }
                 Db::insert('homework_reviews', [
                     'submission_id' => $submissionId,
                     'reviewer_id' => $uid,
@@ -290,6 +296,10 @@ final class HomeworkChatService
                 }
             });
         } catch (\Throwable $e) {
+            // 白7：并发重复奖励在事务内抛出，返回明确提示而非笼统失败
+            if ($e->getMessage() === '该作业已奖励过积分，不能重复奖励') {
+                return ['success' => false, 'message' => '该作业已奖励过积分，不能重复奖励'];
+            }
             return ['success' => false, 'message' => '发送失败，请稍后重试'];
         }
         return ['success' => true, 'message' => 'ok'];

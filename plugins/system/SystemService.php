@@ -675,9 +675,13 @@ final class SystemService
         return '';
     }
 
-    public static function campusCreateAdmin(array $post, int $campusId): string
+    public static function campusCreateAdmin(array $post, int $campusId, int $operatorId): string
     {
         self::bootLegacy();
+        // 2026-12-14 PM 裁定 F7（白R2-5）：仅总校/机构管理员（未绑定校区）可增删校区管理员（对齐旧 campus_edit.php:26/68 canManageCampusAdmins）
+        if (!\CampusService::adminMayViewAllCampuses($operatorId)) {
+            return '仅机构管理员可增删校区管理员';
+        }
         $username = trim((string)($post['admin_username'] ?? ''));
         $real = trim((string)($post['admin_real_name'] ?? ''));
         $phone = trim((string)($post['admin_phone'] ?? ''));
@@ -697,10 +701,12 @@ final class SystemService
         if (Db::first('SELECT id FROM users WHERE username = ? AND tenant_id = ? LIMIT 1', [$username, self::tid()])) {
             return '该登录账号已被使用，请换一个';
         }
+        // F8（白R2-8）：补 tenant_id + created_at（旧版由 db()->insert 自动注入，新版 Db::insert 不补，此前产生孤儿账号）
         Db::insert('users', [
             'username' => $username, 'password' => password_hash($pass, PASSWORD_DEFAULT),
             'real_name' => $real, 'phone' => $phone !== '' ? $phone : null,
             'role' => self::ROLE_ADMIN, 'status' => 1, 'campus_id' => $campusId,
+            'tenant_id' => self::tid(), 'created_at' => date('Y-m-d H:i:s'),
         ]);
         return '';
     }
@@ -708,6 +714,10 @@ final class SystemService
     public static function campusToggleAdmin(int $adminUserId, int $campusId, int $currentUserId): string
     {
         self::bootLegacy();
+        // F7（白R2-5）：同 create_admin 门控（对齐旧 campus_edit.php:68）
+        if (!\CampusService::adminMayViewAllCampuses($currentUserId)) {
+            return '仅机构管理员可停用/启用校区管理员';
+        }
         $target = Db::first(
             'SELECT id, status FROM users WHERE id = ? AND role = ? AND campus_id = ? AND tenant_id = ? LIMIT 1',
             [$adminUserId, self::ROLE_ADMIN, $campusId, self::tid()]

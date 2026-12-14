@@ -282,6 +282,13 @@ final class CheckinService
         if ($task === null || !in_array($studentId, self::participants($task), true)) {
             return ['errors' => ['任务不存在或未参与']];
         }
+        // 2026-12-14 PM 裁定白R2-6/黑R2-4：任务关闭/结束校验对齐旧 checkin_record.php:137-141（控制器接线 service 后由此统一拦截）
+        if ((int)($task['status'] ?? 1) !== 1) {
+            return ['errors' => ['该打卡任务已关闭，无法继续打卡']];
+        }
+        if ((string)$task['end_date'] < date('Y-m-d')) {
+            return ['errors' => ['该打卡任务已结束，无法继续打卡']];
+        }
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
             $errors[] = '日期不正确';
         } elseif ($date < $task['start_date'] || $date > $task['end_date']) {

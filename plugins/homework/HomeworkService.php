@@ -88,9 +88,10 @@ final class HomeworkService
                 'DELETE FROM student_points WHERE type = ? AND reference_id = ? AND tenant_id = ?',
                 ['homework', $submissionId, $tenantId]
             );
+            // 2026-12-14 PM 裁定 F9（白R2-10）：JSON_EXTRACT 精确匹配防前缀误删（如删 #2 误删 #21/#200），LIKE 兜底（同 CheckinService::review 先例）
             Db::execute(
-                'DELETE FROM messages WHERE tenant_id = ? AND extra_data LIKE ?',
-                [$tenantId, '%"submission_id":' . $submissionId . '%']
+                'DELETE FROM messages WHERE tenant_id = ? AND (JSON_EXTRACT(extra_data, "$.submission_id") = ? OR extra_data LIKE ?)',
+                [$tenantId, $submissionId, '%"submission_id":' . $submissionId . '%']
             );
             Db::execute('DELETE FROM homework_submissions WHERE id = ? AND tenant_id = ?', [$submissionId, $tenantId]);
         });

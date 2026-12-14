@@ -156,11 +156,15 @@ final class WithdrawService
         }
 
         if ($op === 'approve') {
-            Db::update('commission_withdrawals', [
+            // 2026-12-14 PM 裁定白6：原子状态翻转（AND status=0），防并发双审核/与 reject 竞态
+            $affected = Db::update('commission_withdrawals', [
                 'status' => self::STATUS_APPROVED,
                 'reviewed_by' => $adminId,
                 'reviewed_at' => date('Y-m-d H:i:s'),
-            ], 'id = ? AND tenant_id = ?', [$id, $tenantId]);
+            ], 'id = ? AND tenant_id = ? AND status = ?', [$id, $tenantId, self::STATUS_PENDING]);
+            if ($affected === 0) {
+                return ['ok' => false, 'message' => '该申请已处理'];
+            }
             return ['ok' => true, 'message' => '已通过，请线下打款后上传凭证完结'];
         }
 
@@ -171,20 +175,24 @@ final class WithdrawService
             }
             try {
                 Db::transaction(function () use ($row, $reason, $adminId, $id, $tenantId): void {
-                    Db::execute(
-                        'UPDATE users SET commission_balance = commission_balance + ? WHERE id = ?',
-                        [(float)$row['amount'], (int)$row['user_id']]
-                    );
-                    Db::update('commission_withdrawals', [
+                    // 白6：先原子占用状态（AND status=0），affected!==1 说明并发已处理，抛异常回滚退回，杜绝双倍退回
+                    $claimed = Db::update('commission_withdrawals', [
                         'status' => self::STATUS_REJECTED,
                         'reject_reason' => mb_substr($reason, 0, 255),
                         'reviewed_by' => $adminId,
                         'reviewed_at' => date('Y-m-d H:i:s'),
-                    ], 'id = ? AND tenant_id = ?', [$id, $tenantId]);
+                    ], 'id = ? AND tenant_id = ? AND status = ?', [$id, $tenantId, self::STATUS_PENDING]);
+                    if ($claimed !== 1) {
+                        throw new \RuntimeException('该申请已处理');
+                    }
+                    Db::execute(
+                        'UPDATE users SET commission_balance = commission_balance + ? WHERE id = ?',
+                        [(float)$row['amount'], (int)$row['user_id']]
+                    );
                 });
                 return ['ok' => true, 'message' => '已拒绝，余额已退回'];
             } catch (\Throwable $e) {
-                return ['ok' => false, 'message' => '操作失败'];
+                return ['ok' => false, 'message' => $e->getMessage() === '该申请已处理' ? '该申请已处理' : '操作失败'];
             }
         }
 

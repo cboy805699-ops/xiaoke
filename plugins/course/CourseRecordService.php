@@ -149,6 +149,7 @@ final class CourseRecordService
         $isBackfill = ($classDate !== '' && $classDate < date('Y-m-d'));
         $recordCreatedAt = $isBackfill ? $classDate . ' 23:59:00' : date('Y-m-d H:i:s');
         $msgTime = $isBackfill ? $classDate : date('Y-m-d H:i');
+        $checkDay = $isBackfill ? $classDate : date('Y-m-d');
         // 旧版口径：校验在事务外（C7 决策：保持等价，不顺手加固）
         $studentCourse = Db::first(
             'SELECT id FROM student_courses WHERE student_id = ? AND course_id = ?' . $ts . ' LIMIT 1',
@@ -178,9 +179,18 @@ final class CourseRecordService
 
         $newRemaining = $remaining - $hours;
 
-        $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $newRemaining, $customPoints, $ts, $recordCreatedAt, $msgTime) {
+        $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $newRemaining, $customPoints, $ts, $recordCreatedAt, $msgTime, $checkDay) {
             // 同步更新 users 表（保持向后兼容，旧版同款写法）
             $student = Db::first('SELECT used_lessons FROM users WHERE id = ?' . $ts . ' FOR UPDATE', [$studentId]);
+            // 2026-12-14 PM 裁定黑B（批次2）：服务端幂等防重——行锁后检查同生同课同日（补录按所选日期）已消课则拒绝，
+            // 防双击/重复提交产生第二条消课记录（前端 ajax_get_students 过滤之外的兜底，防重复扣课时）
+            $dup = (int)Db::scalar(
+                'SELECT COUNT(*) FROM course_records WHERE student_id = ? AND course_id = ? AND record_type = ? AND tenant_id = ? AND DATE(created_at) = ?',
+                [$studentId, $courseId, self::RECORD_TYPE_DEDUCT, self::tid(), $checkDay]
+            );
+            if ($dup > 0) {
+                return -1;
+            }
             Db::update(
                 'users',
                 ['used_lessons' => (float)($student['used_lessons'] ?? 0) + $hours],
@@ -227,6 +237,10 @@ final class CourseRecordService
 
             return $recordId;
         });
+
+        if ($recordId === -1) {
+            return ['success' => false, 'message' => '该生当日已消课，请勿重复操作'];
+        }
 
         self::lowLessonNotify($studentId);
 

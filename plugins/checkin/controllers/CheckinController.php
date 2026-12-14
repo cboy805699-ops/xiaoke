@@ -120,6 +120,10 @@ final class CheckinController
         if ($row === null) {
             Response::notFound('打卡记录不存在');
         }
+        // 同 F6 口径（白R2-7）：点评页与提交一致，教师仅可点评自己学员的打卡
+        if (!Auth::hasRole(3) && !CheckinService::teacherCanView((int)$row['student_id'], (int)Auth::user()['id'])) {
+            Response::html('无权访问', 403);
+        }
         Response::html(view('checkin::review', ['record' => $row]));
     }
 
@@ -129,15 +133,18 @@ final class CheckinController
         if ($record === null) {
             Response::notFound('打卡记录不存在');
         }
-        $rating = (int)$req->input('rating', 0);
-        $score = max(0, min(100, (int)$req->input('score', 0)));
-        Db::update('checkin_records', [
-            'rating'     => $rating,
-            'score'      => $score,
-            'comment'    => trim((string)$req->input('comment', '')),
-            'comment_by' => Auth::user()['id'],
-            'comment_at' => date('Y-m-d H:i:s'),
-        ], 'id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
+        // 2026-12-14 PM 裁定 F6（白R2-7）：委托 CheckinService::review（rating 钳制/积分重插/站内信/订阅完整副作用链），
+        // 并补教师归属校验（管理员放行），对齐旧 checkin_student_records POST 点评口径。
+        if (!Auth::hasRole(3) && !CheckinService::teacherCanView((int)$record['student_id'], (int)Auth::user()['id'])) {
+            Response::html('无权访问', 403);
+        }
+        CheckinService::review(
+            (int)$id,
+            (int)$req->input('rating', 1),
+            (int)$req->input('score', 0),
+            (string)$req->input('comment', ''),
+            (int)Auth::user()['id']
+        );
         Response::redirect($this->url('records/' . $record['task_id']));
     }
 
@@ -171,45 +178,25 @@ final class CheckinController
 
     public function checkin(Request $req, string $id): never
     {
-        $tenantId = TenantResolver::id();
-        $task = $this->find($id);
-        if ($task === null || !in_array(Auth::user()['id'], $this->participants($task), true)) {
-            Response::notFound('任务不存在或未参与');
-        }
-        $date = trim((string)$req->input('checkin_date', date('Y-m-d')));
-        $errors = [];
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            $errors[] = '打卡日期格式不正确';
-        } elseif ($date < $task['start_date'] || $date > $task['end_date']) {
-            $errors[] = '打卡日期必须在任务期内';
-        } elseif (in_array($date, $this->restDates($task), true)) {
-            $errors[] = '该日期是休息日';
-        }
-        if ((int)$task['status'] !== 1 || $task['end_date'] < date('Y-m-d')) {
-            $errors[] = '任务已结束，不能打卡';
-        }
-        if (trim((string)$req->input('content', '')) === '') {
-            $errors[] = '打卡内容不能为空';
-        }
-        $exists = Db::scalar(
-            'SELECT COUNT(*) FROM checkin_records WHERE task_id = ? AND student_id = ? AND checkin_date = ? AND tenant_id = ?',
-            [(int)$id, Auth::user()['id'], $date, $tenantId]
+        // 2026-12-14 PM 裁定 F5（白R2-6/黑R2-4/黑R2-5）：打卡委托 CheckinService::addRecord，
+        // 统一 allow_makeup 拦截 / is_makeup 落库 / 图片校验 / notifyStaff 提醒链（此前端点直插库绕过 service）。
+        // 图片沿用 H5 表单逗号分隔文本，解析为最多 3 张（对齐旧 checkin_record 三图上限）。
+        $images = array_slice(array_values(array_filter(array_map('trim', explode(',', (string)$req->input('image_path', ''))))), 0, 3);
+        $result = CheckinService::addRecord(
+            (int)$id,
+            (int)Auth::user()['id'],
+            trim((string)$req->input('checkin_date', date('Y-m-d'))),
+            (string)$req->input('content', ''),
+            $images,
+            true
         );
-        if ($exists) {
-            $errors[] = '该日期已打卡';
+        if (isset($result['errors'])) {
+            $task = $this->find($id);
+            if ($task === null) {
+                Response::notFound('任务不存在');
+            }
+            Response::html(view('checkin::checkin_form', ['task' => $task, 'errors' => $result['errors']]));
         }
-        if ($errors !== []) {
-            Response::html(view('checkin::checkin_form', ['task' => $task, 'errors' => $errors]));
-        }
-        Db::insert('checkin_records', [
-            'task_id'    => (int)$id,
-            'student_id' => Auth::user()['id'],
-            'checkin_date' => $date,
-            'content'    => trim((string)$req->input('content', '')),
-            'image_path' => trim((string)$req->input('image_path', '')),
-            'tenant_id'  => $tenantId,
-            'campus_id'  => 0,
-        ]);
         Response::redirect($this->url('mine'));
     }
 
