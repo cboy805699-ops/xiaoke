@@ -53,6 +53,7 @@ $e = 'htmlspecialchars';
 <div class="sm-card">
   <div class="sm-card-title"><i class="fa-solid fa-clock-rotate-left"></i>消课提醒 · 今日课程<span class="sm-count">最近 <?= count($data['lesson_rows']) ?> 条</span></div>
   <button type="button" onclick="send('lesson', 'lesson_ids')">批量发送</button>
+  <div class="tbl-scroll">
   <table style="margin-top:8px"><thead><tr><th>选</th><th>学员</th><th>课程</th><th>时间</th><th>课时</th><th>剩余</th><th>配额</th></tr></thead><tbody>
   <?php foreach ($data['lesson_rows'] as $row): $sid = (int)($row['student_id'] ?? 0); ?>
     <tr><td><input type="checkbox" class="lesson_ids" value="<?= (int)($row['record_id'] ?? $row['id'] ?? 0) ?>"></td>
@@ -60,6 +61,7 @@ $e = 'htmlspecialchars';
       <td><?= e($row['created_at'] ?? '') ?></td><td><?= e($row['hours'] ?? '') ?></td><td><?= e($row['remain_lessons'] ?? '') ?></td>
       <td><?= (int)($data['quotas'][$sid]['quota'] ?? 0) ?></td></tr>
   <?php endforeach; ?></tbody></table>
+  </div>
 </div>
 <div class="sm-card">
   <div class="sm-card-title"><i class="fa-solid fa-hourglass-half"></i>缴费到期提醒<span class="sm-count"><?= count($data['pay_rows']) ?> 人次</span></div>
@@ -67,6 +69,7 @@ $e = 'htmlspecialchars';
     <?php foreach ([3, 7, 15, 30, 60] as $d): ?><a href="<?= e(\App\Tenant\TenantResolver::url('system/subscribe', ['days' => $d])) ?>"><?= $d ?> 天</a><?php endforeach; ?>
     <span class="muted">当前：<?= (int)$data['days'] ?> 天</span></form>
   <button type="button" onclick="send('pay', 'pay_ids')">批量发送</button>
+  <div class="tbl-scroll">
   <table style="margin-top:8px"><thead><tr><th>选</th><th>学员</th><th>到期日</th><th>剩余课时</th><th>配额</th></tr></thead><tbody>
   <?php foreach ($data['pay_rows'] as $row): $sid = (int)($row['student_id'] ?? $row['id'] ?? 0); ?>
     <tr><td><input type="checkbox" class="pay_ids" value="<?= (int)($row['id'] ?? 0) ?>"></td>
@@ -74,14 +77,17 @@ $e = 'htmlspecialchars';
       <td><?= e((float)($row['total_lessons'] ?? 0) - (float)($row['used_lessons'] ?? 0)) ?></td>
       <td><?= (int)($data['quotas'][$sid]['quota'] ?? 0) ?></td></tr>
   <?php endforeach; ?></tbody></table>
+  </div>
 </div>
 <div class="sm-card">
   <div class="sm-card-title"><i class="fa-solid fa-clock-rotate-left"></i>最近发送记录<span class="sm-count"><?= count($data['logs']) ?> 条</span></div>
+  <div class="tbl-scroll">
   <table style="margin-top:8px"><thead><tr><th>时间</th><th>学员</th><th>模板</th><th>结果</th></tr></thead><tbody>
   <?php foreach ($data['logs'] as $log): ?>
     <tr><td><?= e($log['created_at'] ?? '') ?></td><td><?= e($log['student_name'] ?? '') ?></td>
       <td><?= e($log['title'] ?? '') ?></td><td><?= e($log['message'] ?? '') ?></td></tr>
   <?php endforeach; ?></tbody></table>
+  </div>
 </div>
 <script>
 const csrf = '<?= e(\App\Core\Csrf::token()) ?>';

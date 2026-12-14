@@ -88,5 +88,11 @@ $selectedMembers = array_map('intval', array_column($members, 'student_id'));
 .mc-form-actions{display:flex;gap:14px;align-items:center;margin-top:18px}
 .mc-btn-primary{padding:9px 18px;background:var(--xk-link-blue);color:#fff;border:none;border-radius:6px;cursor:pointer}
 .mc-form-actions a{color:var(--xk-link-blue);text-decoration:none}
+/* 手机端（≤480px）：表单行纵向堆叠，label 独占一行，输入控件占满宽度（方案A配套） */
+@media (max-width:480px){
+  .mc-form-row{flex-wrap:wrap}
+  .mc-form-row>label:not(.xk-switch){width:100%;padding-top:0}
+  .mc-form-row input[type=text],.mc-form-row input[type=date],.mc-form-row input[type=number],.mc-form-row textarea{max-width:100%;width:100%;box-sizing:border-box}
+}
 </style>
 <?php admin_layout_footer(); ?>

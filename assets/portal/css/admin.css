@@ -1787,3 +1787,7 @@ body.admin-backend .sl-list { display: none; }
   body.admin-backend .sl-table-wrap { display: none; }
   body.admin-backend .sl-list { display: flex; flex-direction: column; }
 }
+
+/* ==================== 手机端宽表横滑（方案A，2026-12-14） ====================
+   mc/menus/subscribe 等宽表统一兜底：容器横滑，不裁切不撑破布局。 */
+.tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }

@@ -13,6 +13,7 @@ admin_layout_header('打卡辅助', '教务', \App\Tenant\TenantResolver::url('c
         </div>
     </div>
     <div class="mc-card">
+        <div class="tbl-scroll">
         <table class="mc-table">
             <thead><tr><th>任务名称</th><th>日期范围</th><th>每日分值</th><th>成员</th><th>记录</th><th>状态</th><th>操作</th></tr></thead>
             <tbody>
@@ -42,6 +43,7 @@ admin_layout_header('打卡辅助', '教务', \App\Tenant\TenantResolver::url('c
             <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 <style>

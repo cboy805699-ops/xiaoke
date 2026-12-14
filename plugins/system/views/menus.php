@@ -61,6 +61,7 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
 </div>
 <div class="ml-card">
   <div class="ml-card-title"><i class="fa-solid fa-list"></i> <?= $tab === 'admin' ? '管理端' : '学生端' ?>菜单列表</div>
+  <div class="tbl-scroll">
   <table style="margin-top:10px">
       <thead><tr><th>排序</th><th>名称</th><th>图标</th><th>实际打开地址</th><th>显示</th><th>操作</th></tr></thead>
       <tbody>
@@ -83,6 +84,7 @@ if ($error !== ''): ?><div class="flash error"><?= e($error) ?></div><?php endif
       <?php endforeach; ?>
       </tbody>
     </table>
+  </div>
     <p class="muted" style="margin-top:10px;font-size:12px">链接列与新增下拉框均显示新程序实际打开地址；菜单底层标识由系统维护，无需手动填写。</p>
     <!-- 行内显隐/删除为独立 form；排序 input 经 form 属性关联本 form，
          避免 form 嵌套被浏览器提前闭表单致"保存排序"失效（旧版此处为 type=button+JS） -->
