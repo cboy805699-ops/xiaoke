@@ -1,0 +1,1158 @@
+{
+ "findings": [
+  {
+   "route": "banner/",
+   "viewport": "d",
+   "url": "http://127.0.0.1:8910/v2.php?_r=banner",
+   "probs": [
+    "请求失败: 404 /uploads/banners/20260601153218_6a1d3582c0d42.jpg; 404 /uploads/banners/20260601153207_6a1d35779f9a9.jpg"
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/banner__d.png"
+  },
+  {
+   "route": "banner/",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=banner",
+   "probs": [
+    "请求失败: 404 /uploads/banners/20260601153218_6a1d3582c0d42.jpg; 404 /uploads/banners/20260601153207_6a1d35779f9a9.jpg"
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/banner__m.png"
+  },
+  {
+   "route": "mc/",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mc",
+   "probs": [
+    "横向溢出(429>390): table.mc-table, thead., tr., th., tbody."
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/mc__m.png"
+  },
+  {
+   "route": "mc/edit/{id}",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mc%2Fedit%2F2263",
+   "probs": [
+    "横向溢出(429>390): table.mc-table, thead., tr., th., tbody."
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/mc_edit_id__m.png"
+  },
+  {
+   "route": "mc/view/{id}",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mc%2Fview%2F2263",
+   "probs": [
+    "横向溢出(429>390): table.mc-table, thead., tr., th., tbody."
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/mc_view_id__m.png"
+  },
+  {
+   "route": "portal/home",
+   "viewport": "d",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fhome",
+   "probs": [
+    "请求失败: 404 /uploads/banners/20260601153218_6a1d3582c0d42.jpg; 404 /uploads/banners/20260601153207_6a1d35779f9a9.jpg; 404 /uploads/news/20260622184119_6a39114f32912.jpg"
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/portal_home_d.png"
+  },
+  {
+   "route": "portal/home",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fhome",
+   "probs": [
+    "请求失败: 404 /uploads/banners/20260601153218_6a1d3582c0d42.jpg; 404 /uploads/banners/20260601153207_6a1d35779f9a9.jpg; 404 /uploads/news/20260622184119_6a39114f32912.jpg"
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/portal_home_m.png"
+  },
+  {
+   "route": "portal/public/course-list",
+   "viewport": "d",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fpublic%2Fcourse-list",
+   "probs": [
+    "请求失败: 404 /abc"
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/portal_public_course_list_d.png"
+  },
+  {
+   "route": "portal/public/course-list",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fpublic%2Fcourse-list",
+   "probs": [
+    "请求失败: 404 /abc"
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/portal_public_course_list_m.png"
+  },
+  {
+   "route": "system/menus",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fmenus",
+   "probs": [
+    "横向溢出(451>390): table., thead., tr., th., tbody."
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/system_menus_m.png"
+  },
+  {
+   "route": "system/subscribe",
+   "viewport": "m",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fsubscribe",
+   "probs": [
+    "横向溢出(480>390): table., thead., tr., th., tbody."
+   ],
+   "shot": "D:/xiaoke1/qa_probe/walk_shots/system_subscribe_m.png"
+  }
+ ],
+ "visited": [
+  {
+   "plugin": "auth",
+   "path": "/login",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "banner",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=banner",
+   "status": "ok"
+  },
+  {
+   "plugin": "banner",
+   "path": "/create",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=banner%2Fcreate",
+   "status": "ok"
+  },
+  {
+   "plugin": "banner",
+   "path": "/edit/{id}",
+   "role": "adm",
+   "status": "param-unresolved"
+  },
+  {
+   "plugin": "booking",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=booking",
+   "status": "ok"
+  },
+  {
+   "plugin": "booking",
+   "path": "/fields/create",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=booking%2Ffields%2Fcreate",
+   "status": "ok"
+  },
+  {
+   "plugin": "booking",
+   "path": "/fields/edit/{id}",
+   "role": "adm",
+   "status": "param-unresolved"
+  },
+  {
+   "plugin": "booking",
+   "path": "/records",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=booking%2Frecords",
+   "status": "ok"
+  },
+  {
+   "plugin": "booking",
+   "path": "/submit",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=booking%2Fsubmit",
+   "status": "ok"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=checkin",
+   "status": "ok"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/create",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=checkin%2Fcreate",
+   "status": "ok"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/edit/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/records/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/mine",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=checkin%2Fmine",
+   "status": "ok"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/checkin/{id}",
+   "role": "tea",
+   "url": "http://127.0.0.1:8910/v2.php?_r=checkin%2Fcheckin%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/student-records/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=checkin%2Fstudent-records%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/task-student",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=checkin%2Ftask-student",
+   "status": "ok"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/detail/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "checkin",
+   "path": "/record-edit/{id}",
+   "role": "tea",
+   "url": "http://127.0.0.1:8910/v2.php?_r=checkin%2Frecord-edit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "copybook",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=copybook",
+   "status": "ok"
+  },
+  {
+   "plugin": "copybook",
+   "path": "/create",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=copybook%2Fcreate",
+   "status": "ok"
+  },
+  {
+   "plugin": "copybook",
+   "path": "/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=copybook%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "copybook",
+   "path": "/categories",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=copybook%2Fcategories",
+   "status": "ok"
+  },
+  {
+   "plugin": "copybook",
+   "path": "/upload",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=copybook%2Fupload",
+   "status": "ok"
+  },
+  {
+   "plugin": "copybook",
+   "path": "/print",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=copybook%2Fprint",
+   "status": "ok"
+  },
+  {
+   "plugin": "copybook",
+   "path": "/view/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "course",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/create",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Fcreate",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/mine",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Fmine",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/mine/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Fmine%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/list",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Flist",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/time/select",
+   "role": "stu",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Ftime%2Fselect",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/records",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Frecords",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/my-records",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Fmy-records",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/record-add",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Frecord-add",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/recharge",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Frecharge",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/hour-backup",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Fhour-backup",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/class-times",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Fclass-times",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/renewal/edit",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Frenewal%2Fedit",
+   "status": "ok"
+  },
+  {
+   "plugin": "course",
+   "path": "/renewal/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=course%2Frenewal%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "demo",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=demo",
+   "status": "ok"
+  },
+  {
+   "plugin": "demo",
+   "path": "/protected",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=demo%2Fprotected",
+   "status": "ok"
+  },
+  {
+   "plugin": "demo",
+   "path": "/admin",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=demo%2Fadmin",
+   "status": "ok"
+  },
+  {
+   "plugin": "homework",
+   "path": "/",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "homework",
+   "path": "/mine",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=homework%2Fmine",
+   "status": "ok"
+  },
+  {
+   "plugin": "homework",
+   "path": "/submit",
+   "role": "tea",
+   "url": "http://127.0.0.1:8910/v2.php?_r=homework%2Fsubmit",
+   "status": "ok"
+  },
+  {
+   "plugin": "homework",
+   "path": "/chat/{id}",
+   "role": "stu",
+   "url": "http://127.0.0.1:8910/v2.php?_r=homework%2Fchat%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "homework",
+   "path": "/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=homework%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "mc",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mc",
+   "status": "ok"
+  },
+  {
+   "plugin": "mc",
+   "path": "/edit",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mc%2Fedit",
+   "status": "ok"
+  },
+  {
+   "plugin": "mc",
+   "path": "/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mc%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "mc",
+   "path": "/view/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mc%2Fview%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "mp",
+   "path": "/tenant/search",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mp%2Ftenant%2Fsearch",
+   "status": "ok"
+  },
+  {
+   "plugin": "mp",
+   "path": "/tenant/info",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=mp%2Ftenant%2Finfo",
+   "status": "ok"
+  },
+  {
+   "plugin": "news",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=news",
+   "status": "ok"
+  },
+  {
+   "plugin": "news",
+   "path": "/create",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "news",
+   "path": "/edit/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "news",
+   "path": "/portal",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=news%2Fportal",
+   "status": "ok"
+  },
+  {
+   "plugin": "news",
+   "path": "/view/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "platform",
+   "path": "/login",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Flogin",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/index",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Findex",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/tenants",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Ftenants",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/tenants/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Ftenants%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/orders",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Forders",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/plans",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fplans",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/plans/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fplans%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/features",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Ffeatures",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/tenant-groups",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Ftenant-groups",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/notices",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fnotices",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/site/home",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsite%2Fhome",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/site/pricing",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsite%2Fpricing",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/site/features",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsite%2Ffeatures",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/site/help",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsite%2Fhelp",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/site/faq",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsite%2Ffaq",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/site/register",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsite%2Fregister",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/site/checkout",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsite%2Fcheckout",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/settings",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fsettings",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/upload-settings",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fupload-settings",
+   "status": "ok"
+  },
+  {
+   "plugin": "platform",
+   "path": "/poster-presets",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=platform%2Fposter-presets",
+   "status": "ok"
+  },
+  {
+   "plugin": "points",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=points",
+   "status": "ok"
+  },
+  {
+   "plugin": "points",
+   "path": "/manage/{studentId}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=points%2Fmanage%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "points",
+   "path": "/products",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=points%2Fproducts",
+   "status": "ok"
+  },
+  {
+   "plugin": "points",
+   "path": "/products/create",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=points%2Fproducts%2Fcreate",
+   "status": "ok"
+  },
+  {
+   "plugin": "points",
+   "path": "/products/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=points%2Fproducts%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "points",
+   "path": "/shop",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=points%2Fshop",
+   "status": "ok"
+  },
+  {
+   "plugin": "points",
+   "path": "/mine",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=points%2Fmine",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/home",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fhome",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/admin-home",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fadmin-home",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/message/list",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fmessage%2Flist",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/message/detail/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fmessage%2Fdetail%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/notice/student",
+   "role": "stu",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fnotice%2Fstudent",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/notice/popup",
+   "role": "stu",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fnotice%2Fpopup",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/user/center",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fuser%2Fcenter",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/user/profile",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fuser%2Fprofile",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/video/list",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fvideo%2Flist",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/video/play/{id}",
+   "role": "stu",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fvideo%2Fplay%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/public/course-list",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fpublic%2Fcourse-list",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/public/course-show",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fpublic%2Fcourse-show",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/public/teacher-show",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fpublic%2Fteacher-show",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/public/page/{key}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fpublic%2Fpage%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/public/video-play/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "portal",
+   "path": "/poster-bg",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fposter-bg",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/poster-bg/edit",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fposter-bg%2Fedit",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/poster-bg/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fposter-bg%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/campus-poster",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "portal",
+   "path": "/videos",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fvideos",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/videos/edit",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fvideos%2Fedit",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/videos/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fvideos%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/notices",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fnotices",
+   "status": "ok"
+  },
+  {
+   "plugin": "portal",
+   "path": "/pages",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=portal%2Fpages",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/code",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fcode",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/list",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Flist",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/commissions",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fcommissions",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/withdraw",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fwithdraw",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/withdraw-list",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fwithdraw-list",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/withdraw-review",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fwithdraw-review",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/settings",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fsettings",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/details",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fdetails",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/promoter/home",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fpromoter%2Fhome",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/promoter/referrals",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fpromoter%2Freferrals",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/promoter/commissions",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fpromoter%2Fcommissions",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/promoters",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fpromoters",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/promoters/add",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fpromoters%2Fadd",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/promoters/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fpromoters%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "referral",
+   "path": "/promoters/detail/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=referral%2Fpromoters%2Fdetail%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "skin",
+   "path": "/manage",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=skin%2Fmanage",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/create",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fcreate",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/edit/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "student",
+   "path": "/detail/{id}",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "student",
+   "path": "/idle",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fidle",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/trash",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Ftrash",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/select-course",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fselect-course",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/gift-hours",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fgift-hours",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/send-reminder",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fsend-reminder",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/edit-schedule",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fedit-schedule",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/course-time",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fcourse-time",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/set-validity",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fset-validity",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/assign-teachers",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fassign-teachers",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/wx-bind",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fwx-bind",
+   "status": "ok"
+  },
+  {
+   "plugin": "student",
+   "path": "/wx-guests",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=student%2Fwx-guests",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/settings",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "system",
+   "path": "/qr",
+   "status": "all-roles-denied"
+  },
+  {
+   "plugin": "system",
+   "path": "/upload-settings",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fupload-settings",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/menus",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fmenus",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/teachers",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fteachers",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/teachers/edit",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fteachers%2Fedit",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/teachers/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fteachers%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/income",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fincome",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/subscribe",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fsubscribe",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/campus",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fcampus",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/campus/edit",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fcampus%2Fedit",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/campus/edit/{id}",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fcampus%2Fedit%2F2263",
+   "status": "ok"
+  },
+  {
+   "plugin": "system",
+   "path": "/campus/switch",
+   "role": "adm",
+   "url": "http://127.0.0.1:8910/v2.php?_r=system%2Fcampus%2Fswitch",
+   "status": "ok"
+  }
+ ]
+}
