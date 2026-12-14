@@ -47,4 +47,12 @@ if (PHP_SAPI === 'cli') {
 }
 
 // 兼容无 rewrite 环境：/v2.php?_r=demo
+// 根路径兜底（对齐旧站 / 即首页）：本地 php -S 与部分部署形态下 / 会落进本入口，
+// 未带 _r 时跳转前台首页，避免裸 404。
+if (PHP_SAPI !== 'cli' && ($_GET['_r'] ?? '') === ''
+    && (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/') === '/') {
+    App\Tenant\TenantResolver::url('portal/home') !== ''
+        ? App\Core\Response::redirect(App\Tenant\TenantResolver::url('portal/home'))
+        : App\Core\Response::redirect('/v2.php?_r=portal/home');
+}
 $app->run($_GET['_r'] ?? '');
