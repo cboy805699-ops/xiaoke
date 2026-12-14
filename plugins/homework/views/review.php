@@ -11,6 +11,7 @@ $errors = $errors ?? [];
 <p>内容：<?= nl2br(e($sub['content'])) ?></p>
 <?php if ($errors !== []): ?><div class="err"><?php foreach ($errors as $x): ?><div><?= e($x) ?></div><?php endforeach; ?></div><?php endif; ?>
 <form method="post" action="<?= e(TenantResolver::url('homework/review/' . $sub['id'])) ?>">
+    <?= \App\Core\Csrf::field() ?>
 <label><span>点评内容</span><textarea name="content" rows="5" required></textarea></label>
 <label><span>奖励积分（0-100，同一提交只计一次）</span><input type="number" name="points" min="0" max="100" value="0"></label>
 <button type="submit">保存点评</button><a href="<?= e(TenantResolver::url('homework')) ?>">返回</a>

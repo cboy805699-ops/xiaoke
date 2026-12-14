@@ -38,6 +38,7 @@ admin_layout_header('佣金设置', '教务', '', false);
 <?php if ($error !== ''): ?><div class="xk-flash error"><?= e($error) ?></div><?php endif; ?>
 
 <form method="post" action="<?= e(TenantResolver::url('/referral/settings')) ?>" id="settingsForm">
+    <?= \App\Core\Csrf::field() ?>
   <div class="xk-card">
     <div class="xk-card-head"><strong>推荐佣金规则</strong></div>
 

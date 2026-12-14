@@ -37,6 +37,7 @@ $swatch = static function (array $skin): array {
   <div class="xk-card-head" style="margin:-16px -16px 16px"><i class="fa-solid fa-palette"></i>选择皮肤</div>
   <p class="xk-muted" style="font-size:13px;margin-top:0">切换后对教务后台与学员端整体配色生效；底部四色分类色条与装饰渐变保持不变。</p>
   <form method="POST" action="<?= e(TenantResolver::url('skin/save')) ?>">
+    <?= \App\Core\Csrf::field() ?>
     <?= Csrf::field() ?>
     <div class="skin-grid">
       <?php foreach ($skins as $key => $skin): ?>

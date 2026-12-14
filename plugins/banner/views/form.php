@@ -23,6 +23,7 @@ $e = 'htmlspecialchars';
 <div class="form-card">
     <div class="form-title">轮播图信息</div>
     <form method="post" action="<?= $e($action) ?>" enctype="multipart/form-data" id="bannerForm">
+        <?= \App\Core\Csrf::field() ?>
         <div class="form-item">
             <label class="form-label">标题 *</label>
             <input type="text" class="form-input" name="title" value="<?= $e($values['title']) ?>" placeholder="请输入标题" required>

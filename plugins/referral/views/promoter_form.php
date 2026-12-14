@@ -33,6 +33,7 @@ admin_layout_header($isEdit ? '编辑推广人' : '添加推广人', '教务', '
 <?php endif; ?>
 
 <form method="post" action="<?= e($action) ?>">
+    <?= \App\Core\Csrf::field() ?>
     <div class="xk-card">
         <div class="xk-card-head"><strong>账号信息</strong></div>
         <div class="xk-form-row">

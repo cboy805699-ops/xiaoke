@@ -38,6 +38,7 @@ admin_layout_header($pageTitleText, '教务', '', false);
 <?php endif; ?>
 
 <form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" class="xk-card" id="productForm" style="margin-top:14px">
+    <?= \App\Core\Csrf::field() ?>
   <input type="hidden" name="_r" value="points">
   <div class="xk-card-head"><strong>商品信息</strong></div>
   <div style="padding:0 16px 16px">

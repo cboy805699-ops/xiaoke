@@ -69,6 +69,16 @@ final class HomeworkController
         if ($sub === null) {
             Response::notFound('作业提交不存在');
         }
+        // 同白R2-3 口径：点评页与提交一致，教师仅可查看自己课程的作业
+        if (Auth::hasRole(2)) {
+            $own = (int)Db::scalar(
+                'SELECT COUNT(*) FROM courses WHERE id = ? AND teacher_id = ? AND tenant_id = ?',
+                [(int)$sub['course_id'], (int)Auth::user()['id'], TenantResolver::id()]
+            );
+            if ($own === 0) {
+                Response::html('<h1>403</h1><p>您没有权限查看该作业</p>', 403);
+            }
+        }
         Response::html(view('homework::review', ['sub' => $sub]));
     }
 
@@ -79,6 +89,16 @@ final class HomeworkController
             Response::notFound('作业提交不存在');
         }
         $tenantId = TenantResolver::id();
+        // 2026-12-14 PM 裁定白R2-3：教师仅可点评自己课程的作业（对齐旧 homework_chat.php:30-38 的归属校验，管理员放行）
+        if (Auth::hasRole(2)) {
+            $own = (int)Db::scalar(
+                'SELECT COUNT(*) FROM courses WHERE id = ? AND teacher_id = ? AND tenant_id = ?',
+                [(int)$sub['course_id'], (int)Auth::user()['id'], $tenantId]
+            );
+            if ($own === 0) {
+                Response::html('<h1>403</h1><p>您没有权限点评该作业</p>', 403);
+            }
+        }
         $points = max(0, min(100, (int)$req->input('points', 0)));
         $content = trim((string)$req->input('content', ''));
         if ($content === '') {
@@ -113,21 +133,11 @@ final class HomeworkController
 
     public function delete(Request $req, string $id): never
     {
-        $sub = $this->find($id);
-        if ($sub === null) {
-            Response::notFound('作业提交不存在');
+        // 2026-12-14 PM 裁定白R2-2：委托 HomeworkService::deleteSubmission（教师归属校验，对齐旧 homework_manage.php:34；管理员 teacherId=0 全权）
+        $teacherId = Auth::hasRole(3) ? 0 : (int)(Auth::user()['id'] ?? 0);
+        if (!HomeworkService::deleteSubmission((int)$id, $teacherId)) {
+            Response::notFound('作业提交不存在或无权删除');
         }
-        $tenantId = TenantResolver::id();
-        Db::execute('DELETE FROM homework_reviews WHERE submission_id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
-        Db::execute(
-            'DELETE FROM student_points WHERE type = ? AND reference_id = ? AND tenant_id = ?',
-            ['homework', (int)$id, $tenantId]
-        );
-        Db::execute(
-            'DELETE FROM messages WHERE tenant_id = ? AND extra_data LIKE ?',
-            [$tenantId, '%"submission_id":' . (int)$id . '%']
-        );
-        Db::execute('DELETE FROM homework_submissions WHERE id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
         Response::redirect($this->url());
     }
 

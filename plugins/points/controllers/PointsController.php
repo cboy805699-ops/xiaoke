@@ -37,7 +37,7 @@ final class PointsController
             $params[] = "%{$kw}%";
             $params[] = "%{$kw}%";
         }
-        $page = max(1, (int)$req->query('page', 1));
+        $page = $req->page();
         $perPage = 15;
         $total = (int)Db::scalar("SELECT COUNT(*) FROM users u WHERE {$where}", $params);
         $rows = Db::select(

@@ -55,11 +55,13 @@ $tabs = ['pending' => '待审核(' . $counts['pending'] . ')', 'approved' => '�
                 <div class="xk-list-actions" style="flex-wrap:wrap">
                     <?php if ($st === WithdrawService::STATUS_PENDING): ?>
                     <form method="post" action="<?= e($reviewUrl) ?>">
+                        <?= \App\Core\Csrf::field() ?>
                         <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                         <input type="hidden" name="op" value="approve">
                         <button class="xk-btn xk-btn-sm xk-btn-primary" type="submit">通过</button>
                     </form>
                     <form method="post" action="<?= e($reviewUrl) ?>" onsubmit="return confirm('确认拒绝并退回余额？');">
+                        <?= \App\Core\Csrf::field() ?>
                         <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                         <input type="hidden" name="op" value="reject">
                         <input class="xk-input" type="text" name="reject_reason" placeholder="拒绝原因" maxlength="255" style="width:110px">
@@ -67,6 +69,7 @@ $tabs = ['pending' => '待审核(' . $counts['pending'] . ')', 'approved' => '�
                     </form>
                     <?php elseif ($st === WithdrawService::STATUS_APPROVED): ?>
                     <form method="post" action="<?= e($reviewUrl) ?>" enctype="multipart/form-data">
+                        <?= \App\Core\Csrf::field() ?>
                         <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                         <input type="hidden" name="op" value="complete">
                         <input type="file" name="voucher" accept="image/*,.pdf" required>

@@ -93,10 +93,12 @@ $balance = (int)$balance;
       </div>
       <div class="spm-actions">
         <form method="post" action="<?= e($manageUrl) ?>" onsubmit="return confirm('确定核销该兑换吗？')">
+            <?= \App\Core\Csrf::field() ?>
             <input type="hidden" name="action" value="verify"><input type="hidden" name="record_id" value="<?= (int)$pr['id'] ?>">
             <button type="submit" class="xk-btn xk-btn-primary xk-btn-sm"><i class="fa-solid fa-check"></i> 核销</button>
         </form>
         <form method="post" action="<?= e($manageUrl) ?>" onsubmit="return confirm('确定退回该兑换吗？积分和库存将恢复')">
+            <?= \App\Core\Csrf::field() ?>
             <input type="hidden" name="action" value="return"><input type="hidden" name="record_id" value="<?= (int)$pr['id'] ?>">
             <button type="submit" class="xk-btn xk-btn-danger xk-btn-sm"><i class="fa-solid fa-undo"></i> 退回</button>
         </form>
@@ -138,6 +140,7 @@ $balance = (int)$balance;
         <span class="spm-insufficient"><i class="fa-solid fa-box-open"></i> 缺货</span>
         <?php elseif ((int)$p['points'] <= $balance): ?>
         <form method="post" action="<?= e($manageUrl) ?>" onsubmit="return confirm('确定兑换「<?= e($p['name']) ?>」吗？将扣除 <?= (int)$p['points'] ?> 积分')">
+            <?= \App\Core\Csrf::field() ?>
           <input type="hidden" name="action" value="exchange">
           <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
           <input type="hidden" name="points" value="<?= (int)$p['points'] ?>">
@@ -160,6 +163,7 @@ $balance = (int)$balance;
     <div class="spm-adjust-block spm-adjust-add">
       <div class="spm-adjust-heading"><i class="fa-solid fa-plus"></i> 增加积分</div>
       <form method="post" action="<?= e($manageUrl) ?>">
+        <?= \App\Core\Csrf::field() ?>
         <input type="hidden" name="action" value="add">
         <div class="xk-form-row">
           <label class="xk-form-label" for="add_points">积分数量</label>
@@ -175,6 +179,7 @@ $balance = (int)$balance;
     <div class="spm-adjust-block spm-adjust-sub">
       <div class="spm-adjust-heading"><i class="fa-solid fa-minus"></i> 扣减积分</div>
       <form method="post" action="<?= e($manageUrl) ?>" onsubmit="return confirm('确定扣减积分吗？')">
+        <?= \App\Core\Csrf::field() ?>
         <input type="hidden" name="action" value="subtract">
         <div class="xk-form-row">
           <label class="xk-form-label" for="sub_points">积分数量</label>

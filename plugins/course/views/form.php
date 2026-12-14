@@ -39,6 +39,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
     <?php endif; ?>
 
     <form method="POST" id="course-form" class="ce-form" action="<?= $e($action) ?>">
+        <?= \App\Core\Csrf::field() ?>
         <section class="ce-dock">
             <div class="ce-dock-hd">
                 <div class="ce-dock-title">基本信息</div>

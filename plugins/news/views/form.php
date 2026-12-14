@@ -48,6 +48,7 @@ $e = 'htmlspecialchars';
 <div class="form-card">
     <div class="form-title">新闻信息</div>
     <form id="news-form" method="post" action="<?= $e($action) ?>" enctype="multipart/form-data">
+        <?= \App\Core\Csrf::field() ?>
         <div class="form-item">
             <label class="form-label">标题 *</label>
             <input type="text" class="form-input" name="title" value="<?= $e($values['title']) ?>" placeholder="请输入新闻标题" required>

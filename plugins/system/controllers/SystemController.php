@@ -252,6 +252,8 @@ final class SystemController
             $error = S::campusSave($req->post, $campusId);
             if ($error === '') {
                 StudentHourService::flashSet('success', $campusId > 0 ? '校区已更新' : '分校已创建');
+            } else {
+                StudentHourService::flashSet('error', $error);
             }
             Response::redirect($this->url('campus'));
         }

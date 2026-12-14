@@ -656,10 +656,14 @@ final class SystemService
         ];
         if ($id > 0) {
             $campus = self::campus($id);
+            // 2026-12-14 PM 裁定白R2-4：归属校验（campus() 已按 tid 过滤，null=不存在或跨租户）+ UPDATE 补 tenant_id 条件（对齐旧 campus_edit 更新前校验口径）
+            if ($campus === null) {
+                return '校区不存在或无权操作';
+            }
             if ((int)($campus['is_head'] ?? 0) === 1) {
                 unset($payload['code']);
             }
-            Db::update('tenant_campuses', $payload, 'id = ?', [$id]);
+            Db::update('tenant_campuses', $payload, 'id = ? AND tenant_id = ?', [$id, self::tid()]);
             if (function_exists('syncClassTimesMaxStudentsFromCampus')) {
                 \syncClassTimesMaxStudentsFromCampus($max);
             }
