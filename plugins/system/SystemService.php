@@ -65,7 +65,27 @@ final class SystemService
             'qr_mp_url' => TenantResolver::url('system/qr', ['type' => 'mp', 'v' => $bust . ($mpConfigured ? '1' : '0')]),
             'mp_path' => (string)($mp['mpPath'] ?? ('/pages/entry/entry?tenant=' . rawurlencode($slug))),
             'mp_configured' => $mpConfigured,
+            'mp_h5_base_url' => \Plugin\course\CourseRecordService::getSetting('mp_h5_base_url'),
         ];
+    }
+
+    /**
+     * 黑D：小程序 H5 地址前缀（mp/tenant/info 返回的 h5LoginUrl 用）。
+     * 留空 = 回落站点默认地址（SITE_URL）；填写形如 https://m.example.com 的对外地址。
+     */
+    public static function saveMpH5BaseUrl(string $url): string
+    {
+        self::bootLegacy();
+        $url = trim($url);
+        if ($url === '') {
+            \Plugin\course\CourseRecordService::setSetting('mp_h5_base_url', '');
+            return '';
+        }
+        if (!preg_match('#^https?://[^\s]+$#i', $url)) {
+            return 'H5 地址须以 http:// 或 https:// 开头';
+        }
+        \Plugin\course\CourseRecordService::setSetting('mp_h5_base_url', rtrim($url, '/'));
+        return '';
     }
 
     /** 旧 system_settings POST：返回错误文案（''=成功） */

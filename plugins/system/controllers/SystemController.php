@@ -45,6 +45,10 @@ final class SystemController
                 !empty($req->input('remove_logo')),
                 $_FILES['site_logo'] ?? []
             );
+            // 黑D：小程序 H5 地址（留空回落站点默认）
+            if ($error === '') {
+                $error = S::saveMpH5BaseUrl(trim((string)$req->input('mp_h5_base_url', '')));
+            }
             if ($error !== '') {
                 StudentHourService::flashSet('error', $error);
             } else {

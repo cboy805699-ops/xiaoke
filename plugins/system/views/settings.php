@@ -58,6 +58,13 @@ $orgName = (string)$info['tenant_name'];
                    placeholder="例如：XX学校">
             <div class="setting-hint">显示在前端页面页尾，如：© 2026 XX学校</div>
         </div>
+        <div class="setting-item">
+            <label class="setting-label" for="mp_h5_base_url">小程序 H5 地址</label>
+            <input type="text" name="mp_h5_base_url" id="mp_h5_base_url" class="setting-input"
+                   value="<?= $e((string)($info['mp_h5_base_url'] ?? '')) ?>"
+                   placeholder="例如：https://m.example.com">
+            <div class="setting-hint">小程序内网页链接使用的对外域名（含 http/https）。留空则使用站点默认地址。</div>
+        </div>
     </div>
 </form>
 

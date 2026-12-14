@@ -122,7 +122,7 @@ final class CheckinController
         }
         // 同 F6 口径（白R2-7）：点评页与提交一致，教师仅可点评自己学员的打卡
         if (!Auth::hasRole(3) && !CheckinService::teacherCanView((int)$row['student_id'], (int)Auth::user()['id'])) {
-            Response::html('无权访问', 403);
+            Response::forbidden('您无权访问该学员的打卡记录');
         }
         Response::html(view('checkin::review', ['record' => $row]));
     }
@@ -136,7 +136,7 @@ final class CheckinController
         // 2026-12-14 PM 裁定 F6（白R2-7）：委托 CheckinService::review（rating 钳制/积分重插/站内信/订阅完整副作用链），
         // 并补教师归属校验（管理员放行），对齐旧 checkin_student_records POST 点评口径。
         if (!Auth::hasRole(3) && !CheckinService::teacherCanView((int)$record['student_id'], (int)Auth::user()['id'])) {
-            Response::html('无权访问', 403);
+            Response::forbidden('您无权访问该学员的打卡记录');
         }
         CheckinService::review(
             (int)$id,
@@ -325,7 +325,7 @@ final class CheckinController
         }
         // 教师越权校验（管理员 role 3 放行）
         if (!Auth::hasRole(3) && !CheckinService::teacherCanView($studentId, (int)Auth::user()['id'])) {
-            Response::html('无权访问', 403);
+            Response::forbidden('您无权访问该学员的打卡记录');
         }
         $errors = [];
         if ($req->method === 'POST') {

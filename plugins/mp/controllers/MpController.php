@@ -44,7 +44,10 @@ final class MpController
             Response::json(['ok' => false, 'message' => '请求过于频繁，请稍后再试'], 429);
         }
         $includeQr = $req->query('include_qr', '') === '1' || $req->query('include_qr', '') === 'true';
-        Response::json(\MiniProgramService::getTenantPayload($slug, $includeQr));
+        $payload = \MiniProgramService::getTenantPayload($slug, $includeQr);
+        // 黑D：租户配置了 H5 地址前缀时重写 h5LoginUrl/h5QrUrl（未配置回落站点默认）
+        $payload = \Plugin\mp\MpH5Url::apply(is_array($payload) ? $payload : [], $slug);
+        Response::json($payload);
     }
 
     // ---------- web-view 桥接 ----------

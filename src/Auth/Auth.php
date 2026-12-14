@@ -86,7 +86,7 @@ class Auth
             self::requireUser($req);
             $role = (int)Session::get('role', 0);
             if (!in_array($role, $roles, true)) {
-                Response::html('<h1>无权访问</h1><p>您没有权限访问此页面。</p>', 403);
+                Response::forbidden('当前账号角色无权访问该页面');
             }
         };
     }

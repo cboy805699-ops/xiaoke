@@ -76,7 +76,7 @@ final class HomeworkController
                 [(int)$sub['course_id'], (int)Auth::user()['id'], TenantResolver::id()]
             );
             if ($own === 0) {
-                Response::html('<h1>403</h1><p>您没有权限查看该作业</p>', 403);
+                Response::forbidden('教师仅可查看自己课程的作业');
             }
         }
         Response::html(view('homework::review', ['sub' => $sub]));
@@ -96,7 +96,7 @@ final class HomeworkController
                 [(int)$sub['course_id'], (int)Auth::user()['id'], $tenantId]
             );
             if ($own === 0) {
-                Response::html('<h1>403</h1><p>您没有权限点评该作业</p>', 403);
+                Response::forbidden('教师仅可点评自己课程的作业');
             }
         }
         $points = max(0, min(100, (int)$req->input('points', 0)));
@@ -283,7 +283,7 @@ final class HomeworkController
     private function requireStudent(): void
     {
         if (!Auth::hasRole(1)) {
-            Response::html('<h1>403</h1><p>您没有权限访问该页面</p>', 403);
+            Response::forbidden('该页面仅限学员访问');
         }
     }
 
