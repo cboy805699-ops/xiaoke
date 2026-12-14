@@ -389,6 +389,13 @@ final class SystemService
         if ($realName === '') {
             return '请输入真实姓名';
         }
+        // F11 补点（白R3-3）：落库前超长校验（users.real_name/username varchar(50)）
+        if ($err = \App\Core\Validate::maxLen($realName, 50, '真实姓名')) {
+            return $err;
+        }
+        if ($username !== '' && ($err = \App\Core\Validate::maxLen($username, 50, '用户名'))) {
+            return $err;
+        }
         if ($password !== '' && $password !== $confirm) {
             return '两次输入的密码不一致';
         }

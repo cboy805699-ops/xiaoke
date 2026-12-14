@@ -180,8 +180,13 @@ final class CheckinController
     {
         // 2026-12-14 PM 裁定 F5（白R2-6/黑R2-4/黑R2-5）：打卡委托 CheckinService::addRecord，
         // 统一 allow_makeup 拦截 / is_makeup 落库 / 图片校验 / notifyStaff 提醒链（此前端点直插库绕过 service）。
-        // 图片沿用 H5 表单逗号分隔文本，解析为最多 3 张（对齐旧 checkin_record 三图上限）。
-        $images = array_slice(array_values(array_filter(array_map('trim', explode(',', (string)$req->input('image_path', ''))))), 0, 3);
+        // 图片沿用 H5 表单逗号分隔文本，解析为最多 3 张（对齐旧 checkin_record 三图上限）；
+        // 白R3-4：与 participants 同款 is_array 归一，防数组入参转 string 产生 "Array"/warning
+        $imgRaw = $req->input('image_path', '');
+        if (is_array($imgRaw)) {
+            $imgRaw = implode(',', array_map('strval', $imgRaw));
+        }
+        $images = array_slice(array_values(array_filter(array_map('trim', explode(',', (string)$imgRaw)))), 0, 3);
         $result = CheckinService::addRecord(
             (int)$id,
             (int)Auth::user()['id'],

@@ -177,6 +177,10 @@ final class NewsController
         if ($v('title') === '') {
             $errors[] = '新闻标题不能为空';
         }
+        // F11 补点（白R3-3）：落库前超长校验（news.title varchar(200)）
+        if ($err = \App\Core\Validate::maxLen($v('title'), 200, '新闻标题')) {
+            $errors[] = $err;
+        }
         if ($v('content') === '') {
             $errors[] = '新闻内容不能为空';
         }

@@ -18,9 +18,10 @@ use App\Tenant\TenantResolver;
  */
 final class MpH5Url
 {
-    public static function configuredBase(): string
+    /** 按租户 id 读配置（白R3-1：payload 按 ?tenant= slug 归属，不得用域名解析出的租户） */
+    public static function configuredBase(?int $tenantId = null): string
     {
-        $tid = TenantResolver::id();
+        $tid = $tenantId ?? TenantResolver::id();
         if ($tid <= 0) {
             return '';
         }
@@ -33,7 +34,9 @@ final class MpH5Url
     /** @param array<string,mixed> $payload */
     public static function apply(array $payload, string $slug): array
     {
-        $base = self::configuredBase();
+        // 白R3-1：按 slug 反查 payload 归属租户，避免 A 域名 + ?tenant=B 串用 A 的 H5 前缀
+        $tid = (int)(Db::first('SELECT id FROM tenants WHERE slug = ?', [$slug])['id'] ?? 0);
+        $base = self::configuredBase($tid);
         if ($base === '' || ($payload['h5LoginUrl'] ?? '') === '') {
             return $payload;
         }

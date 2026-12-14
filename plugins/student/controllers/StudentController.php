@@ -411,6 +411,13 @@ final class StudentController
         if ($values['real_name'] === '') {
             $errors[] = '姓名不能为空';
         }
+        // F11 补点（白R3-3）：落库前超长校验（users.real_name/username varchar(50)）
+        if ($err = \App\Core\Validate::maxLen($values['real_name'], 50, '姓名')) {
+            $errors[] = $err;
+        }
+        if ($values['username'] !== '' && ($err = \App\Core\Validate::maxLen($values['username'], 50, '用户名'))) {
+            $errors[] = $err;
+        }
         if ($values['phone'] !== '' && !preg_match('/^1[3-9]\d{9}$/', $values['phone'])) {
             $errors[] = '手机号格式不正确';
         }

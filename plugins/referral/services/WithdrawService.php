@@ -226,7 +226,8 @@ final class WithdrawService
             'paid_at' => date('Y-m-d H:i:s'),
             'voucher_path' => (string)$up['path'],
             'voucher_url' => (string)($up['url'] ?? $up['path']),
-        ], 'id = ? AND tenant_id = ?', [$id, $tenantId]);
+            // 白R3-5：与 approve/reject 同款原子翻转（AND status=已通过），防并发双完结/状态回退
+        ], 'id = ? AND tenant_id = ? AND status = ?', [$id, $tenantId, self::STATUS_APPROVED]);
         return ['ok' => true, 'message' => '已完结，凭证已保存'];
     }
 

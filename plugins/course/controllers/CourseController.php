@@ -229,6 +229,10 @@ final class CourseController
         if ($values['name'] === '') {
             $errors[] = '课程名称不能为空';
         }
+        // F11 补点（白R3-3）：落库前超长校验（courses.name varchar(100)）
+        if ($err = \App\Core\Validate::maxLen($values['name'], 100, '课程名称')) {
+            $errors[] = $err;
+        }
         if ($values['course_type'] === 1 && $values['price'] <= 0) {
             $errors[] = '常规课程单价必须大于 0';
         }

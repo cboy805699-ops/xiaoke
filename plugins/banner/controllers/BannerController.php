@@ -117,6 +117,10 @@ final class BannerController
         if ($v('title') === '') {
             $errors[] = '轮播标题不能为空';
         }
+        // F11 补点（白R3-3）：落库前超长校验（banners.title varchar(100)）
+        if ($err = \App\Core\Validate::maxLen($v('title'), 100, '轮播标题')) {
+            $errors[] = $err;
+        }
         if ($imagePath === '') {
             $errors[] = '轮播图片不能为空';
         }
