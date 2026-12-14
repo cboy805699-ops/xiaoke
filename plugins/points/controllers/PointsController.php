@@ -467,6 +467,10 @@ final class PointsController
         if ($name === '') {
             $errors[] = '请输入商品名称';
         }
+        // F11：落库前超长校验（point_products.name varchar(100)），500 转表单错误
+        if ($err = \App\Core\Validate::maxLen($name, 100, '商品名称')) {
+            $errors[] = $err;
+        }
         if ($points <= 0) {
             $errors[] = '积分必须大于0';
         }

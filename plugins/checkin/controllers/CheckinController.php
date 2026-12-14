@@ -264,7 +264,12 @@ final class CheckinController
         if (trim((string)$req->input('title', '')) === '') {
             $errors[] = '任务标题不能为空';
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $end)) {
+        // F11：落库前超长校验（checkin_tasks.title varchar(100)）
+        if ($err = \App\Core\Validate::maxLen(trim((string)$req->input('title', '')), 100, '任务标题')) {
+            $errors[] = $err;
+        }
+        if (!\App\Core\Validate::isDate($start) || !\App\Core\Validate::isDate($end)) {
+            // F11：checkdate 拦截合法格式但非法日历日（如 02-30），对齐 MySQL date 落库口径
             $errors[] = '请填写有效的起止日期';
         } elseif ($end < $start) {
             $errors[] = '结束日期不能早于开始日期';

@@ -8,3 +8,4 @@ logs/
 uploads/
 data/
 *.log
+.npmtmp/

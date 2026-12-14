@@ -269,6 +269,13 @@ final class BookingController
         } elseif (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $fieldName)) {
             $errors[] = '字段名必须为英文字母/数字/下划线，且以字母开头';
         }
+        // F11：落库前超长校验（field_name varchar(50) / field_label varchar(100)）
+        if ($fieldName !== '' && ($err = \App\Core\Validate::maxLen($fieldName, 50, '字段名称'))) {
+            $errors[] = $err;
+        }
+        if ($fieldLabel !== '' && ($err = \App\Core\Validate::maxLen($fieldLabel, 100, '字段标签'))) {
+            $errors[] = $err;
+        }
         if ($fieldType !== '' && !array_key_exists($fieldType, self::FIELD_TYPES)) {
             $errors[] = '字段类型不合法';
         }

@@ -215,7 +215,8 @@ final class SystemService
         switch ($action) {
             case 'toggle':
                 if ($id > 0) {
-                    Db::update('menus', ['is_visible' => (int)($post['is_visible'] ?? 0)], 'id = ?', [$id]);
+                    // F13：菜单写操作限定本租户（tenant_id=0 平台菜单归平台上下文管理）
+                    Db::update('menus', ['is_visible' => (int)($post['is_visible'] ?? 0)], 'id = ? AND tenant_id = ?', [$id, self::tid()]);
                     return '';
                 }
                 break;
@@ -224,6 +225,13 @@ final class SystemService
                 $url = trim((string)($post['url'] ?? ''));
                 if ($name === '' || $url === '') {
                     return '请填写菜单名称和链接';
+                }
+                // F11：落库前超长校验（menus.name varchar(50) / url varchar(100)）
+                if ($err = \App\Core\Validate::maxLen($name, 50, '菜单名称')) {
+                    return $err;
+                }
+                if ($err = \App\Core\Validate::maxLen($url, 100, '菜单链接')) {
+                    return $err;
                 }
                 if (!function_exists('isValidMenuUrl') || !\isValidMenuUrl($url)) {
                     return '链接格式不合法，仅允许 index.php?action=... 或 http/https 链接';
@@ -243,25 +251,35 @@ final class SystemService
                     return '';
                 }
                 $url = trim((string)($post['url'] ?? ''));
+                // F11：落库前超长校验（menus.name varchar(50) / url varchar(100)）
+                if ($err = \App\Core\Validate::maxLen(trim((string)$post['name']), 50, '菜单名称')) {
+                    return $err;
+                }
+                if ($err = \App\Core\Validate::maxLen($url, 100, '菜单链接')) {
+                    return $err;
+                }
                 if (!function_exists('isValidMenuUrl') || !\isValidMenuUrl($url)) {
                     return '链接格式不合法，仅允许 index.php?action=... 或 http/https 链接';
                 }
+                // F13：菜单写操作限定本租户
                 Db::update('menus', [
                     'name' => trim((string)$post['name']),
                     'icon' => trim((string)($post['icon'] ?? '')),
                     'url' => $url,
                     'role_type' => (int)($post['role_type'] ?? 1),
-                ], 'id = ?', [$id]);
+                ], 'id = ? AND tenant_id = ?', [$id, self::tid()]);
                 return '';
             case 'delete':
                 if ($id > 0) {
-                    Db::execute('DELETE FROM menus WHERE id = ?', [$id]);
+                    // F13：菜单写操作限定本租户
+                    Db::execute('DELETE FROM menus WHERE id = ? AND tenant_id = ?', [$id, self::tid()]);
                     return '';
                 }
                 break;
             case 'sort':
                 foreach ((array)($post['sort_orders'] ?? []) as $menuId => $order) {
-                    Db::update('menus', ['sort_order' => (int)$order], 'id = ?', [(int)$menuId]);
+                    // F13：菜单写操作限定本租户
+                    Db::update('menus', ['sort_order' => (int)$order], 'id = ? AND tenant_id = ?', [(int)$menuId, self::tid()]);
                 }
                 return '';
             case 'restore_default':
