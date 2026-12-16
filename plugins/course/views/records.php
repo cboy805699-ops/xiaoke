@@ -779,6 +779,22 @@ admin_layout_flash($flash);
     var card = document.querySelector('.cr-rate-card');
     var chart = echarts.init(el);
     var chartType = 'barline';
+    var legendSel = null; // 图例点选状态跨图型保留（2026-12-16 校长反馈：数据元素选择性显示）
+
+    function legendOpt(t) {
+        return Object.assign(XkCharts.legend(t), {
+            data: ['应上', '实际上', '达成率'],
+            selected: legendSel || undefined,
+            textStyle: { color: t.text, fontSize: 13 }
+        });
+    }
+
+    function readLegendSel() {
+        try {
+            var o = chart.getOption();
+            if (o && o.legend && o.legend[0] && o.legend[0].selected) legendSel = o.legend[0].selected;
+        } catch (err) { /* init 前无 option，忽略 */ }
+    }
 
     function render(styleName) {
         var t = XkCharts.tokens(styleName);
@@ -829,7 +845,7 @@ admin_layout_flash($flash);
             opt = {
                 backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
                 tooltip: Object.assign({}, XkCharts.tooltip(t, false), { axisPointer: { type: 'line' } }, pctTip),
-                legend: Object.assign(XkCharts.legend(t), { data: ['应上', '实际上', '达成率'] }),
+                legend: legendOpt(t),
                 grid: XkCharts.grid(),
                 xAxis: XkCharts.axisX(t, labels),
                 yAxis: [
@@ -856,7 +872,7 @@ admin_layout_flash($flash);
             opt = {
                 backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
                 tooltip: Object.assign({}, XkCharts.tooltip(t, false), pctTip),
-                legend: Object.assign(XkCharts.legend(t), { data: ['应上', '实际上', '达成率'] }),
+                legend: legendOpt(t),
                 grid: XkCharts.grid(),
                 xAxis: XkCharts.axisX(t, labels),
                 yAxis: [
@@ -884,6 +900,7 @@ admin_layout_flash($flash);
     document.getElementById('crRateTypeTabs').addEventListener('click', function (e) {
         var b = e.target.closest('.cr-type-tab');
         if (!b) return;
+        readLegendSel();
         chartType = b.getAttribute('data-type');
         this.querySelectorAll('.cr-type-tab').forEach(function (x) { x.classList.toggle('is-on', x === b); });
         render(XkCharts.current());
