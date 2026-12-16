@@ -96,11 +96,17 @@ $editReturnQuery = $listQuery($page);
             <a href="<?= e(TenantResolver::url('student/create')) ?>" class="xk-btn-head is-primary" title="添加学生">
                 <i class="fa-solid fa-plus"></i><span>添加学生</span>
             </a>
+            <a href="<?= e(TenantResolver::url('student/idle')) ?>" class="xk-btn-head" title="久未上课查询">
+                <i class="fa-solid fa-hourglass-half"></i><span>久未上课</span>
+            </a>
+        </div>
+        <?php else: ?>
+        <div class="page-title-actions">
+            <a href="<?= e(TenantResolver::url('student/idle')) ?>" class="xk-btn-head" title="久未上课查询">
+                <i class="fa-solid fa-hourglass-half"></i><span>久未上课</span>
+            </a>
         </div>
         <?php endif; ?>
-        <a href="<?= e(TenantResolver::url('student/idle')) ?>" class="xk-btn-head" title="久未上课查询">
-            <i class="fa-solid fa-hourglass-half"></i><span>久未上课</span>
-        </a>
     </div>
 </div>
 

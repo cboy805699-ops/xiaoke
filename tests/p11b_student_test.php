@@ -410,6 +410,11 @@ if ($serverUp) {
             assert_same(200, $code, "GET {$path} 应 200");
             assert_true(str_contains($html, $needle), "GET {$path} 应含「{$needle}」");
         }
+        // 2026-12-16：学生列表页头三个按钮统一在 .page-title-actions 容器内（窄屏不再挤压错位）
+        [$code, $listHtml] = http('GET', BASE . '/v2.php?_r=student/&tenant=demo');
+        assert_same(200, $code, '学生列表页应 200');
+        // href 中斜杠被编码为 %2F，故用 idle 关键词而非完整路径
+        assert_true((bool)preg_match('/<div class="page-title-actions">.*?id="slMemberBtn".*?添加学生.*?久未上课/s', $listHtml), '会员管理/添加学生/久未上课应在同一 page-title-actions 容器内');
     });
 
     test('HTTP：赠课 POST → 取消 POST 闭环（带 CSRF）', function () use ($ptStudent, $ptCourse) {
