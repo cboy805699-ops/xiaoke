@@ -65,6 +65,12 @@ $orgName = (string)$info['tenant_name'];
                    placeholder="例如：https://m.example.com">
             <div class="setting-hint">小程序内网页链接使用的对外域名（含 http/https）。留空则使用站点默认地址。</div>
         </div>
+        <div class="setting-item">
+            <label class="setting-label" for="migration_cutoff">历史迁移截止日</label>
+            <input type="date" name="migration_cutoff" id="migration_cutoff" class="setting-input"
+                   value="<?= $e((string)($migration_cutoff ?? '')) ?>">
+            <div class="setting-hint">旧系统迁移导入的存量充值，按该日（含）之前从「实收/收支趋势/日报」中排除，使经营口径回归真实收款；预收负债与学员余额不受影响。留空表示不排除。</div>
+        </div>
     </div>
 </form>
 

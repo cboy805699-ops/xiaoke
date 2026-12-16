@@ -104,6 +104,9 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
 </div>
 <div class="is-stats-card">
   <div class="is-stats-value">¥<?= $e($money($stats['net_income'])) ?></div>
+  <?php if (!empty($stats['migration_cutoff']) && (float)($stats['migration_amount'] ?? 0) > 0): ?>
+  <div class="is-stat-label" style="color:#d97706">已排除历史迁移充值 ¥<?= $e($money($stats['migration_amount'])) ?>（截止 <?= $e((string)$stats['migration_cutoff']) ?>）</div>
+  <?php endif; ?>
   <div class="is-stats-label">净收入 <?= $e($stats['start']) ?> 至 <?= $e($stats['end']) ?></div>
   <div class="is-stats-row">
     <div class="is-stat-item"><div class="is-stat-value"><?= count($stats['recharges']) ?>次</div><div class="is-stat-label">充值次数</div></div>

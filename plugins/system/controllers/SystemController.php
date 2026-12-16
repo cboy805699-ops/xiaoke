@@ -50,6 +50,10 @@ final class SystemController
             if ($error === '') {
                 $error = S::saveMpH5BaseUrl(trim((string)$req->input('mp_h5_base_url', '')));
             }
+            // 历史迁移截止日：该日（含）前充值从经营口径排除，留空不排除
+            if ($error === '') {
+                $error = S::saveMigrationCutoff(trim((string)$req->input('migration_cutoff', '')));
+            }
             if ($error !== '') {
                 StudentHourService::flashSet('error', $error);
             } else {
@@ -57,7 +61,7 @@ final class SystemController
             }
             Response::redirect($this->url('settings'));
         }
-        $this->view('settings', ['info' => S::siteInfo(), 'flash' => $this->flash()]);
+        $this->view('settings', ['info' => S::siteInfo(), 'flash' => $this->flash(), 'migration_cutoff' => S::migrationCutoff()]);
     }
 
     /** 二维码图片端点：失败 302 到公共二维码服务（旧口径） */

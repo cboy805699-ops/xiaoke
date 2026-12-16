@@ -50,13 +50,15 @@ final class OpsReportService
 
         $recharge = (float)Db::scalar(
             'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr
-             WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('cr'),
-            [$dayStart, $dayEnd]
+             WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?'
+            . " AND DATE(cr.created_at) > ?" . SystemService::tenantAnd('cr'),
+            [$dayStart, $dayEnd, SystemService::migrationCutoff()]
         );
         $materialFee = (float)Db::scalar(
             'SELECT COALESCE(SUM(cr.material_fee), 0) FROM course_records cr
-             WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('cr'),
-            [$dayStart, $dayEnd]
+             WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?'
+            . " AND DATE(cr.created_at) > ?" . SystemService::tenantAnd('cr'),
+            [$dayStart, $dayEnd, SystemService::migrationCutoff()]
         );
         $refund = (float)Db::scalar(
             'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr

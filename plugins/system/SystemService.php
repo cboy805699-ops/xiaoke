@@ -466,6 +466,30 @@ final class SystemService
     // ================= 收支统计 =================
 
     /** 旧 income_stats.php：日期钳制 + 充值/退费/推荐佣金 + 净收入 */
+    /** 历史迁移截止日（含）：该日及之前的充值视为迁移存量，从经营口径（实收/趋势/日报）排除；
+     *  预收负债与学员余额重放不受影响。''=不排除（2026-12-16 校长反馈 12W 之谜） */
+    public static function migrationCutoff(): string
+    {
+        $d = \Plugin\course\CourseRecordService::getSetting('migration_cutoff_date');
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) ? $d : '';
+    }
+
+    /** 保存迁移截止日；''=清除。返回错误文案（''=成功） */
+    public static function saveMigrationCutoff(string $date): string
+    {
+        self::bootLegacy();
+        $date = trim($date);
+        if ($date === '') {
+            \Plugin\course\CourseRecordService::setSetting('migration_cutoff_date', '');
+            return '';
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) {
+            return '迁移截止日格式应为 YYYY-MM-DD，留空表示不排除';
+        }
+        \Plugin\course\CourseRecordService::setSetting('migration_cutoff_date', $date);
+        return '';
+    }
+
     public static function incomeStats(string $start, string $end, int $courseId): array
     {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start)) {
@@ -479,14 +503,18 @@ final class SystemService
         }
         $courseAnd = $courseId > 0 ? ' AND cr.course_id = ' . $courseId : '';
         $base = 'cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?' . self::tenantAnd('cr') . $courseAnd;
+        // 迁移截止日（含）之前的充值从经营口径排除（2026-12-16）
+        $cutoff = self::migrationCutoff();
+        $cutSql = $cutoff !== '' ? ' AND DATE(cr.created_at) > ?' : '';
+        $cutParams = $cutoff !== '' ? [$cutoff] : [];
         $recharges = Db::select(
             "SELECT cr.*, s.real_name AS student_name, c.name AS course_name, u.real_name AS operator_name
              FROM course_records cr
              LEFT JOIN users s ON cr.student_id = s.id
              LEFT JOIN courses c ON cr.course_id = c.id
              LEFT JOIN users u ON cr.teacher_id = u.id
-             WHERE {$base} ORDER BY cr.created_at DESC",
-            [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $start, $end]
+             WHERE {$base}{$cutSql} ORDER BY cr.created_at DESC",
+            array_merge([\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $start, $end], $cutParams)
         );
         $refunds = Db::select(
             "SELECT cr.*, s.real_name AS student_name, c.name AS course_name
@@ -510,8 +538,18 @@ final class SystemService
         $totalRefund = $sum($refunds);
         $totalCommission = $sum($commissions);
         $courses = Db::select('SELECT id, name FROM courses WHERE status = 1' . self::tenantAnd() . ' ORDER BY name');
+        // 迁移充值金额（区间内、截止日及以前），供页面标注「已排除历史迁移」
+        $migrationAmount = 0.0;
+        if ($cutoff !== '') {
+            $migrationAmount = (float)Db::scalar(
+                'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr WHERE cr.record_type = ?'
+                . " AND DATE(cr.created_at) BETWEEN ? AND ? AND DATE(cr.created_at) <= ?" . self::tenantAnd('cr') . $courseAnd,
+                [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $start, $end, $cutoff]
+            );
+        }
         return [
             'start' => $start, 'end' => $end, 'course_id' => $courseId,
+            'migration_cutoff' => $cutoff, 'migration_amount' => $migrationAmount,
             'recharges' => $recharges, 'refunds' => $refunds, 'commissions' => $commissions,
             'total_amount' => $totalAmount, 'total_hours' => array_sum(array_map(
                 static fn($r) => (float)($r['hours'] ?? 0), $recharges)),
@@ -536,14 +574,17 @@ final class SystemService
         $today = date('Y-m-d');
 
         // 一次分组查询取全量历史（年度=真历年汇总；月/季在 PHP 侧取近窗）
+        $migCut = self::migrationCutoff();
+        $cutSql = $migCut !== '' ? ' AND DATE(cr.created_at) > ?' : '';
         $rec = Db::select(
             "SELECT DATE_FORMAT(cr.created_at, '%Y-%m') AS ym, DATE_FORMAT(cr.created_at, '%Y') AS y,
                     COALESCE(SUM(cr.amount), 0) AS total
              FROM course_records cr
-             WHERE cr.record_type = ? AND DATE(cr.created_at) <= ?"
+             WHERE cr.record_type = ? AND DATE(cr.created_at) <= ?{$cutSql}"
             . self::tenantAnd('cr') . $courseAnd . '
              GROUP BY ym, y',
-            [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $today]
+            array_merge([\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $today],
+                $migCut !== '' ? [$migCut] : [])
         );
         $ref = Db::select(
             "SELECT DATE_FORMAT(cr.created_at, '%Y-%m') AS ym, DATE_FORMAT(cr.created_at, '%Y') AS y,

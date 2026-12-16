@@ -150,6 +150,41 @@ test('系统设置：非 uploads 路径不删文件', function (): void {
     unlink($tmp);
 });
 
+test('迁移截止日：配置读写 + 实收/趋势排除口径（2026-12-16）', function (): void {
+    $R = \Plugin\course\CourseRecordService::class;
+    $oldCut = S::migrationCutoff();
+    try {
+        // 种一笔「迁移」充值（截止日当天）与一笔正常充值（截止日之后），隔离用 pt 学员
+        $stu = (int)Db::insert('users', ['username' => 'pt_mig_' . getmypid(), 'password' => 'x', 'real_name' => 'PT迁移学员', 'role' => 1, 'status' => 1, 'tenant_id' => 1, 'total_lessons' => 0, 'used_lessons' => 0, 'teacher_id' => 0]);
+        $cid = (int)Db::insert('courses', ['name' => 'PT迁移课程_' . getmypid(), 'price' => 10, 'status' => 1, 'tenant_id' => 1, 'teacher_id' => 0, 'course_points' => 1]);
+        Db::insert('course_records', ['student_id' => $stu, 'course_id' => $cid, 'teacher_id' => 0, 'record_type' => 2, 'hours' => 100, 'amount' => 888, 'remark' => '购买课程：PT迁移', 'tenant_id' => 1, 'created_at' => '2026-01-05 10:00:00']);
+        Db::insert('course_records', ['student_id' => $stu, 'course_id' => $cid, 'teacher_id' => 0, 'record_type' => 2, 'hours' => 5, 'amount' => 60, 'remark' => '购买课程：PT正常', 'tenant_id' => 1, 'created_at' => date('Y-m-d H:i:s')]);
+        // 校验非法格式
+        assert_true(S::saveMigrationCutoff('bad-date') !== '', '非法日期应报错');
+        // 配置截止日 2026-01-06（含）：888 视为迁移、60 为真实
+        assert_same('', S::saveMigrationCutoff('2026-01-06'), '保存应成功');
+        assert_same('2026-01-06', S::migrationCutoff(), '截止日应回读');
+        $s = S::incomeStats('2026-01-01', '2026-12-31', (int)$cid);
+        assert_same(60.0, round((float)$s['total_amount'], 2), '实收应排除迁移充值 888 只剩 60');
+        assert_same(888.0, round((float)$s['migration_amount'], 2), 'migration_amount 应为 888');
+        assert_same('2026-01-06', $s['migration_cutoff'], '返回应带截止日');
+        $t = S::incomeTrends((int)$cid);
+        $sumRec = array_sum(array_map(static fn($m) => (float)$m['recharge'], $t['months']));
+        assert_same(60.0, round($sumRec, 2), '趋势月度实收合计应排除迁移充值');
+        // 清除后恢复全量口径
+        assert_same('', S::saveMigrationCutoff(''), '清除应成功');
+        assert_same('', S::migrationCutoff(), '清除后应为空');
+        $s2 = S::incomeStats('2026-01-01', '2026-12-31', (int)$cid);
+        assert_same(948.0, round((float)$s2['total_amount'], 2), '清除后实收应回到 888+60');
+        // 清理种子
+        Db::execute('DELETE FROM course_records WHERE student_id = ?', [$stu]);
+        Db::execute('DELETE FROM users WHERE id = ?', [$stu]);
+        Db::execute('DELETE FROM courses WHERE id = ?', [$cid]);
+    } finally {
+        $R::setSetting('migration_cutoff_date', $oldCut);
+    }
+});
+
 test('菜单：新增/更新/排序/显隐/删除/白名单', function (): void {
     $error = S::menuAction('add', [
         'name' => 'PT菜单', 'url' => 'index.php?action=home', 'icon' => 'fa-solid fa-home',
