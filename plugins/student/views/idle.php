@@ -59,12 +59,12 @@ $buildUrl = static fn (int $p): string => TenantResolver::url('student/idle', $l
     <?php else: ?>
         <table class="xk-table" style="table-layout:fixed">
             <colgroup>
-                <col style="width:16%">
-                <col style="width:16%">
-                <col style="width:26%">
-                <col style="width:15%">
+                <col style="width:14%">
+                <col style="width:13%">
+                <col style="width:31%">
+                <col style="width:13%">
                 <col style="width:17%">
-                <col style="width:10%">
+                <col style="width:12%">
             </colgroup>
             <thead>
             <tr>
@@ -80,9 +80,9 @@ $buildUrl = static fn (int $p): string => TenantResolver::url('student/idle', $l
             <?php foreach ($rows as $r): ?>
                 <tr>
                     <td style="font-weight:600;color:var(--xk-text);word-break:break-all"><?= e((string)$r['real_name']) ?></td>
-                    <td style="color:var(--xk-text-2)"><?= e((string)($r['phone'] ?? '')) ?: '—' ?></td>
-                    <td style="color:var(--xk-text-2);word-break:break-all"><?= e((string)($r['course_names'] ?? '')) ?: '—' ?></td>
-                    <td style="color:var(--xk-text-2)"><?= $r['never_attended'] ? '—' : e((string)substr((string)$r['last_class_at'], 0, 10)) ?></td>
+                    <td style="color:var(--xk-text-2);white-space:nowrap"><?= e((string)($r['phone'] ?? '')) ?: '—' ?></td>
+                    <td style="color:var(--xk-text-2)"><span class="sl-idle-course" title="<?= e((string)($r['course_names'] ?? '')) ?>"><?= e((string)($r['course_names'] ?? '')) ?: '—' ?></span></td>
+                    <td style="color:var(--xk-text-2);white-space:nowrap"><?= $r['never_attended'] ? '—' : e((string)substr((string)$r['last_class_at'], 0, 10)) ?></td>
                     <td>
                         <?php if ($r['never_attended']): ?>
                             <span class="xk-tag xk-tag-warning">从未上课 · 报名已 <?= e((string)$r['days_away']) ?> 天</span>
@@ -92,7 +92,8 @@ $buildUrl = static fn (int $p): string => TenantResolver::url('student/idle', $l
                     </td>
                     <td style="text-align:right">
                         <a href="<?= e(TenantResolver::url('student/detail/' . (int)$r['id'])) ?>"
-                           style="color:var(--xk-primary);text-decoration:none;font-size:13px">详情<i class="fa-solid fa-chevron-right" style="font-size:10px;margin-left:4px"></i></a>
+                           class="sl-idle-more"
+                           style="color:var(--xk-primary);text-decoration:none;font-size:13px">详情<i class="fa-solid fa-chevron-right"></i></a>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -100,6 +101,12 @@ $buildUrl = static fn (int $p): string => TenantResolver::url('student/idle', $l
         </table>
     <?php endif; ?>
 </div>
+<style>
+/* 久未上课表：报名课程最多两行省略（行高整齐）；操作列「详情›」不换行、箭头垂直居中 */
+.sl-idle-course { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-all; }
+.sl-idle-more { white-space: nowrap; }
+.sl-idle-more i { font-size: 10px; margin-left: 4px; vertical-align: 1px; }
+</style>
 
 <?php if ($totalPages > 1): ?>
 <div class="pagination">
