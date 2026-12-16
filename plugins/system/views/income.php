@@ -91,11 +91,16 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
     <div class="is-stat-item"><div class="is-stat-value">¥<?= $e($money($stats['total_commission'])) ?></div><div class="is-stat-label">推荐佣金</div></div>
   </div>
 </div>
-<div class="is-record-card is-chart-card" id="isMonthCard">
+<div class="is-record-card is-chart-card" id="isTrendCard">
   <div class="is-chart-hd">
-    <div class="is-card-title" style="margin-bottom:0;"><i class="fa-solid fa-chart-column" style="color:var(--xk-primary-hover);margin-right:6px;"></i>月度对比（近 12 个月<?= (int)$stats['course_id'] > 0 ? ' · 按所选课程' : '' ?>）</div>
+    <div class="is-card-title" style="margin-bottom:0;"><i class="fa-solid fa-chart-column" style="color:var(--xk-primary-hover);margin-right:6px;"></i>收支趋势<?= (int)$stats['course_id'] > 0 ? ' · 按所选课程' : '' ?></div>
     <div class="is-chart-tools">
-      <div class="is-type-tabs" id="isMonthTypeTabs">
+      <div class="is-type-tabs" id="isPeriodTabs">
+        <button type="button" class="is-type-tab is-on" data-period="months">月度</button>
+        <button type="button" class="is-type-tab" data-period="quarters">季度</button>
+        <button type="button" class="is-type-tab" data-period="years">年度</button>
+      </div>
+      <div class="is-type-tabs" id="isTypeTabs">
         <button type="button" class="is-type-tab is-on" data-type="barline">柱线</button>
         <button type="button" class="is-type-tab" data-type="area">面积</button>
         <button type="button" class="is-type-tab" data-type="donut">占比</button>
@@ -103,13 +108,7 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
       <div id="isStyleSwitcher"></div>
     </div>
   </div>
-  <div class="is-chart-wrap"><div id="isMonthChart" class="is-canvas"></div></div>
-</div>
-<div class="is-record-card is-chart-card" id="isYearCard">
-  <div class="is-chart-hd">
-    <div class="is-card-title" style="margin-bottom:0;"><i class="fa-solid fa-chart-line" style="color:var(--xk-primary-hover);margin-right:6px;"></i>年度对比（历年汇总<?= (int)$stats['course_id'] > 0 ? ' · 按所选课程' : '' ?>）</div>
-  </div>
-  <div class="is-chart-wrap"><div id="isYearChart" class="is-canvas"></div></div>
+  <div class="is-chart-wrap"><div id="isTrendChart" class="is-canvas"></div></div>
 </div>
 <div class="is-record-card">
   <div class="is-card-title">充值记录（<?= count($stats['recharges']) ?>）</div>
@@ -140,29 +139,38 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
 (function () {
     var trends = <?= json_encode($trends, JSON_UNESCAPED_UNICODE) ?>;
     if (typeof echarts === 'undefined' || !trends) return;
-    var monthEl = document.getElementById('isMonthChart');
-    var yearEl = document.getElementById('isYearChart');
-    var monthCard = document.getElementById('isMonthCard');
-    var yearCard = document.getElementById('isYearCard');
-    var monthChart = echarts.init(monthEl);
-    var yearChart = echarts.init(yearEl);
-    var monthType = 'barline';
+    var el = document.getElementById('isTrendChart');
+    var card = document.getElementById('isTrendCard');
+    var chart = echarts.init(el);
+    var period = 'months';   // months | quarters | years
+    var type = 'barline';    // barline | area | donut
 
-    var fmtY = function (v) { return v >= 10000 ? (v / 10000) + 'w' : v; };
     var moneyTip = { valueFormatter: function (v) { return v == null ? '—' : '¥' + Number(v).toLocaleString('zh-CN', { maximumFractionDigits: 0 }); } };
+
+    // 三种周期统一成 {label, recharge, refund, commission, net} 序列
+    function series() {
+        var rows = trends[period] || [];
+        return rows.map(function (r) {
+            var label;
+            if (period === 'months') label = r.ym.slice(2).replace('-', '.') + '月';
+            else if (period === 'quarters') label = r.qk.slice(2);   // 26Q1
+            else label = r.y;
+            return { label: label, recharge: r.recharge, refund: r.refund, commission: r.commission, net: r.net };
+        });
+    }
 
     function render(styleName) {
         var t = XkCharts.tokens(styleName);
-        [monthCard, yearCard].forEach(function (c) { if (c) c.classList.toggle('is-dark', !!t.dark); });
-        var mL = trends.months.map(function (m) { return m.ym.slice(2).replace('-', '.') + '月'; });
-        var yL = trends.years.map(function (y) { return y.y; });
+        if (card) card.classList.toggle('is-dark', !!t.dark);
+        var rows = series();
+        var labels = rows.map(function (r) { return r.label; });
+        var opt;
 
-        // ---- 月度：柱线 / 面积 / 占比环形 ----
-        var mOpt;
-        if (monthType === 'donut') {
-            var donut = trends.months.filter(function (m) { return m.recharge > 0; })
-                .map(function (m) { return { name: m.ym.slice(2).replace('-', '.') + '月', value: Math.round(m.recharge) }; });
-            mOpt = {
+        if (type === 'donut') {
+            var donut = rows.filter(function (r) { return r.recharge > 0; })
+                .map(function (r) { return { name: r.label, value: Math.round(r.recharge) }; });
+            if (!donut.length) donut = [{ name: '暂无数据', value: 0 }];
+            opt = {
                 color: [t.primary, t.success, t.warn, t.danger, t.primaryEnd, t.successEnd, t.warnEnd, t.dangerEnd, '#9b8cff', '#63c7ff', '#f28cb1', '#8fd3a8'],
                 tooltip: Object.assign({ trigger: 'item', confine: true }, moneyTip, {
                     formatter: function (p2) { return p2.name + '<br/>实收 <b>¥' + Number(p2.value).toLocaleString('zh-CN') + '</b>（' + p2.percent + '%）'; }
@@ -176,82 +184,74 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
                 }],
                 graphic: [{
                     type: 'text', left: 'center', top: '40%', style: {
-                        text: '近12月实收', fill: t.muted, fontSize: 12, fontFamily: XkCharts.font()
+                        text: ({ months: '近12月', quarters: '近8季', years: '历年' })[period] + '实收',
+                        fill: t.muted, fontSize: 12, fontFamily: XkCharts.font()
                     }
                 }]
             };
-        } else if (monthType === 'area') {
-            mOpt = {
+        } else if (type === 'area') {
+            opt = {
                 backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
                 tooltip: Object.assign(XkCharts.tooltip(t, false), moneyTip, { axisPointer: { type: 'line' } }),
                 legend: XkCharts.legend(t), grid: XkCharts.grid(),
-                xAxis: XkCharts.axisX(t, mL),
+                xAxis: XkCharts.axisX(t, labels),
                 yAxis: XkCharts.axisY(t, true),
                 series: [
-                    { name: '实收', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, data: trends.months.map(function (m) { return m.recharge; }),
+                    { name: '实收', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, data: rows.map(function (r) { return r.recharge; }),
                       lineStyle: { width: 3, color: t.primary }, itemStyle: { color: t.primary },
                       areaStyle: { color: XkCharts.gradArea(t.primarySoft, 'rgba(120,140,220,0)') } },
-                    { name: '净收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, data: trends.months.map(function (m) { return m.net; }),
+                    { name: '净收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, data: rows.map(function (r) { return r.net; }),
                       lineStyle: { width: 3, color: t.success }, itemStyle: { color: t.success },
                       areaStyle: { color: XkCharts.gradArea('rgba(46,214,168,0.30)', 'rgba(46,214,168,0)') } }
                 ]
             };
         } else {
-            mOpt = {
+            var barMax = period === 'years' ? 46 : (period === 'quarters' ? 32 : 20);
+            opt = {
                 backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
                 tooltip: Object.assign(XkCharts.tooltip(t, false), moneyTip),
                 legend: XkCharts.legend(t), grid: XkCharts.grid(),
-                xAxis: XkCharts.axisX(t, mL),
+                xAxis: XkCharts.axisX(t, labels),
                 yAxis: XkCharts.axisY(t, true),
                 series: [
-                    { name: '实收', type: 'bar', stack: 'in', barMaxWidth: 20, itemStyle: { borderRadius: [4, 4, 0, 0] },
-                      data: trends.months.map(function (m) { return m.recharge; }),
+                    { name: '实收', type: 'bar', stack: 'in', barMaxWidth: barMax, itemStyle: { borderRadius: [4, 4, 0, 0] },
+                      data: rows.map(function (r) { return r.recharge; }),
                       color: XkCharts.gradV(t.primaryEnd, t.primary) },
-                    { name: '退费', type: 'bar', barMaxWidth: 20, itemStyle: { borderRadius: [4, 4, 0, 0] },
-                      data: trends.months.map(function (m) { return m.refund; }),
+                    { name: '退费', type: 'bar', barMaxWidth: barMax, itemStyle: { borderRadius: [4, 4, 0, 0] },
+                      data: rows.map(function (r) { return r.refund; }),
                       color: XkCharts.gradV(t.dangerEnd, t.danger) },
-                    { name: '佣金', type: 'bar', barMaxWidth: 20, itemStyle: { borderRadius: [4, 4, 0, 0] },
-                      data: trends.months.map(function (m) { return m.commission; }),
+                    { name: '佣金', type: 'bar', barMaxWidth: barMax, itemStyle: { borderRadius: [4, 4, 0, 0] },
+                      data: rows.map(function (r) { return r.commission; }),
                       color: XkCharts.gradV(t.warnEnd, t.warn) },
                     { name: '净收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, z: 5,
-                      data: trends.months.map(function (m) { return m.net; }),
+                      data: rows.map(function (r) { return r.net; }),
                       lineStyle: { width: 3, color: t.success, shadowColor: t.success, shadowBlur: t.dark ? 12 : 0 },
                       itemStyle: { color: t.success } }
                 ]
             };
         }
-        monthChart.setOption(mOpt, true);
-
-        // ---- 年度：实收柱 + 净收入线 ----
-        yearChart.setOption({
-            backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
-            tooltip: Object.assign(XkCharts.tooltip(t, false), moneyTip),
-            legend: XkCharts.legend(t), grid: XkCharts.grid(),
-            xAxis: XkCharts.axisX(t, yL),
-            yAxis: XkCharts.axisY(t, true),
-            series: [
-                { name: '实收', type: 'bar', barMaxWidth: 46, barCategoryGap: '40%',
-                  data: trends.years.map(function (y) { return y.recharge; }),
-                  itemStyle: { borderRadius: [6, 6, 0, 0] }, color: XkCharts.gradV(t.primaryEnd, t.primary) },
-                { name: '净收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 7, z: 5,
-                  data: trends.years.map(function (y) { return y.net; }),
-                  lineStyle: { width: 3, color: t.success, shadowColor: t.success, shadowBlur: t.dark ? 12 : 0 },
-                  itemStyle: { color: t.success } }
-            ]
-        }, true);
+        chart.setOption(opt, true);
     }
 
-    // 图型切换
-    document.getElementById('isMonthTypeTabs').addEventListener('click', function (e) {
+    // 周期切换
+    document.getElementById('isPeriodTabs').addEventListener('click', function (e) {
         var b = e.target.closest('.is-type-tab');
         if (!b) return;
-        monthType = b.getAttribute('data-type');
+        period = b.getAttribute('data-period');
+        this.querySelectorAll('.is-type-tab').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        render(XkCharts.current());
+    });
+    // 图型切换
+    document.getElementById('isTypeTabs').addEventListener('click', function (e) {
+        var b = e.target.closest('.is-type-tab');
+        if (!b) return;
+        type = b.getAttribute('data-type');
         this.querySelectorAll('.is-type-tab').forEach(function (x) { x.classList.toggle('is-on', x === b); });
         render(XkCharts.current());
     });
     // 风格切换（全站记忆）
     XkCharts.mountSwitcher(document.getElementById('isStyleSwitcher'), render);
-    window.addEventListener('resize', function () { monthChart.resize(); yearChart.resize(); });
+    window.addEventListener('resize', function () { chart.resize(); });
     render(XkCharts.current());
 })();
 </script>

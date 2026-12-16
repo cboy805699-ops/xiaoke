@@ -229,6 +229,16 @@ test('收支趋势：月度/年度对比口径（incomeTrends）', function (): 
     }
     assert_true(count($t['years']) >= 1, '年度至少含当年');
     assert_same((string)date('Y'), $t['years'][count($t['years']) - 1]['y'], '年度最后一项应为当年');
+    // 季度：近 8 个季度（含当前季度），净收入口径一致
+    assert_same(8, count($t['quarters']), '季度应固定近 8 期');
+    assert_same(date('Y') . 'Q' . (int)ceil((int)date('n') / 3), $t['quarters'][7]['qk'], '最后一期应为当前季度');
+    foreach ($t['quarters'] as $q) {
+        assert_same(
+            round((float)$q['recharge'] - (float)$q['refund'] - (float)$q['commission'], 2),
+            round((float)$q['net'], 2),
+            '季度净收入口径应一致'
+        );
+    }
     // 课程筛选口径：指定不存在课程时应全为 0（佣金不筛课程，但实收为 0 → 净收入 = -佣金）
     $t2 = S::incomeTrends(999999);
     $sumRec = array_sum(array_map(static fn($m) => (float)$m['recharge'], $t2['months']));

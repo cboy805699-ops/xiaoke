@@ -533,35 +533,34 @@ final class SystemService
     public static function incomeTrends(int $courseId): array
     {
         $courseAnd = $courseId > 0 ? ' AND cr.course_id = ' . $courseId : '';
-        $spanStart = date('Y-m-01', strtotime('-11 months'));
         $today = date('Y-m-d');
 
-        // 一次分组查询取全跨度，再在 PHP 侧按月/年分桶（避免逐月 12 次查询）
+        // 一次分组查询取全量历史（年度=真历年汇总；月/季在 PHP 侧取近窗）
         $rec = Db::select(
             "SELECT DATE_FORMAT(cr.created_at, '%Y-%m') AS ym, DATE_FORMAT(cr.created_at, '%Y') AS y,
                     COALESCE(SUM(cr.amount), 0) AS total
              FROM course_records cr
-             WHERE cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?"
+             WHERE cr.record_type = ? AND DATE(cr.created_at) <= ?"
             . self::tenantAnd('cr') . $courseAnd . '
              GROUP BY ym, y',
-            [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $spanStart, $today]
+            [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $today]
         );
         $ref = Db::select(
             "SELECT DATE_FORMAT(cr.created_at, '%Y-%m') AS ym, DATE_FORMAT(cr.created_at, '%Y') AS y,
                     COALESCE(SUM(cr.amount), 0) AS total
              FROM course_records cr
-             WHERE cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?"
+             WHERE cr.record_type = ? AND DATE(cr.created_at) <= ?"
             . self::tenantAnd('cr') . $courseAnd . '
              GROUP BY ym, y',
-            [\Plugin\course\CourseRecordService::RECORD_TYPE_REFUND, $spanStart, $today]
+            [\Plugin\course\CourseRecordService::RECORD_TYPE_REFUND, $today]
         );
         $com = Db::select(
             "SELECT DATE_FORMAT(c.created_at, '%Y-%m') AS ym, DATE_FORMAT(c.created_at, '%Y') AS y,
                     COALESCE(SUM(c.amount), 0) AS total
              FROM commissions c
-             WHERE DATE(c.created_at) BETWEEN ? AND ?" . self::tenantAnd('c') . '
+             WHERE DATE(c.created_at) <= ?" . self::tenantAnd('c') . '
              GROUP BY ym, y',
-            [$spanStart, $today]
+            [$today]
         );
         $pick = static function (array $rows): array {
             $m = [];
@@ -584,6 +583,33 @@ final class SystemService
             $commission = $comM[$ym] ?? 0.0;
             $months[] = [
                 'ym' => $ym,
+                'recharge' => $recharge,
+                'refund' => $refund,
+                'commission' => $commission,
+                'net' => $recharge - $refund - $commission,
+            ];
+        }
+
+        // 季度：近 8 个季度（含当前季度），按月映射聚合
+        $qAgg = [];
+        for ($i = 23; $i >= 0; $i--) {
+            $ym = date('Y-m', strtotime("-{$i} months"));
+            $qk = substr($ym, 0, 4) . 'Q' . (int)ceil((int)substr($ym, 5, 2) / 3);
+            if (!isset($qAgg[$qk])) {
+                $qAgg[$qk] = ['recharge' => 0.0, 'refund' => 0.0, 'commission' => 0.0];
+            }
+            $qAgg[$qk]['recharge'] += $recM[$ym] ?? 0.0;
+            $qAgg[$qk]['refund'] += $refM[$ym] ?? 0.0;
+            $qAgg[$qk]['commission'] += $comM[$ym] ?? 0.0;
+        }
+        $qKeys = array_slice(array_keys($qAgg), -8);
+        $quarters = [];
+        foreach ($qKeys as $qk) {
+            $recharge = $qAgg[$qk]['recharge'];
+            $refund = $qAgg[$qk]['refund'];
+            $commission = $qAgg[$qk]['commission'];
+            $quarters[] = [
+                'qk' => $qk,
                 'recharge' => $recharge,
                 'refund' => $refund,
                 'commission' => $commission,
@@ -614,7 +640,7 @@ final class SystemService
                 'net' => $recharge - $refund - $commission,
             ];
         }
-        return ['months' => $months, 'years' => $years];
+        return ['months' => $months, 'quarters' => $quarters, 'years' => $years];
     }
 
     // ================= 订阅消息管理 =================
