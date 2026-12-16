@@ -21,7 +21,7 @@ $e = 'htmlspecialchars';
     <div class="page-title-row">
         <div class="page-title"><i class="fa-solid fa-bell"></i>班级通知</div>
         <div class="page-title-actions">
-            <button type="button" class="xk-btn xk-btn-add" onclick="openNoticeModal()"><i class="fa-solid fa-plus"></i> 发布通知</button>
+            <button type="button" class="xk-btn xk-btn-success xk-btn-sm" onclick="openNoticeModal()"><i class="fa-solid fa-plus"></i> 发布通知</button>
         </div>
     </div>
 </div>

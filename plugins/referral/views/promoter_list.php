@@ -8,7 +8,7 @@ admin_layout_header('推广人管理', '教务', '', false);
 <div class="xk-page-head">
   <h1><i class="fa-solid fa-user-plus"></i>推广人管理</h1>
   <div class="xk-page-actions">
-    <a class="xk-btn-add" href="<?= e(TenantResolver::url('/referral/promoters/add')) ?>" title="添加推广人"><i class="fa-solid fa-plus"></i></a>
+    <a class="xk-btn xk-btn-success xk-btn-sm" href="<?= e(TenantResolver::url('/referral/promoters/add')) ?>"><i class="fa-solid fa-plus"></i> 添加推广人</a>
   </div>
 </div>
 <?php if ($msg === 'deleted' || $msg === 'settled'): ?>

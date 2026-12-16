@@ -8,7 +8,7 @@ admin_layout_header('积分商品管理', '教务', '', false);
 <div class="xk-page-head">
   <h1><i class="fa-solid fa-gift"></i>商品管理</h1>
   <div class="xk-page-actions">
-    <a class="xk-btn-add" href="<?= e(TenantResolver::url('/points/products/create')) ?>" title="新增商品"><i class="fa-solid fa-plus"></i></a>
+    <a class="xk-btn xk-btn-success xk-btn-sm" href="<?= e(TenantResolver::url('/points/products/create')) ?>"><i class="fa-solid fa-plus"></i> 新增商品</a>
   </div>
 </div>
 

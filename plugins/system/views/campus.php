@@ -38,7 +38,7 @@ $e = 'htmlspecialchars';
     <div class="page-title"><i class="fa-solid fa-building"></i>校区管理</div>
     <?php if ($data['can_add']): ?>
     <div class="page-title-actions">
-      <a href="<?= $e(\App\Tenant\TenantResolver::url('system/campus/edit')) ?>" class="xk-btn xk-btn-add" title="新增分校"><i class="fa-solid fa-plus"></i></a>
+      <a href="<?= $e(\App\Tenant\TenantResolver::url('system/campus/edit')) ?>" class="xk-btn xk-btn-success xk-btn-sm"><i class="fa-solid fa-plus"></i> 新增分校</a>
     </div>
     <?php endif; ?>
   </div>

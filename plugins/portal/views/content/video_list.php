@@ -36,7 +36,7 @@ $listUrl = \App\Tenant\TenantResolver::url('portal/videos');
     <div class="page-title-row">
         <div class="page-title"><i class="fa-solid fa-video"></i>公开课程</div>
         <div class="page-title-actions">
-            <a href="<?= $e($editUrl) ?>" class="xk-btn xk-btn-add" title="添加视频"><i class="fa-solid fa-plus"></i></a>
+            <a href="<?= $e($editUrl) ?>" class="xk-btn xk-btn-success xk-btn-sm"><i class="fa-solid fa-plus"></i> 添加视频</a>
         </div>
     </div>
 </div>

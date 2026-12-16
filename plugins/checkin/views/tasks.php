@@ -24,8 +24,8 @@ $total = count($rows);
                 <span class="ctl-count"><?= (int)$total ?></span>
             </div>
             <div class="page-title-actions">
-                <a href="<?= $e(TenantResolver::url('checkin/create')) ?>" class="xk-btn xk-btn-add" title="创建打卡任务">
-                    <i class="fa-solid fa-plus"></i>
+                <a href="<?= $e(TenantResolver::url('checkin/create')) ?>" class="xk-btn xk-btn-success xk-btn-sm">
+                    <i class="fa-solid fa-plus"></i> 创建打卡任务
                 </a>
             </div>
         </div>

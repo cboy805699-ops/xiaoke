@@ -13,7 +13,7 @@ $e = 'htmlspecialchars';
         <div class="page-title"><i class="fa-solid fa-newspaper"></i>新闻管理</div>
         <div class="page-title-actions">
             <a href="<?= $e(TenantResolver::url('/news/portal')) ?>" class="xk-link-btn" target="_blank"><i class="fa-solid fa-eye"></i> 学生端预览</a>
-            <a href="<?= $e(TenantResolver::url('/news/create')) ?>" class="xk-btn xk-btn-add" title="新建新闻"><i class="fa-solid fa-plus"></i></a>
+            <a href="<?= $e(TenantResolver::url('/news/create')) ?>" class="xk-btn xk-btn-success xk-btn-sm"><i class="fa-solid fa-plus"></i> 新建新闻</a>
         </div>
     </div>
 </div>

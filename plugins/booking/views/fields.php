@@ -54,7 +54,7 @@ admin_layout_header('预约表单管理', '教务', '', false);
 <div class="xk-page-head">
   <h1><i class="fa-solid fa-calendar"></i>预约表单管理</h1>
   <div class="xk-page-actions">
-    <a href="<?= e(TenantResolver::url('/booking/fields/create')) ?>" class="xk-btn-add" title="新建表单字段"><i class="fa-solid fa-plus"></i></a>
+    <a href="<?= e(TenantResolver::url('/booking/fields/create')) ?>" class="xk-btn xk-btn-success xk-btn-sm"><i class="fa-solid fa-plus"></i> 新建表单字段</a>
   </div>
 </div>
 

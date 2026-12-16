@@ -11,7 +11,7 @@ $e = 'htmlspecialchars';
     <div class="page-title-row">
         <div class="page-title"><i class="fa-solid fa-images"></i>轮播图管理</div>
         <div class="page-title-actions">
-            <a href="<?= $e(TenantResolver::url('/banner/create')) ?>" class="xk-btn xk-btn-add" title="新建轮播"><i class="fa-solid fa-plus"></i></a>
+            <a href="<?= $e(TenantResolver::url('/banner/create')) ?>" class="xk-btn xk-btn-success xk-btn-sm"><i class="fa-solid fa-plus"></i> 新建轮播</a>
         </div>
     </div>
 </div>
