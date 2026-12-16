@@ -1057,6 +1057,30 @@ final class CourseRecordService
             return ['unit' => $unit, 'periods' => [], 'totals' => ['planned' => 0.0, 'actual' => 0.0]];
         }
 
+        // 期标签显示实际统计范围（2026-12-16 校长反馈二轮）：
+        // 周视图被筛选截断时，label 只显示段内日期（单日只显示一天）；
+        // 月/年 label 被天级筛选截断时括注实际范围，避免「整月/整年」的观感。
+        foreach ($periods as $i => $p) {
+            $cutStart = $startDate !== '' && $startDate > $p['start'];
+            $cutEnd = $endDate !== '' && $endDate < $p['end'];
+            if (!$cutStart && !$cutEnd) {
+                continue;
+            }
+            $vs = $cutStart ? $startDate : $p['start'];
+            $ve = $cutEnd ? $endDate : $p['end'];
+            if ($unit === 'week') {
+                $p['label'] = $vs === $ve
+                    ? date('n.j', strtotime($vs))
+                    : date('n.j', strtotime($vs)) . '~' . date('n.j', strtotime($ve));
+            } elseif ($unit === 'month') {
+                $p['label'] .= '（' . date('n.j', strtotime($vs)) . '~' . date('n.j', strtotime($ve)) . '）';
+            } else {
+                $p['label'] .= '（' . date('n.j', strtotime($vs)) . '~' . date('n.j', strtotime($ve)) . '）';
+            }
+            $periods[$i] = $p;
+        }
+        unset($p);
+
         // ---- 实际消课：全跨度一次取回，PHP 按期分桶 ----
         $actualWhere = 'cr.record_type = ? AND cr.course_id > 0
             AND (cr.remark IS NULL OR (cr.remark NOT LIKE \'取消赠课 #%\' AND cr.remark NOT LIKE \'%退费%\'))'

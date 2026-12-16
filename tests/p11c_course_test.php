@@ -634,6 +634,15 @@ test('达成率：日期筛选裁剪期与期内统计（2026-12-16 校长反馈
     assert_same(date('Y-m'), $stat['periods'][0]['key'], '保留的应为当月');
     assert_same((float)$wedInRange, (float)$stat['periods'][0]['planned'], '应上应夹到筛选段内周三数');
     assert_same(0.0, (float)$stat['periods'][0]['actual'], '段外消课不应计入实际');
+    // label 显示实际统计范围：月被截断时括注段内范围
+    assert_true(str_contains($stat['periods'][0]['label'], '（12.3~12.10）'), '月 label 应括注实际范围（实际 ' . $stat['periods'][0]['label'] . '）');
+    // 周视图 label：筛整周 label 不变；筛单日只显示一天
+    $mon = date('Y-m-d', strtotime('monday this week'));
+    $sun = date('Y-m-d', strtotime('sunday this week'));
+    $wFull = R::attendanceStats('week', 0, (int)$student['id'], $mon, $sun);
+    assert_same(date('n.j', strtotime($mon)) . '~' . date('n.j', strtotime($sun)), $wFull['periods'][0]['label'], '筛整周 label 不变');
+    $wDay = R::attendanceStats('week', 0, (int)$student['id'], date('Y-m-d'), date('Y-m-d'));
+    assert_same(date('n.j'), $wDay['periods'][0]['label'], '筛单日周 label 只显示一天');
     // 筛 [01,10]：实际=2 计入
     $stat2 = R::attendanceStats('month', 0, (int)$student['id'], $mStart, date('Y-m-10'));
     assert_same(2.0, (float)$stat2['periods'][0]['actual'], '段内消课应计入实际');
