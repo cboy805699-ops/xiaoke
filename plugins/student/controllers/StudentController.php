@@ -382,9 +382,16 @@ final class StudentController
 
     private function form(?array $student, Request $req, array $errors): never
     {
+        // 校区下拉：仅本租户启用校区，口径对齐旧 student_edit.php:44（isAdmin + getCampuses）
+        $campusOptions = Db::select(
+            'SELECT id, name, is_head FROM tenant_campuses WHERE tenant_id = ? AND status = 1'
+            . ' ORDER BY is_head DESC, sort_order ASC, id ASC',
+            [TenantResolver::id()]
+        );
         Response::html(view('student::form', [
             'student' => $student,
             'errors'  => $errors,
+            'campusOptions' => $campusOptions,
             'values'  => [
                 'username'  => (string)$req->input('username', $student['username'] ?? ''),
                 'real_name' => (string)$req->input('real_name', $student['real_name'] ?? ''),

@@ -5,7 +5,8 @@
  * 差异备案（新控制器无对应数据/口径，不渲染）：
  * - 旧「课时」期初结转卡（initial_lessons）与「状态」选择：新 save() 无 status/initial_lessons 字段；
  * - 旧「微信绑定」卡与「课程信息」卡：新 form() 未传 wxBlock/studentCourses；
- * - 校区下拉：新 form() 未传 campusOptions，保留 campus_id 数字输入。
+ * - 校区下拉：2026-12-16 已对齐旧程序——form() 传 campusOptions（本租户启用校区），
+ *   渲染下拉显示校区名 + 总校标注，name=campus_id 契约与 save() 不变。
  *
  * @var ?array $student @var array $errors @var array $values @var string $action
  */
@@ -71,10 +72,30 @@ $listReturnUrl = TenantResolver::url('student');
                 <input type="tel" class="se-input" name="phone" value="<?= e($values['phone']) ?>" placeholder="请输入手机号码">
             </div>
 
+            <?php
+            // 校区下拉（2026-12-16 对齐旧 student_edit.php:268-281）：显示校区名 + 总校标注。
+            // 原 campus_id 已停用/跨租户时补一项「已停用」，避免编辑保存被静默改到别的校区；
+            // 无校区数据时兜底「总校(0)」保证 select 至少一项、提交不丢字段。
+            $campusOptions = $campusOptions ?? [];
+            $curCampus = (int)$values['campus_id'];
+            $campusIds = array_map(static fn ($c) => (int)$c['id'], $campusOptions);
+            if ($curCampus > 0 && !in_array($curCampus, $campusIds, true)) {
+                $campusOptions[] = ['id' => $curCampus, 'name' => '原校区（已停用）', 'is_head' => 0];
+            }
+            if ($campusOptions === []) {
+                $campusOptions[] = ['id' => 0, 'name' => '总校（默认）', 'is_head' => 1];
+            }
+            ?>
             <div class="se-field">
                 <label class="se-label">所属校区</label>
-                <input type="number" class="se-input" name="campus_id" min="0" value="<?= e((string)$values['campus_id']) ?>">
-                <span class="se-hint">0 表示总校（新框架未提供校区下拉数据，差异备案）</span>
+                <select class="se-select" name="campus_id">
+                    <?php foreach ($campusOptions as $campusOpt): ?>
+                    <?php $cName = (string)$campusOpt['name']; ?>
+                    <option value="<?= (int)$campusOpt['id'] ?>" <?= $curCampus === (int)$campusOpt['id'] ? 'selected' : '' ?>>
+                        <?= e($cName) ?><?= (int)$campusOpt['is_head'] === 1 && !str_contains($cName, '总校') ? '（总校）' : '' ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
             </div>
         </div>
 
