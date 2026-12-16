@@ -41,7 +41,7 @@ $canEditRecords = !$isStudent;
 $today = date('Y-m-d');
 
 /* 页级 CSS：旧 css/list-pages.css（msg-bar + cr-* 段）拷贝至 pages/（品牌色 token 化）；自带 cr-* 页头，关内置页头 */
-admin_layout_header($pageTitle, '教务', '', false, '/assets/portal/css/pages/list_pages.css?v=pages-1');
+admin_layout_header($pageTitle, '教务', '', false, '/assets/portal/css/pages/list_pages.css?v=pages-2');
 admin_layout_flash($flash);
 ?>
 <style>

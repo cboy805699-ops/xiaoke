@@ -1,5 +1,8 @@
 /* 列表页 — 白底干净风（对齐微信访客/绑定审核） */
-body.page-list {
+/* --lp-* 变量单独成规则并让管理端（body.admin-backend，无 page-list）也命中：
+   否则复用本文件的页面（如消课记录）里 is-primary 按钮背景 var(--lp-green) 失效 → 白底白字隐形（2026-12-16） */
+body.page-list,
+body.admin-backend {
     --lp-ink: var(--xk-text,#1e293b);
     --lp-muted: #64748b;
     --lp-line: var(--xk-border,#e2e8f0);
@@ -10,6 +13,8 @@ body.page-list {
     --lp-orange: #ea580c;
     --lp-canvas: #f2f5f9;
     --lp-surface: #ffffff;
+}
+body.page-list {
     background: #f2f5f9 !important;
 }
 body.page-list .content {

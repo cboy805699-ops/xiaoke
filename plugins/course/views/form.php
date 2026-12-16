@@ -15,7 +15,7 @@ use App\Tenant\TenantResolver;
 
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 /* 页级 CSS：旧 css/list-pages.css 的 lp-bar/msg-bar + ce-* 段拷贝至 pages/（品牌色 token 化） */
-admin_layout_header($course ? '编辑课程' : '添加课程', '教务', '', false, '/assets/portal/css/pages/list_pages.css?v=pages-1');
+admin_layout_header($course ? '编辑课程' : '添加课程', '教务', '', false, '/assets/portal/css/pages/list_pages.css?v=pages-2');
 $e = 'htmlspecialchars';
 $pageTitleText = $course ? '编辑课程' : '添加课程';
 ?>
