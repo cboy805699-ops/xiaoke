@@ -471,16 +471,20 @@ final class CourseRecordController
                  ORDER BY cr.created_at DESC",
                 $baseParams
             );
+            // 下载兼容加固（2026-12-16）：filename 走 RFC 5987（filename*=UTF-8''…）+ ASCII 后备，
+            // 非 ASCII 裸文件名在部分浏览器/下载器会出现下载栏报错；Content-Length 显式给出，
+            // 避免 chunked/未知长度在某些代理下下载失败。
             $filename = '消课记录_' . date('Y-m-d_His') . '.csv';
+            $asciiName = 'course_records_' . date('Y-m-d_His') . '.csv';
             header('Content-Type: text/csv; charset=UTF-8');
-            header('Content-Disposition: attachment; filename="' . $filename . '"');
+            header('Content-Disposition: attachment; filename="' . $asciiName . '"; filename*=UTF-8\'\'' . rawurlencode($filename));
             header('Pragma: no-cache');
             header('Expires: 0');
-            $output = fopen('php://output', 'w');
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['日期', '学生姓名', '手机号', '老师', '课程', '课时', '金额', '类型']);
+            $tmp = fopen('php://temp', 'r+');
+            fwrite($tmp, "\xEF\xBB\xBF");
+            fputcsv($tmp, ['日期', '学生姓名', '手机号', '老师', '课程', '课时', '金额', '类型']);
             foreach ($exportRecords as $r) {
-                fputcsv($output, [
+                fputcsv($tmp, [
                     $r['created_at'],
                     $r['student_name'],
                     $r['student_phone'],
@@ -491,7 +495,11 @@ final class CourseRecordController
                     '消课',
                 ]);
             }
-            fclose($output);
+            rewind($tmp);
+            $csv = stream_get_contents($tmp);
+            fclose($tmp);
+            header('Content-Length: ' . strlen($csv));
+            echo $csv;
             exit;
         }
 
