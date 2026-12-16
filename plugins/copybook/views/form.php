@@ -32,6 +32,7 @@ $presetCharValue = (string)$values['preset_char'];
 $contentValue = (string)$values['content'];
 $contentLen = mb_strlen(preg_replace('/\s+/u', '', $contentValue) ?? '', 'UTF-8');
 $statusOn = (int)$values['status'] !== 0;
+admin_layout_header($isEdit ? '编辑字帖' : '创建字帖', '教务', '', false);
 ?>
 <style>
 /* 旧 css/pages/copybook.css 编辑页结构语义的 xk- 令牌等价实现（页面内 scoped） */

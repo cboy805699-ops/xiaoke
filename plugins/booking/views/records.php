@@ -19,6 +19,7 @@ $flash = Session::get('flash');
 if ($flash !== null) {
     Session::forget('flash');
 }
+admin_layout_header('预约记录', '教务', '', false);
 ?>
 <style>
 .bkr-filter{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}

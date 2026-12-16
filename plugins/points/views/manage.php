@@ -21,6 +21,7 @@ if ($flash !== null) {
 $manageUrl = TenantResolver::url('/points/manage/' . $student['id']);
 $productsUrl = TenantResolver::url('/points/products');
 $balance = (int)$balance;
+admin_layout_header('积分管理', '教务', '', false);
 ?>
 <style>
 /* 旧 student_points_manage.css 结构语义的 xk- 令牌等价实现（页面内 scoped，不影响全局） */

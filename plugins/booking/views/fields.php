@@ -19,6 +19,7 @@ $flash = Session::get('flash');
 if ($flash !== null) {
     Session::forget('flash');
 }
+admin_layout_header('预约表单管理', '教务', '', false);
 ?>
 <style>
 .bkf-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:18px 16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}

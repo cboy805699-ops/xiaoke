@@ -22,6 +22,7 @@ if ($flash !== null) {
 
 $isEdit = $field !== null;
 $optionOn = in_array($values['field_type'], $optionTypes, true);
+admin_layout_header($isEdit ? '编辑预约表单' : '新建预约表单', '教务', '', false);
 ?>
 <style>
 .bke-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:18px 16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}

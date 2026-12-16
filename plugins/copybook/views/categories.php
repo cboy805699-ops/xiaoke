@@ -30,6 +30,7 @@ function cbeCatTabClass(string $slug): string
         default => '',
     };
 }
+admin_layout_header('字库管理', '教务', '', false);
 ?>
 <style>
 .cbl-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
