@@ -788,8 +788,8 @@ admin_layout_flash($flash);
     var card = document.querySelector('.cr-rate-card');
     var chart = echarts.init(el);
     var chartType = 'barline';
-    // 默认全不显示，点图例逐个显示/隐藏（2026-12-16 校长反馈）；切图型保留勾选状态
-    var legendSel = {'应上': false, '实际上': false, '达成率': false};
+    // 默认只显示达成率线，应上/实际上点击叠加（2026-12-16 校长裁定）；切图型保留勾选状态
+    var legendSel = {'应上': false, '实际上': false, '达成率': true};
 
     function legendOpt(t) {
         return Object.assign(XkCharts.legend(t), {
