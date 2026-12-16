@@ -11,6 +11,7 @@ use App\Core\Response;
 use App\Tenant\TenantResolver;
 use Plugin\portal\PortalPlugin;
 use Plugin\system\SystemService as S;
+use Plugin\system\OpsReportService;
 use Plugin\student\StudentHourService;
 
 /** 系统设置与杂项（P11f，迁移自旧 pages/ G 域 14 action）。 */
@@ -245,6 +246,23 @@ final class SystemController
             'stats' => S::incomeStats($start, $end, $courseId),
             // 2026-12-16 月度/年度对比图（跟随课程筛选；日期筛选仅作用于明细区）
             'trends' => S::incomeTrends($courseId),
+            // 2026-12-16 预收负债卡（运营总监评估 P0-3）：已收未消课时 × 充值加权单价
+            'prepaid' => OpsReportService::prepaidLiability(),
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    /** 经营概览（2026-12-16 运营报表 P0-1）：当日简报 + 环比 + 近7日走势 */
+    public function dashboard(Request $req): never
+    {
+        $date = trim((string)$req->query('date', date('Y-m-d')));
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date > date('Y-m-d')) {
+            $date = date('Y-m-d');
+        }
+        $this->view('dashboard', [
+            'brief' => OpsReportService::dailyWithTrend($date),
+            'week' => OpsReportService::lastDays($date, 7),
+            'date' => $date,
             'flash' => $this->flash(),
         ]);
     }

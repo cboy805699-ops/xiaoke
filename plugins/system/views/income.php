@@ -81,6 +81,27 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
     </div>
   </form>
 </div>
+<div class="is-record-card" id="isPrepaidCard" style="border-left:4px solid #f59e0b;">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
+    <div class="is-card-title" style="margin-bottom:0;"><i class="fa-solid fa-scale-balanced" style="color:#f59e0b;margin-right:6px;"></i>预收负债（已收未消，还不是你的钱）</div>
+    <div style="font-size:12px;color:var(--xk-text-2)">本月课耗消耗负债 <b style="color:var(--xk-text)">¥<?= $e(number_format((float)$prepaid['month_consume'], 0, '.', '')) ?></b></div>
+  </div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:10px;">
+    <div><div style="font-size:12px;color:var(--xk-text-2)">负债金额（充值加权单价法）</div><div style="font-size:24px;font-weight:800;color:var(--xk-text)">¥<?= $e(number_format((float)$prepaid['total_amount'], 0, '.', '')) ?></div></div>
+    <div><div style="font-size:12px;color:var(--xk-text-2)">剩余课时</div><div style="font-size:24px;font-weight:800;color:var(--xk-text)"><?= $e((string)number_format((float)$prepaid['total_hours'], 1, '.', '')) ?> 节</div></div>
+  </div>
+  <?php if (!empty($prepaid['items'])): ?>
+  <table style="margin-top:10px;"><thead><tr><th>课程</th><th class="num">剩余课时</th><th class="num">加权单价</th><th class="num">负债金额</th></tr></thead><tbody>
+    <?php foreach (array_slice($prepaid['items'], 0, 6) as $it): ?>
+    <tr><td><?= $e($it['course_name']) ?></td>
+      <td class="num"><?= $e((string)$it['remain_hours']) ?></td>
+      <td class="num"><?= $e((string)$it['unit_price']) ?></td>
+      <td class="num">¥<?= $e(number_format((float)$it['liability'], 0, '.', '')) ?></td></tr>
+    <?php endforeach; ?>
+  </tbody></table>
+  <?php if (count($prepaid['items']) > 6): ?><p class="muted" style="font-size:12px;margin-top:6px;">仅展示负债前 6 门课程</p><?php endif; ?>
+  <?php endif; ?>
+</div>
 <div class="is-stats-card">
   <div class="is-stats-value">¥<?= $e($money($stats['net_income'])) ?></div>
   <div class="is-stats-label">净收入 <?= $e($stats['start']) ?> 至 <?= $e($stats['end']) ?></div>

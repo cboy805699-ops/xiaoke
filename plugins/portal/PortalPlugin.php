@@ -105,6 +105,9 @@ class PortalPlugin implements PluginInterface
         'teacher_list'        => 'system/teachers',
         'teacher_edit'        => 'system/teachers/edit',
         'income_stats'        => 'system/income',
+        // 2026-12-16 运营报表（运营总监评估 Top3）：经营概览 + 续费预警
+        'daily_brief'         => 'system/dashboard',
+        'renew_alert'         => 'student/renew-alert',
         'subscribe_manage'    => 'system/subscribe',
         'subscribe_manage_batch_ajax' => 'system/subscribe/batch',
         'kindeditor_upload'   => 'system/upload/kindeditor',

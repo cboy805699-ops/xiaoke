@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Tenant\TenantResolver;
 use Plugin\course\CourseStudentService;
+use Plugin\student\RenewAlertService;
 use Plugin\student\StudentHourService;
 
 /**
@@ -171,6 +172,19 @@ final class StudentController
             'pages'  => max(1, (int)ceil($total / $perPage)),
             'days'   => $days,
             'search' => $search,
+        ]));
+    }
+
+    /** 续费预警（2026-12-16 运营总监评估 P0-2）：课程余额低 / 快耗尽双口径名单 */
+    public function renewAlert(Request $req): never
+    {
+        $balanceThreshold = max(0, (int)$req->query('balance', 5));
+        $weeksThreshold = max(1, min(12, (int)$req->query('weeks', 2)));
+        $data = RenewAlertService::alerts((float)$balanceThreshold, (float)$weeksThreshold);
+        Response::html(view('student::renew_alert', [
+            'rows' => $data['rows'],
+            'balanceThreshold' => $balanceThreshold,
+            'weeksThreshold' => $weeksThreshold,
         ]));
     }
 

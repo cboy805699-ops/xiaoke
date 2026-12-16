@@ -1,0 +1,219 @@
+<?php
+declare(strict_types=1);
+
+namespace Plugin\system;
+
+use App\Core\Db;
+
+/**
+ * 运营报表服务（2026-12-16，运营总监评估 Top3 落地）：
+ *  - daily()/week()：经营日报/周报一屏（新增学生/消课/实收退款佣金/净现金流/新增报课/续费笔数 + 环比）
+ *  - prepaidLiability()：预收负债（已收未消课时 × 课程充值加权单价）
+ *
+ * 口径约定（评估报告 §四与风险提示）：
+ *  - course_records.created_at 即业务日期（补录会把 created_at 写成补录目标日），统计直接按它分组；
+ *  - 消课口径与 attendanceStats 一致：record_type=1 且排除「取消赠课 #」「含退费」备注；
+ *  - 新增学生：users.role=1，排除 wx_ 访客与已删除（deleted_at IS NOT NULL）；
+ *  - 余额/负债一律重放 course_records（充 type=2 加、消 type=1 减、退 type=3 减），
+ *    不信任 users.total_lessons 拆分（赠课扣减会直接改写该字段）。
+ */
+final class OpsReportService
+{
+    /** 消课有效记录条件（与 CourseRecordService::attendanceStats 实上口径一致） */
+    private const CONSUMED_COND = "(remark IS NULL OR (remark NOT LIKE '取消赠课 #%' AND remark NOT LIKE '%退费%'))";
+
+    /** 单日经营简报（$date 为业务日期 Y-m-d） */
+    public static function daily(string $date): array
+    {
+        $dayStart = $date . ' 00:00:00';
+        $dayEnd = $date . ' 23:59:59';
+
+        $newStudents = (int)Db::scalar(
+            'SELECT COUNT(*) FROM users u WHERE u.role = 1 AND u.deleted_at IS NULL'
+            . " AND (u.username IS NULL OR u.username = '' OR LEFT(u.username, 3) <> 'wx_')"
+            . ' AND u.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('u'),
+            [$dayStart, $dayEnd]
+        );
+
+        $lessons = (float)Db::scalar(
+            'SELECT COALESCE(SUM(cr.hours), 0) FROM course_records cr
+             WHERE cr.record_type = 1 AND cr.created_at BETWEEN ? AND ? AND ' . self::CONSUMED_COND
+            . SystemService::tenantAnd('cr'),
+            [$dayStart, $dayEnd]
+        );
+        $lessonCount = (int)Db::scalar(
+            'SELECT COUNT(*) FROM course_records cr
+             WHERE cr.record_type = 1 AND cr.created_at BETWEEN ? AND ? AND ' . self::CONSUMED_COND
+            . SystemService::tenantAnd('cr'),
+            [$dayStart, $dayEnd]
+        );
+
+        $recharge = (float)Db::scalar(
+            'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr
+             WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('cr'),
+            [$dayStart, $dayEnd]
+        );
+        $materialFee = (float)Db::scalar(
+            'SELECT COALESCE(SUM(cr.material_fee), 0) FROM course_records cr
+             WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('cr'),
+            [$dayStart, $dayEnd]
+        );
+        $refund = (float)Db::scalar(
+            'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr
+             WHERE cr.record_type = 3 AND cr.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('cr'),
+            [$dayStart, $dayEnd]
+        );
+        $commission = (float)Db::scalar(
+            'SELECT COALESCE(SUM(c.amount), 0) FROM commissions c
+             WHERE c.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('c'),
+            [$dayStart, $dayEnd]
+        );
+
+        $newEnroll = (int)Db::scalar(
+            'SELECT COUNT(*) FROM student_courses sc WHERE sc.created_at BETWEEN ? AND ?'
+            . SystemService::tenantAnd('sc'),
+            [$dayStart, $dayEnd]
+        );
+
+        // 续费笔数：当日充值且该学员在 90 天前已有报课记录（老生续费口径）
+        $renewCount = (int)Db::scalar(
+            'SELECT COUNT(*) FROM course_records cr
+             WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?'
+            . SystemService::tenantAnd('cr')
+            . ' AND EXISTS (SELECT 1 FROM student_courses sc
+                            WHERE sc.student_id = cr.student_id AND sc.tenant_id = cr.tenant_id
+                              AND sc.created_at <= DATE_SUB(?, INTERVAL 90 DAY))',
+            [$dayStart, $dayEnd, $date]
+        );
+
+        return [
+            'date' => $date,
+            'new_students' => $newStudents,
+            'lessons' => $lessons,
+            'lesson_count' => $lessonCount,
+            'recharge' => $recharge,
+            'material_fee' => $materialFee,
+            'refund' => $refund,
+            'commission' => $commission,
+            'net_cash' => $recharge - $refund - $commission,
+            'new_enroll' => $newEnroll,
+            'renew_count' => $renewCount,
+        ];
+    }
+
+    /** 日报 + 前一日环比（diff 为 今日−昨日，pct 为百分比正负值，基数 0 时置 null） */
+    public static function dailyWithTrend(string $date): array
+    {
+        $cur = self::daily($date);
+        $prev = self::daily(date('Y-m-d', strtotime("$date -1 day")));
+        $trend = [];
+        foreach ($cur as $k => $v) {
+            if (!is_numeric($v) || $k === 'date') {
+                continue;
+            }
+            $pv = (float)($prev[$k] ?? 0);
+            $diff = (float)$v - $pv;
+            $trend[$k] = [
+                'prev' => $pv,
+                'diff' => $diff,
+                'pct' => $pv > 0 ? round($diff / $pv * 100, 1) : null,
+            ];
+        }
+        return ['cur' => $cur, 'prev' => $prev, 'trend' => $trend];
+    }
+
+    /** 近 N 天（含 $endDate）逐日序列，供迷你柱图/表格 */
+    public static function lastDays(string $endDate, int $n = 7): array
+    {
+        $rows = [];
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $d = date('Y-m-d', strtotime("$endDate -$i day"));
+            $rows[] = self::daily($d);
+        }
+        return $rows;
+    }
+
+    /**
+     * 预收负债（按课程加权单价法）：
+     *  - 剩余课时 = Σ充(type2 hours) − Σ消(type1 hours，排除取消赠课/退费备注) − Σ退(type3 hours)
+     *  - 加权单价 = Σ充(type2 amount) ÷ Σ充(type2 hours)；无充值课时回退 courses.price
+     *  - 负债金额 = Σ(剩余课时 × 加权单价)；本月消耗 = 当月消课课时 × 加权单价
+     */
+    public static function prepaidLiability(): array
+    {
+        $recharged = [];
+        foreach (Db::select(
+            'SELECT cr.course_id, COALESCE(SUM(cr.hours),0) AS h, COALESCE(SUM(cr.amount),0) AS a
+             FROM course_records cr WHERE cr.record_type = 2' . SystemService::tenantAnd('cr') . '
+             GROUP BY cr.course_id',
+            []
+        ) as $r) {
+            $recharged[(int)$r['course_id']] = ['h' => (float)$r['h'], 'a' => (float)$r['a']];
+        }
+        $consumedAll = [];
+        $consumedMonth = [];
+        foreach (Db::select(
+            'SELECT cr.course_id,
+                    COALESCE(SUM(CASE WHEN DATE(cr.created_at) <= ? THEN cr.hours ELSE 0 END), 0) AS h_all,
+                    COALESCE(SUM(CASE WHEN DATE(cr.created_at) >= ? THEN cr.hours ELSE 0 END), 0) AS h_month
+             FROM course_records cr
+             WHERE cr.record_type = 1 AND ' . self::CONSUMED_COND . SystemService::tenantAnd('cr') . '
+             GROUP BY cr.course_id',
+            [date('Y-m-d'), date('Y-m-01')]
+        ) as $r) {
+            $consumedAll[(int)$r['course_id']] = (float)$r['h_all'];
+            $consumedMonth[(int)$r['course_id']] = (float)$r['h_month'];
+        }
+        $refunded = [];
+        foreach (Db::select(
+            'SELECT cr.course_id, COALESCE(SUM(cr.hours),0) AS h
+             FROM course_records cr WHERE cr.record_type = 3' . SystemService::tenantAnd('cr') . '
+             GROUP BY cr.course_id',
+            []
+        ) as $r) {
+            $refunded[(int)$r['course_id']] = (float)$r['h'];
+        }
+        $prices = [];
+        foreach (Db::select(
+            'SELECT id, name, price FROM courses WHERE 1=1' . SystemService::tenantAnd(),
+            []
+        ) as $c) {
+            $prices[(int)$c['id']] = ['name' => (string)$c['name'], 'price' => (float)$c['price']];
+        }
+
+        $items = [];
+        $totalHours = 0.0;
+        $totalAmount = 0.0;
+        $monthConsumeAmount = 0.0;
+        $courseIds = array_unique(array_merge(array_keys($recharged), array_keys($consumedAll), array_keys($refunded)));
+        foreach ($courseIds as $cid) {
+            $rh = $recharged[$cid]['h'] ?? 0.0;
+            $ra = $recharged[$cid]['a'] ?? 0.0;
+            $remain = $rh - ($consumedAll[$cid] ?? 0.0) - ($refunded[$cid] ?? 0.0);
+            if (abs($remain) < 0.0001 && $rh <= 0) {
+                continue; // 无任何充值且无余额的课程不进负债表
+            }
+            $unit = $rh > 0 ? $ra / $rh : ($prices[$cid]['price'] ?? 0.0);
+            $amount = $remain * $unit;
+            $mAmount = ($consumedMonth[$cid] ?? 0.0) * $unit;
+            $items[] = [
+                'course_id' => $cid,
+                'course_name' => $prices[$cid]['name'] ?? ('已删课程#' . $cid),
+                'remain_hours' => round($remain, 2),
+                'unit_price' => round($unit, 2),
+                'liability' => round($amount, 2),
+                'month_consume' => round($mAmount, 2),
+            ];
+            $totalHours += $remain;
+            $totalAmount += $amount;
+            $monthConsumeAmount += $mAmount;
+        }
+        usort($items, static fn($a, $b) => $b['liability'] <=> $a['liability']);
+        return [
+            'total_hours' => round($totalHours, 2),
+            'total_amount' => round($totalAmount, 2),
+            'month_consume' => round($monthConsumeAmount, 2),
+            'items' => $items,
+        ];
+    }
+}

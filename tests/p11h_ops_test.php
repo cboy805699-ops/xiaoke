@@ -1,0 +1,301 @@
+<?php
+/**
+ * P11h 运营报表回归（2026-12-16 运营总监评估 Top3）：
+ *   P0-1 经营日报 daily()/lastDays()、P0-2 续费预警 RenewAlertService、P0-3 预收负债 prepaidLiability()。
+ *
+ * 运行（先起测试服务器 8910）：
+ *   D:/phpstudy_pro/Extensions/php/php8.2.9nts/php.exe tests/p11h_ops_test.php
+ *
+ * 口径说明：
+ *   - 服务层直连 Db::boot + activateTenant('demo')（同 p11b/p11c/p11f/p11g 惯例）；
+ *   - 测试数据前缀 pt_ops_，shutdown 统一清理；日指标用「种子前后差值」断言，
+ *     隔离 demo 库同日既有数据，不动真实数据；
+ *   - 余额/负债全部走 course_records 重放（充2加/消1减/退3减）。
+ */
+declare(strict_types=1);
+
+require __DIR__ . '/lib.php';
+require dirname(__DIR__) . '/src/Core/Autoloader.php';
+(new App\Core\Autoloader(dirname(__DIR__)))->register();
+
+use App\Core\Db;
+use App\Tenant\TenantResolver;
+use Plugin\system\OpsReportService as O;
+use Plugin\student\RenewAlertService as RA;
+use function MiniT\assert_false;
+use function MiniT\assert_same;
+use function MiniT\assert_true;
+use function MiniT\run;
+use function MiniT\test;
+
+const PT_TENANT = 1;
+const BASE = 'http://127.0.0.1:8910';
+
+foreach (['APP_CONTEXT_PLATFORM' => 'platform', 'APP_CONTEXT_WEBSITE' => 'website', 'APP_CONTEXT_TENANT' => 'tenant'] as $k => $v) {
+    if (!defined($k)) {
+        define($k, $v);
+    }
+}
+
+$pdo = new PDO('mysql:host=127.0.0.1;dbname=school_hdbjwl_cn;charset=utf8mb4', 'root', '123456', [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+Db::boot($pdo);
+if (!TenantResolver::activateTenant('demo')) {
+    fwrite(STDERR, "无法激活 demo 租户，终止\n");
+    exit(1);
+}
+
+$GLOBALS['__PT_USER_IDS'] = [];
+$GLOBALS['__PT_COURSE_IDS'] = [];
+$GLOBALS['__PT_RECORD_IDS'] = [];
+
+// HTTP 冒烟专用管理员（demo 租户，shutdown 清理）
+$ptAdminId = (int)Db::insert('users', [
+    'username' => 'pt_h_admin_' . getmypid(), 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+    'real_name' => 'PT运营管理员', 'role' => 3, 'status' => 1, 'tenant_id' => PT_TENANT,
+    'total_lessons' => 0, 'used_lessons' => 0,
+]);
+$GLOBALS['__PT_USER_IDS'][] = $ptAdminId;
+$GLOBALS['__PT_ADMIN_USER'] = 'pt_h_admin_' . getmypid();
+
+register_shutdown_function(function (): void {
+    $uids = implode(',', array_map('intval', $GLOBALS['__PT_USER_IDS']) ?: [0]);
+    $cids = implode(',', array_map('intval', $GLOBALS['__PT_COURSE_IDS']) ?: [0]);
+    Db::execute("DELETE FROM course_records WHERE student_id IN ({$uids}) OR course_id IN ({$cids})");
+    Db::execute("DELETE FROM student_courses WHERE student_id IN ({$uids}) OR course_id IN ({$cids})");
+    Db::execute("DELETE FROM courses WHERE id IN ({$cids})");
+    Db::execute("DELETE FROM users WHERE id IN ({$uids})");
+});
+
+function ptStudentRow(array $extra = []): array
+{
+    static $seq = 0;
+    $seq++;
+    $row = array_merge([
+        'username'      => 'pt_ops_s' . $seq . '_' . getmypid(),
+        'password'      => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'real_name'     => 'PT运营学员' . $seq,
+        'role'          => 1,
+        'status'        => 1,
+        'tenant_id'     => PT_TENANT,
+        'total_lessons' => 0,
+        'used_lessons'  => 0,
+        'created_at'    => date('Y-m-d H:i:s'),
+    ], $extra);
+    $id = (int)Db::insert('users', $row);
+    $GLOBALS['__PT_USER_IDS'][] = $id;
+    $row['id'] = $id;
+    return $row;
+}
+
+function ptCourseRow(array $extra = []): array
+{
+    static $seq = 0;
+    $seq++;
+    $row = array_merge([
+        'name'      => 'PT运营课' . $seq . '_' . getmypid(),
+        'price'     => 100.00,
+        'status'    => 1,
+        'tenant_id' => PT_TENANT,
+        'teacher_id' => 0,
+        'course_points' => 1,
+    ], $extra);
+    $id = (int)Db::insert('courses', $row);
+    $GLOBALS['__PT_COURSE_IDS'][] = $id;
+    $row['id'] = $id;
+    return $row;
+}
+
+/** 消课/充值/退费记录种子（record_type: 2充 1消 3退） */
+function ptRecord(int $type, int $studentId, int $courseId, float $hours, float $amount, array $extra = []): int
+{
+    $row = array_merge([
+        'record_type' => $type,
+        'student_id'  => $studentId,
+        'course_id'   => $courseId,
+        'teacher_id'  => 0,
+        'hours'       => $hours,
+        'amount'      => $amount,
+        'material_fee' => 0,
+        'remark'      => '',
+        'tenant_id'   => PT_TENANT,
+        'created_at'  => date('Y-m-d 12:00:00'),
+    ], $extra);
+    return (int)Db::insert('course_records', $row);
+}
+
+// ================= P0-1 经营日报 =================
+
+test('经营日报：种子前后差值口径（新增/消课/实收/退款/续费）', function (): void {
+    $today = date('Y-m-d');
+    $before = O::daily($today);
+
+    $stu = ptStudentRow(); // 今日新增学生
+    $stu2 = ptStudentRow(['created_at' => date('Y-m-d H:i:s', strtotime('-100 day'))]); // 老生（报课100天前）
+    $course = ptCourseRow();
+    // 老生 100 天前的报课（构成续费口径）
+    Db::insert('student_courses', [
+        'student_id' => $stu2['id'], 'course_id' => $course['id'], 'teacher_id' => 0,
+        'class_time' => '', 'tenant_id' => PT_TENANT,
+        'created_at' => date('Y-m-d H:i:s', strtotime('-100 day')),
+    ]);
+    // 今日：老生充值 800（续费）、新生充值 200（非续费）、消课 3 节、退款 50
+    ptRecord(2, $stu2['id'], $course['id'], 8, 800);
+    ptRecord(2, $stu['id'], $course['id'], 2, 200);
+    ptRecord(1, $stu2['id'], $course['id'], 3, 0);
+    ptRecord(3, $stu['id'], $course['id'], 1, 50);
+    // 同日一条「取消赠课」消课：不计入消课口径
+    ptRecord(1, $stu2['id'], $course['id'], 5, 0, ['remark' => '取消赠课 #999']);
+
+    $after = O::daily($today);
+    assert_same(1, $after['new_students'] - $before['new_students'], '新增学生差值=1（wx_访客/老生不计）');
+    assert_same(3.0, $after['lessons'] - $before['lessons'], '消课节数差值=3（取消赠课排除）');
+    assert_same(1000.0, $after['recharge'] - $before['recharge'], '实收差值=1000');
+    assert_same(50.0, $after['refund'] - $before['refund'], '退款差值=50');
+    assert_same(950.0, $after['net_cash'] - $before['net_cash'], '净现金流差值=1000−50−0佣金');
+    assert_same(1, $after['renew_count'] - $before['renew_count'], '续费笔数差值=1（仅90天前已报课的老生）');
+    assert_true($after['lesson_count'] - $before['lesson_count'] >= 1, '消课笔数非零');
+});
+
+test('经营日报：环比结构与近7日序列', function (): void {
+    $t = O::dailyWithTrend(date('Y-m-d'));
+    assert_true(isset($t['cur'], $t['prev'], $t['trend']), 'dailyWithTrend 三段结构');
+    foreach (['new_students', 'lessons', 'recharge', 'refund', 'net_cash'] as $k) {
+        assert_true(isset($t['trend'][$k]['prev'], $t['trend'][$k]['diff']), "环比含 {$k}");
+        assert_same(
+            round((float)$t['cur'][$k] - (float)$t['trend'][$k]['prev'], 2),
+            round((float)$t['trend'][$k]['diff'], 2),
+            "环比差值 = 今日 − 昨日（{$k}）"
+        );
+    }
+    $week = O::lastDays(date('Y-m-d'), 7);
+    assert_same(7, count($week), '近7日序列 7 行');
+    assert_same(date('Y-m-d'), $week[6]['date'], '最后一行为今天');
+    foreach ($week as $d) {
+        assert_same(
+            round((float)$d['recharge'] - (float)$d['refund'] - (float)$d['commission'], 2),
+            round((float)$d['net_cash'], 2),
+            '逐日净现金流口径一致'
+        );
+    }
+});
+
+// ================= P0-2 续费预警 =================
+
+test('续费预警：低余额（重放口径）与快耗尽（周均）双口径', function (): void {
+    $course = ptCourseRow();
+    // A：余额 2 ≤5 → 低余额；无近28天消课 → weeks_left=null、est_date 空
+    $a = ptStudentRow();
+    ptRecord(2, $a['id'], $course['id'], 2, 200);
+    // B：充 18 消 12（近28天）→ 余额 6（>5 不触发低余额）、周均 3 → 剩 2 周 ≤2 → 纯快耗尽
+    $b = ptStudentRow();
+    ptRecord(2, $b['id'], $course['id'], 18, 1800);
+    ptRecord(1, $b['id'], $course['id'], 12, 0, ['created_at' => date('Y-m-d 10:00:00', strtotime('-7 day'))]);
+    // C：充 50 消 5 → 余额 45 且周均 1.25 → 剩 36 周 → 不预警
+    $c = ptStudentRow();
+    ptRecord(2, $c['id'], $course['id'], 50, 5000);
+    ptRecord(1, $c['id'], $course['id'], 5, 0, ['created_at' => date('Y-m-d 10:00:00', strtotime('-7 day'))]);
+    // D：充 6 退 6 → 余额 0 → 已耗尽
+    $d = ptStudentRow();
+    ptRecord(2, $d['id'], $course['id'], 6, 600);
+    ptRecord(3, $d['id'], $course['id'], 6, 600);
+
+    $rows = RA::alerts(5.0, 2.0)['rows'];
+    $byStu = [];
+    foreach ($rows as $r) {
+        $byStu[(int)$r['student_id']] = $r;
+    }
+    assert_true(isset($byStu[$a['id']]), '低余额学员应预警');
+    assert_same('低余额', $byStu[$a['id']]['reason'], '无消课时仅低余额口径');
+    assert_true($byStu[$a['id']]['weeks_left'] === null, '周均为 0 时 weeks_left 置 null');
+    assert_true(isset($byStu[$b['id']]), '快耗尽学员应预警');
+    assert_same('快耗尽', $byStu[$b['id']]['reason'], '余额6/周均3 → 纯快耗尽');
+    assert_same(6.0, (float)$byStu[$b['id']]['balance'], '余额重放=充18−消12');
+    assert_true($byStu[$b['id']]['est_date'] !== '', '快耗尽应有预计耗尽日');
+    assert_false(isset($byStu[$c['id']]), '余额充足且耗尽慢的学员不应预警');
+    assert_true(isset($byStu[$d['id']]), '余额 0 应进名单');
+    assert_same('已耗尽', $byStu[$d['id']]['reason'], '余额 0 标记已耗尽');
+    // 排序：已耗尽在最前
+    assert_true($rows[0]['depleted'] === true, '已耗尽排最前');
+});
+
+// ================= P0-3 预收负债 =================
+
+test('预收负债：加权单价法与本月消耗（前后差值）', function (): void {
+    $before = O::prepaidLiability();
+    $course = ptCourseRow(['price' => 999.0]); // 无充值回退价，但本例有充值不会用到
+    $stu = ptStudentRow();
+    // 充 10 节 1000 元 → 加权单价 100；本月消 3 节 → 剩 7 节，负债 700，本月消耗 300
+    ptRecord(2, $stu['id'], $course['id'], 10, 1000);
+    ptRecord(1, $stu['id'], $course['id'], 3, 0, ['created_at' => date('Y-m-d 09:00:00')]);
+
+    $after = O::prepaidLiability();
+    $dHours = round($after['total_hours'] - $before['total_hours'], 2);
+    $dAmount = round($after['total_amount'] - $before['total_amount'], 2);
+    $dMonth = round($after['month_consume'] - $before['month_consume'], 2);
+    assert_same(7.0, $dHours, '剩余课时差值=充10−消3');
+    assert_same(700.0, $dAmount, '负债金额差值=7×加权单价100');
+    assert_same(300.0, $dMonth, '本月负债消耗差值=3×100');
+    // 明细行存在且课程归位
+    $hit = null;
+    foreach ($after['items'] as $it) {
+        if ((int)$it['course_id'] === (int)$course['id']) {
+            $hit = $it;
+        }
+    }
+    assert_true($hit !== null, '负债明细含种子课程');
+    assert_same(100.0, (float)$hit['unit_price'], '加权单价=Σ充值额÷Σ充值课时');
+    assert_same('PT运营课', mb_substr((string)$hit['course_name'], 0, 5), '明细课程名正确');
+});
+
+// ================= HTTP 冒烟（服务器未启动则跳过） =================
+
+$cookieFile = null;
+function http(string $method, string $url, array $post = []): array
+{
+    global $cookieFile;
+    if ($cookieFile === null) {
+        $cookieFile = tempnam(sys_get_temp_dir(), 'p11h');
+    }
+    $ch = curl_init($url);
+    $opts = [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => $cookieFile,
+        CURLOPT_COOKIEJAR => $cookieFile, CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_CUSTOMREQUEST => $method,
+    ];
+    if ($post) {
+        $opts[CURLOPT_POSTFIELDS] = http_build_query($post);
+    }
+    curl_setopt_array($ch, $opts);
+    $body = (string)curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    return [$code, $body];
+}
+
+test('HTTP：经营概览/续费预警/宫格入口可达', function (): void {
+    [$c] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
+    if ($c !== 200) {
+        echo "（跳过：测试服务器未启动）";
+        return;
+    }
+    [$c, $h] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
+    preg_match('/name="_csrf" value="([0-9a-f]+)"/', $h, $m);
+    [$c] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', ['_csrf' => $m[1] ?? '', 'username' => $GLOBALS['__PT_ADMIN_USER'], 'password' => 'pt_pass123']);
+    if ($c !== 200 && $c !== 302) {
+        echo "（跳过：管理员登录未成功 code={$c}）";
+        return;
+    }
+    [$c1, $b1] = http('GET', BASE . '/v2.php?_r=system/dashboard&tenant=demo');
+    assert_same(200, $c1, '经营概览应 200');
+    assert_true(str_contains($b1, '净现金流') && str_contains($b1, '近 7 日走势'), '经营概览含核心区块');
+    [$c2, $b2] = http('GET', BASE . '/v2.php?_r=student/renew-alert&tenant=demo');
+    assert_same(200, $c2, '续费预警应 200');
+    assert_true(str_contains($b2, '预警口径'), '续费预警含口径说明');
+    [$c3, $b3] = http('GET', BASE . '/v2.php?_r=portal/admin-home&tenant=demo');
+    assert_same(200, $c3, '管理宫格应 200');
+    assert_true(str_contains($b3, '经营概览') && str_contains($b3, '续费预警'), '宫格含两个新入口');
+});
+
+run();

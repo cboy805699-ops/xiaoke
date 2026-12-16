@@ -35,6 +35,7 @@ final class AdminHomeController
     /** 旧 pages/index.php 的宫格顺序与图标，逐项对齐 */
     private const GROUPS = [
         '基础功能' => [
+            ['daily_brief', 'fa-gauge-high', '经营概览', '日报/周报一屏'],
             ['student_list', 'fa-users', '学生列表'],
             ['course_list', 'fa-book', '课程管理'],
             ['class_time_list', 'fa-clock', '上课时间', '可选时段管理'],
@@ -42,6 +43,7 @@ final class AdminHomeController
             ['course_recharge', 'fa-coins', '学生充值'],
             ['message_list', 'fa-envelope', '消息中心'],
             ['course_record', 'fa-chart-bar', '消课记录'],
+            ['renew_alert', 'fa-bell', '续费预警', '低余额/快耗尽'],
         ],
         '辅助教学' => [
             ['checkin_task_list', 'fa-calendar-check', '打卡任务'],
