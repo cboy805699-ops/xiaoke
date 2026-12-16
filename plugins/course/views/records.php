@@ -57,9 +57,22 @@ admin_layout_flash($flash);
 .cr-rate-sum { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 12px; font-size: 12px; color: #64748b; }
 .cr-rate-sum strong { font-size: 16px; color: var(--xk-text); margin-left: 2px; }
 .cr-rate-sum .cr-rate-pct { color: var(--xk-success); }
-.cr-rate-chart-wrap { position: relative; width: 100%; max-width: 860px; margin: 0 auto; }
+.cr-rate-chart-wrap { position: relative; width: 100%; max-width: 900px; margin: 0 auto; }
+.cr-canvas { width: 100%; height: 300px; }
+.cr-rate-tools { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
+.cr-type-tabs { display: inline-flex; background: #f2f4f8; border-radius: 999px; padding: 3px; gap: 2px; }
+.cr-type-tab { border: none; background: transparent; padding: 4px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #64748b; cursor: pointer; }
+.cr-type-tab.is-on { background: var(--xk-primary); color: #fff; box-shadow: 0 1px 4px rgba(78,115,223,.35); }
+.xkc-switcher { display: inline-flex; background: #f2f4f8; border-radius: 999px; padding: 3px; gap: 2px; }
+.xkc-sw { display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #64748b; cursor: pointer; }
+.xkc-sw-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.xkc-sw.is-on { background: #fff; color: var(--xk-text); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.cr-rate-card.is-dark { background: linear-gradient(160deg,#171e2e 0%,#101624 100%); border-color: #232c42; }
+.cr-rate-card.is-dark .cr-rate-title,
+.cr-rate-card.is-dark .cr-rate-sum strong { color: #e8edf7; }
+.cr-rate-card.is-dark .cr-rate-sum { color: #8b97ad; }
 .cr-rate-empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 26px 0 18px; }
-@media (max-width: 480px) { .cr-rate-chart-wrap canvas { min-height: 190px; } .cr-rate-sum { gap: 12px; } }
+@media (max-width: 480px) { .cr-rate-chart-wrap .cr-canvas { height: 240px; } .cr-rate-sum { gap: 12px; } }
 </style>
 
 <div class="lp">
@@ -180,7 +193,15 @@ admin_layout_flash($flash);
         <?php if ($attAllZero): ?>
         <div class="cr-rate-empty">当前筛选下暂无排课与消课数据</div>
         <?php else: ?>
-        <div class="cr-rate-chart-wrap"><canvas id="crRateChart" height="220"></canvas></div>
+        <div class="cr-rate-tools">
+            <div class="cr-type-tabs" id="crRateTypeTabs">
+                <button type="button" class="cr-type-tab is-on" data-type="barline">柱线</button>
+                <button type="button" class="cr-type-tab" data-type="area">面积</button>
+                <button type="button" class="cr-type-tab" data-type="progress">达成条</button>
+            </div>
+            <div id="crStyleSwitcher"></div>
+        </div>
+        <div class="cr-rate-chart-wrap"><div id="crRateChart" class="cr-canvas"></div></div>
         <?php endif; ?>
     </div>
 
@@ -706,56 +727,128 @@ admin_layout_flash($flash);
 </script>
 
 <?php if (!$attAllZero): ?>
-<script src="/assets/portal/js/vendor/chart.umd.min.js"></script>
+<script src="/assets/portal/js/vendor/echarts.min.js"></script>
+<script src="/assets/portal/js/xk-charts.js"></script>
 <script>
 (function () {
     var att = <?= json_encode($attendance, JSON_UNESCAPED_UNICODE) ?>;
-    if (typeof Chart === 'undefined' || !att || !att.periods || !att.periods.length) return;
-    var css = getComputedStyle(document.documentElement);
-    var v = function (name, fb) { return (css.getPropertyValue(name) || '').trim() || fb; };
-    var C = {
-        primary: v('--xk-primary', '#4e73df'),
-        success: v('--xk-success', '#1cc88a'),
-        muted: v('--xk-text-muted', '#8a94a6'),
-        grid: 'rgba(130,140,160,0.14)'
-    };
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
-    Chart.defaults.color = C.muted;
+    if (typeof echarts === 'undefined' || !att || !att.periods || !att.periods.length) return;
+    var el = document.getElementById('crRateChart');
+    var card = document.querySelector('.cr-rate-card');
+    var chart = echarts.init(el);
+    var chartType = 'barline';
 
-    var labels = att.periods.map(function (p) { return p.label; });
-    new Chart(document.getElementById('crRateChart'), {
-        data: {
-            labels: labels,
-            datasets: [
-                { type: 'bar', label: '应上（节）', data: att.periods.map(function (p) { return p.planned; }), backgroundColor: 'rgba(78,115,223,0.28)', borderRadius: 4, maxBarThickness: 22, order: 3 },
-                { type: 'bar', label: '实际上（节）', data: att.periods.map(function (p) { return p.actual; }), backgroundColor: C.primary, borderRadius: 4, maxBarThickness: 22, order: 2 },
-                { type: 'line', label: '达成率（%）', data: att.periods.map(function (p) { return p.rate; }), borderColor: C.success, backgroundColor: C.success, borderWidth: 2.5, pointRadius: 3, pointHoverRadius: 5, tension: 0.35, fill: false, yAxisID: 'y2', spanGaps: true, order: 1 }
-            ]
-        },
-        options: {
-            responsive: true, maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-                legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 16 } },
-                tooltip: {
-                    backgroundColor: 'rgba(30,36,48,0.92)', padding: 10, cornerRadius: 8, titleFont: { weight: '700' },
-                    callbacks: {
-                        label: function (c) {
-                            if (c.dataset.yAxisID === 'y2') {
-                                return ' 达成率：' + (c.parsed.y === null ? '—' : c.parsed.y + '%');
-                            }
-                            return ' ' + c.dataset.label + '：' + c.parsed.y;
-                        }
-                    }
-                }
-            },
-            scales: {
-                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 10 } },
-                y: { beginAtZero: true, grid: { color: C.grid } },
-                y2: { beginAtZero: true, position: 'right', grid: { display: false }, max: 120, ticks: { callback: function (v2) { return v2 + '%'; } } }
+    function render(styleName) {
+        var t = XkCharts.tokens(styleName);
+        if (card) card.classList.toggle('is-dark', !!t.dark);
+        var labels = att.periods.map(function (p) { return p.label; });
+        var pctTip = {
+            formatter: function (ps) {
+                var s = ps[0].name;
+                ps.forEach(function (p2) {
+                    var v = p2.value;
+                    s += '<br/>' + p2.marker + p2.seriesName + '：<b>'
+                        + (p2.seriesName.indexOf('率') >= 0 ? (v == null ? '—' : v + '%')
+                            : (v == null ? '—' : v + ' 节')) + '</b>';
+                });
+                return s;
             }
+        };
+        var opt;
+        if (chartType === 'progress') {
+            // 横向达成条：轨道 100% + 达成率填充（按阈值变色）
+            var rows = att.periods.slice().reverse();
+            opt = {
+                backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
+                tooltip: Object.assign({}, XkCharts.tooltip(t, false), { trigger: 'item', axisPointer: { type: 'none' } }, pctTip),
+                grid: { left: 8, right: 46, top: 10, bottom: 4, containLabel: true },
+                xAxis: { type: 'value', max: 100, show: false },
+                yAxis: { type: 'category', data: rows.map(function (p) { return p.label; }),
+                    axisLine: { show: false }, axisTick: { show: false },
+                    axisLabel: { color: t.muted, fontSize: 11 } },
+                series: [
+                    { name: '轨道', type: 'bar', stack: 'r', barWidth: 12, silent: true,
+                      itemStyle: { color: t.dark ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.16)', borderRadius: 6 },
+                      data: rows.map(function () { return 100; }), z: 1 },
+                    { name: '达成率', type: 'bar', stack: 'r', barWidth: 12,
+                      itemStyle: { borderRadius: 6 },
+                      data: rows.map(function (p) {
+                          var rate = p.rate == null ? 0 : p.rate;
+                          var c = rate >= 80 ? [t.successEnd, t.success] : (rate >= 50 ? [t.warnEnd, t.warn] : [t.dangerEnd, t.danger]);
+                          return { value: Math.min(rate, 100),
+                              itemStyle: { color: XkCharts.gradV(c[0], c[1]) } };
+                      }), z: 2,
+                      label: { show: true, position: 'right', fontSize: 11, fontWeight: 700,
+                          color: t.text,
+                          formatter: function (ps) { return ps.value > 0 ? ps.value + '%' : '—'; } } }
+                ]
+            };
+        } else if (chartType === 'area') {
+            opt = {
+                backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
+                tooltip: Object.assign({}, XkCharts.tooltip(t, false), { axisPointer: { type: 'line' } }, pctTip),
+                legend: Object.assign(XkCharts.legend(t), { data: ['应上', '实际上', '达成率'] }),
+                grid: XkCharts.grid(),
+                xAxis: XkCharts.axisX(t, labels),
+                yAxis: [
+                    XkCharts.axisY(t, false),
+                    { type: 'value', position: 'right', max: 120, splitLine: { show: false },
+                        axisLabel: { color: t.muted, fontSize: 11, formatter: '{value}%' } }
+                ],
+                series: [
+                    { name: '应上', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5,
+                      data: att.periods.map(function (p) { return p.planned; }),
+                      lineStyle: { width: 2.5, color: t.primaryEnd }, itemStyle: { color: t.primaryEnd },
+                      areaStyle: { color: XkCharts.gradArea(t.primarySoft, 'rgba(120,140,220,0)') } },
+                    { name: '实际上', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5,
+                      data: att.periods.map(function (p) { return p.actual; }),
+                      lineStyle: { width: 2.5, color: t.primary }, itemStyle: { color: t.primary },
+                      areaStyle: { color: XkCharts.gradArea('rgba(78,115,223,0.35)', 'rgba(78,115,223,0)') } },
+                    { name: '达成率', type: 'line', yAxisIndex: 1, smooth: true, symbol: 'circle', symbolSize: 5,
+                      data: att.periods.map(function (p) { return p.rate; }), spanGaps: true, z: 5,
+                      lineStyle: { width: 2.5, color: t.success, type: 'dashed', shadowColor: t.success, shadowBlur: t.dark ? 12 : 0 },
+                      itemStyle: { color: t.success } }
+                ]
+            };
+        } else {
+            opt = {
+                backgroundColor: 'transparent', textStyle: { color: t.text, fontFamily: XkCharts.font() },
+                tooltip: Object.assign({}, XkCharts.tooltip(t, false), pctTip),
+                legend: Object.assign(XkCharts.legend(t), { data: ['应上', '实际上', '达成率'] }),
+                grid: XkCharts.grid(),
+                xAxis: XkCharts.axisX(t, labels),
+                yAxis: [
+                    XkCharts.axisY(t, false),
+                    { type: 'value', position: 'right', max: 120, splitLine: { show: false },
+                        axisLabel: { color: t.muted, fontSize: 11, formatter: '{value}%' } }
+                ],
+                series: [
+                    { name: '应上', type: 'bar', barMaxWidth: 20, itemStyle: { borderRadius: [4, 4, 0, 0] },
+                      data: att.periods.map(function (p) { return p.planned; }),
+                      color: XkCharts.gradV(t.primaryEnd, t.primarySoft) },
+                    { name: '实际上', type: 'bar', barMaxWidth: 20, itemStyle: { borderRadius: [4, 4, 0, 0] },
+                      data: att.periods.map(function (p) { return p.actual; }),
+                      color: XkCharts.gradV(t.primaryEnd, t.primary) },
+                    { name: '达成率', type: 'line', yAxisIndex: 1, smooth: true, symbol: 'circle', symbolSize: 6,
+                      data: att.periods.map(function (p) { return p.rate; }), spanGaps: true, z: 5,
+                      lineStyle: { width: 3, color: t.success, shadowColor: t.success, shadowBlur: t.dark ? 12 : 0 },
+                      itemStyle: { color: t.success } }
+                ]
+            };
         }
+        chart.setOption(opt, true);
+    }
+
+    document.getElementById('crRateTypeTabs').addEventListener('click', function (e) {
+        var b = e.target.closest('.cr-type-tab');
+        if (!b) return;
+        chartType = b.getAttribute('data-type');
+        this.querySelectorAll('.cr-type-tab').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        render(XkCharts.current());
     });
+    XkCharts.mountSwitcher(document.getElementById('crStyleSwitcher'), render);
+    window.addEventListener('resize', function () { chart.resize(); });
+    render(XkCharts.current());
 })();
 </script>
 <?php endif; ?>
