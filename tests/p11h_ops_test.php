@@ -380,6 +380,20 @@ test('老师课耗人效：月度报表差值、成本登记 upsert 与人效率
     assert_true($T::saveCost(0, $m, 100.0) !== '', '未选老师应报错');
     assert_true($T::saveCost($teacherId, 'bad', 100.0) !== '', '月份非法应报错');
     assert_true($T::saveCost($teacherId, $m, -1.0) !== '', '成本为负应报错');
+
+    // 撤销成本（2026-12-17 校长问「操作失误怎么回退」）：删行 → 报表回未登记口径
+    assert_true($T::deleteCost($teacherId, $m), '已登记成本应可撤销');
+    $after4 = $T::report($m);
+    $row4 = null;
+    foreach ($after4['rows'] as $r) {
+        if ((int)$r['teacher_id'] === $teacherId) {
+            $row4 = $r;
+        }
+    }
+    assert_same(0.0, round((float)$row4['cost'], 2), '撤销后成本归 0');
+    assert_true($row4['ratio'] === null, '撤销后人效回 null（未登记口径）');
+    assert_false($T::deleteCost($teacherId, $m), '重复撤销应返回 false');
+    assert_true($T::deleteCost(0, $m) === false && $T::deleteCost($teacherId, 'bad') === false, '非法参数撤销直接 false');
 });
 
 // ================= P1 招生漏斗 =================
@@ -599,6 +613,24 @@ test('HTTP：经营概览/续费预警/宫格入口可达', function (): void {
     assert_true(preg_match('/name="cycle_day"[^>]*value="6"/', $b4) === 1, '起始日输入框回显 6');
     [$c] = http('POST', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo',
         ['_csrf' => $m[1] ?? '', 'action' => 'save_cycle_day', 'cycle_day' => 1, 'month' => date('Y-m')]);
+    // 成本撤销端到端（2026-12-17）：种一笔 → 页面出现撤销按钮 → POST 撤销 → flash + 按钮消失
+    $teaId = (int)Db::scalar(
+        'SELECT id FROM users WHERE tenant_id = ? AND role = 2 AND status != 0 AND deleted_at IS NULL ORDER BY id LIMIT 1',
+        [PT_TENANT]
+    );
+    assert_true($teaId > 0, 'demo 租户应存在启用老师');
+    [$c] = http('POST', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo',
+        ['_csrf' => $m[1] ?? '', 'action' => 'save_cost', 'teacher_id' => $teaId, 'month' => date('Y-m'), 'cost' => 300, 'note' => 'pt撤销链路']);
+    assert_true($c === 200 || $c === 302, '种成本请求可达');
+    [$c, $bDel] = http('GET', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo');
+    assert_same(200, $c, '种成本后页面 200');
+    assert_true(str_contains($bDel, 'delete_cost'), '已登记成本行应出现撤销按钮');
+    [$c] = http('POST', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo',
+        ['_csrf' => $m[1] ?? '', 'action' => 'delete_cost', 'teacher_id' => $teaId, 'month' => date('Y-m')]);
+    assert_true($c === 200 || $c === 302, '撤销请求可达');
+    [$c, $bDel2] = http('GET', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo');
+    assert_same(200, $c, '撤销后页面 200');
+    assert_true(str_contains($bDel2, '该账期成本已撤销') || !str_contains($bDel2, 'name="action" value="delete_cost"'), '撤销后 flash 或按钮消失');
     [$c5, $b5] = http('GET', BASE . '/v2.php?_r=system/lead-funnel&tenant=demo');
     assert_same(200, $c5, '招生漏斗应 200');
     assert_true(str_contains($b5, '漏斗明细') && str_contains($b5, '招生来源管理'), '招生漏斗含漏斗与来源管理');

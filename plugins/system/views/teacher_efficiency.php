@@ -86,7 +86,7 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
   <div class="te-muted">暂无启用老师</div>
   <?php else: ?>
   <table class="te-table">
-    <thead><tr><th>老师</th><th>消课节数</th><th>课耗金额</th><th>当月成本</th><th>人效</th></tr></thead>
+    <thead><tr><th>老师</th><th>消课节数</th><th>课耗金额</th><th>当月成本</th><th>人效</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($report['rows'] as $r): ?>
       <?php if ((float)$r['lessons'] == 0.0 && (float)$r['cost'] == 0.0) { continue; } ?>
@@ -103,6 +103,16 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
                 echo '<span class="te-ratio ' . $cls . '">' . $e((string)$r['ratio']) . '</span>';
             }
         ?></td>
+        <td><?php if ((float)$r['cost'] > 0): ?>
+        <form method="post" action="<?= $e($u('system/teacher-efficiency')) ?>" style="display:inline;"
+              onsubmit="return confirm('撤销 <?= $e($r['teacher_name']) ?> 在 <?= $e($month) ?> 账期的成本登记？撤销后人效按未登记口径显示。')">
+            <?= \App\Core\Csrf::field() ?>
+            <input type="hidden" name="action" value="delete_cost">
+            <input type="hidden" name="teacher_id" value="<?= (int)$r['teacher_id'] ?>">
+            <input type="hidden" name="month" value="<?= $e($month) ?>">
+            <button type="submit" class="te-btn" style="padding:2px 8px;font-size:12px;color:#dc2626;border-color:#fecaca;">撤销</button>
+        </form>
+        <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>
@@ -113,6 +123,7 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
         <td><?= $e($money($report['totals']['amount'])) ?></td>
         <td><?= $e($money($report['totals']['cost'])) ?></td>
         <td><?php if ($report['totals']['ratio'] === null): ?><span class="te-muted">—</span><?php else: ?><?= $e((string)$report['totals']['ratio']) ?><?php endif; ?></td>
+        <td></td>
       </tr>
     </tfoot>
   </table>
@@ -150,7 +161,7 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
         <button type="submit" class="te-btn" style="background:var(--xk-primary,#0f766e);border-color:var(--xk-primary,#0f766e);color:#fff;">保存</button>
       </div>
     </div>
-    <div style="font-size:12px;color:#64748b;margin-top:8px;">同一老师同一月份重复保存将覆盖原值（含成本改为 0 表示清除）。</div>
+    <div style="font-size:12px;color:#64748b;margin-top:8px;">登记错了这样回退：① 同一老师同一月份重新登记即覆盖原值；② 成本填 0 保存即清空；③ 在上方明细里点「撤销」直接删除该笔登记（恢复为未登记）。</div>
   </form>
 </div>
 <?php admin_layout_footer(); ?>

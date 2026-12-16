@@ -209,4 +209,20 @@ final class TeacherEfficiencyService
         }
         return '';
     }
+
+    /**
+     * 撤销（删除）老师某账期的成本登记（2026-12-17 校长问「操作失误怎么回退」）：
+     * 直接删行比填 0 覆盖更直观；报表对缺失行按未登记（成本 0、人效「—」）处理。
+     */
+    public static function deleteCost(int $teacherId, string $month): bool
+    {
+        self::ensureSchema();
+        if ($teacherId <= 0 || !preg_match('/^\d{4}-\d{2}$/', $month)) {
+            return false;
+        }
+        return Db::execute(
+            'DELETE FROM teacher_costs WHERE tenant_id = ? AND teacher_id = ? AND month = ?',
+            [SystemService::tid(), $teacherId, $month]
+        ) > 0;
+    }
 }

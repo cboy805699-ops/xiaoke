@@ -295,6 +295,17 @@ final class SystemController
                 StudentHourService::flashSet($err !== '' ? 'error' : 'success', $err !== '' ? $err : '成本已登记');
                 Response::redirect($this->url('teacher-efficiency', ['month' => TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', '')))]));
             }
+            if ($action === 'delete_cost') {
+                $ok = TeacherEfficiencyService::deleteCost(
+                    (int)$req->input('teacher_id', 0),
+                    TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', '')))
+                );
+                StudentHourService::flashSet(
+                    $ok ? 'success' : 'error',
+                    $ok ? '该账期成本已撤销，人效按未登记口径重算' : '未找到该笔成本登记（可能已撤销）'
+                );
+                Response::redirect($this->url('teacher-efficiency', ['month' => TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', '')))]));
+            }
         }
         $month = TeacherEfficiencyService::normalizeMonth(trim((string)$req->query('month', '')));
         $cycleDay = TeacherEfficiencyService::cycleDay();
