@@ -1807,11 +1807,11 @@ body.admin-backend .sl-list { display: none; }
 @media (max-width: 720px) {
   table.xk-mfit th, table.xk-mfit td {
     white-space: nowrap;
-    font-size: 13px;
-    padding: 9px 9px;
+    font-size: 15px;
+    padding: 10px 10px;
     vertical-align: middle;
   }
-  table.xk-mfit th { font-size: 12px; color: var(--xk-text-2); }
+  table.xk-mfit th { font-size: 13px; color: var(--xk-text-2); }
   table.xk-mfit td.num, table.xk-mfit th.num { text-align: right; font-variant-numeric: tabular-nums; }
   table.xk-mfit .xk-mhide-col { display: none !important; }
   /* 兜底：内容仍超宽时表体自身横滑，行不折断 */
