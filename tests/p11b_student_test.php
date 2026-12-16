@@ -415,6 +415,10 @@ if ($serverUp) {
         assert_same(200, $code, '学生列表页应 200');
         // href 中斜杠被编码为 %2F，故用 idle 关键词而非完整路径
         assert_true((bool)preg_match('/<div class="page-title-actions">.*?id="slMemberBtn".*?添加学生.*?久未上课/s', $listHtml), '会员管理/添加学生/久未上课应在同一 page-title-actions 容器内');
+        // 2026-12-16：回收站图标换为 fa-trash；老师视角窄屏收起按钮（sl-head-more）就位
+        assert_true(str_contains($listHtml, 'fa-solid fa-trash"></i>回收站'), '回收站应使用 fa-trash 图标');
+        assert_true(!str_contains($listHtml, 'fa-trash-can'), '不应再使用 fa-trash-can 图标');
+        assert_true(!str_contains($listHtml, 'sl-head-more'), '管理员视角不应渲染老师专属收起按钮');
     });
 
     test('HTTP：赠课 POST → 取消 POST 闭环（带 CSRF）', function () use ($ptStudent, $ptCourse) {
@@ -463,6 +467,11 @@ if ($serverUp) {
         assert_same(403, $code, '老师访问退费页（student.finance）应 403');
         [$code] = http('GET', BASE . '/v2.php?_r=student/set-validity&tenant=demo');
         assert_same(403, $code, '老师访问学员时效页（admin-only）应 403');
+        // 2026-12-16：老师视角页头应有窄屏收起按钮（sl-head-more）与完整按钮（sl-head-idle-link），无管理员控件
+        [$code, $tHtml] = http('GET', BASE . '/v2.php?_r=student/&tenant=demo');
+        assert_same(200, $code, '老师访问学生列表应 200');
+        assert_true(str_contains($tHtml, 'sl-head-idle-link') && str_contains($tHtml, 'sl-head-more'), '老师视角应渲染完整按钮与窄屏收起按钮');
+        assert_true(!str_contains($tHtml, 'id="slMemberBtn"') && !str_contains($tHtml, '添加学生'), '老师视角不应出现会员管理与添加学生');
         $cookieFile = $adminJar;
     });
 

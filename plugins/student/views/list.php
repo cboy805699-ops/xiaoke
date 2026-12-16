@@ -89,7 +89,7 @@ $editReturnQuery = $listQuery($page);
                 </button>
                 <div class="sl-member-menu" id="slMemberMenu">
                     <a href="<?= e(TenantResolver::url('student/trash')) ?>">
-                        <i class="fa-solid fa-trash-can"></i>回收站
+                        <i class="fa-solid fa-trash"></i>回收站
                     </a>
                 </div>
             </div>
@@ -102,9 +102,20 @@ $editReturnQuery = $listQuery($page);
         </div>
         <?php else: ?>
         <div class="page-title-actions">
-            <a href="<?= e(TenantResolver::url('student/idle')) ?>" class="xk-btn-head" title="久未上课查询">
+            <?php /* 老师视角：桌面显示完整按钮；窄屏（≤720px）收起为图标下拉，与会员管理同交互 */ ?>
+            <a href="<?= e(TenantResolver::url('student/idle')) ?>" class="xk-btn-head sl-head-idle-link" title="久未上课查询">
                 <i class="fa-solid fa-hourglass-half"></i><span>久未上课</span>
             </a>
+            <div class="sl-member sl-head-more">
+                <button type="button" class="sl-member-btn" title="更多" aria-expanded="false">
+                    <i class="fa-solid fa-ellipsis"></i>
+                </button>
+                <div class="sl-member-menu">
+                    <a href="<?= e(TenantResolver::url('student/idle')) ?>">
+                        <i class="fa-solid fa-hourglass-half"></i>久未上课
+                    </a>
+                </div>
+            </div>
         </div>
         <?php endif; ?>
     </div>
@@ -293,25 +304,29 @@ function toggleSelectAll() {
         });
     });
 
-    var memberBtn = document.getElementById('slMemberBtn');
-    var memberWrap = memberBtn ? memberBtn.closest('.sl-member') : null;
-    if (memberBtn && memberWrap) {
-        memberBtn.addEventListener('click', function (e) {
+    document.querySelectorAll('.sl-member-btn').forEach(function (btn) {
+        var wrap = btn.closest('.sl-member');
+        btn.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
             document.querySelectorAll('.sl-more.is-open').forEach(function (el) {
                 el.classList.remove('is-open');
             });
-            var open = memberWrap.classList.toggle('is-open');
-            memberBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            document.querySelectorAll('.sl-member.is-open').forEach(function (el) {
+                if (el !== wrap) el.classList.remove('is-open');
+            });
+            var open = wrap.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
-    }
+    });
 
     document.addEventListener('click', function () {
         document.querySelectorAll('.sl-more.is-open, .sl-member.is-open').forEach(function (el) {
             el.classList.remove('is-open');
         });
-        if (memberBtn) memberBtn.setAttribute('aria-expanded', 'false');
+        document.querySelectorAll('.sl-member-btn').forEach(function (b) {
+            b.setAttribute('aria-expanded', 'false');
+        });
     });
 })();
 </script>

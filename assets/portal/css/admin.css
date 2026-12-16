@@ -1041,6 +1041,12 @@ body.admin-backend .pagination-jump-select:focus { border-color: var(--xk-primar
 /* ---- 学生列表专属（css/student_list.css v6 原值移植；卡片外边距改由 .xk-wrap 内边距承担） ---- */
 /* 允许窄屏下标题与操作按钮组换行对齐（原 nowrap 会把多按钮挤压错位） */
 body.admin-backend .sl-head .page-title-row { flex-wrap: wrap; }
+/* 学生列表页头老师视角：桌面显示完整「久未上课」按钮，窄屏（≤720px）收起为图标下拉 */
+body.admin-backend .sl-head .sl-head-more { display: none; }
+@media (max-width: 720px) {
+  body.admin-backend .sl-head .sl-head-idle-link { display: none; }
+  body.admin-backend .sl-head .sl-head-more { display: block; }
+}
 body.admin-backend .sl-card {
   background: #fff;
   margin: 0 0 15px;
