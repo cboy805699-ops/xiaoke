@@ -110,7 +110,8 @@ $allSelected = $month === '__all__';
 
 <div class="lf-card">
   <div class="is-card-title" style="margin-bottom:10px;">招生来源管理</div>
-  <form method="post" action="<?= $e(\App\Tenant\TenantResolver::formAction()) ?>" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+  <!-- POST 表单 action 必须带 _r（路由只认 $_GET['_r']，POST body 中的隐藏 _r 不会被 Router 读取） -->
+  <form method="post" action="<?= $e($u('system/lead-funnel')) ?>" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
     <?= \App\Core\Csrf::field() ?>
     <?= \App\Tenant\TenantResolver::formFields('system/lead-funnel') ?>
     <input type="hidden" name="action" value="save_source">
@@ -126,7 +127,7 @@ $allSelected = $month === '__all__';
   <div class="lf-src-row">
     <span style="flex:1;"><?= $e((string)$s['name']) ?></span>
     <a class="lf-link" href="<?= $e($u('system/lead-funnel', ['month' => $month, 'edit_id' => (int)$s['id']])) ?>">改名</a>
-    <form method="post" action="<?= $e(\App\Tenant\TenantResolver::formAction()) ?>" style="display:inline;" onsubmit="return confirm('确认删除该来源？');">
+    <form method="post" action="<?= $e($u('system/lead-funnel')) ?>" style="display:inline;" onsubmit="return confirm('确认删除该来源？');">
       <?= \App\Core\Csrf::field() ?>
       <?= \App\Tenant\TenantResolver::formFields('system/lead-funnel') ?>
       <input type="hidden" name="action" value="delete_source">

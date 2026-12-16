@@ -1,12 +1,15 @@
 <?php
 /**
  * 老师课耗人效（运营报表 P1-5，2026-12-17）：
+ *  - 账期可自定义起始日（如每月 6 日~次月 5 日），1=自然月；成本按账期月份归档；
  *  - 月度报表：老师 × 当月消课节数 / 课耗金额 / 成本 / 人效（金额÷成本）；
- *  - 成本按「老师×月份」手工登记汇总一笔（upsert），不做工资模块；
+ *  - 成本按「老师×账期月份」手工登记汇总一笔（upsert），不做工资模块；
  *  - 口径与全站一致：课耗金额 = Σ(hours × courses.price)，消课 type=1 排除取消赠课/退费。
  *
  * @var array $report {month, rows[], totals{lessons,amount,cost,ratio}}
  * @var string $month
+ * @var int $cycleDay 账期起始日 1~28
+ * @var array $range [start, end]
  * @var array|null $flash
  */
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
@@ -19,7 +22,8 @@ $fmt = static fn(float|int $v): string => number_format((float)$v, 0, '.', '');
 
 $prevMonth = date('Y-m', strtotime($month . '-01 -1 month'));
 $nextMonth = date('Y-m', strtotime($month . '-01 +1 month'));
-$isCur = $month === date('Y-m');
+// 账期起始日非 1 时「当前账期」可能落在上一个自然月
+$isCur = $month === \Plugin\system\TeacherEfficiencyService::normalizeMonth('');
 $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::url($p, $q);
 ?>
 <style>
@@ -44,7 +48,7 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
 <div class="te-card">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
     <div class="te-nav">
-      <strong style="color:var(--xk-text)"><?= $e($month) ?> 老师人效</strong>
+      <strong style="color:var(--xk-text)"><?= $e($month) ?> 老师人效（账期 <?= $e(substr($range[0], 0, 10)) ?> ~ <?= $e(substr($range[1], 0, 10)) ?>）</strong>
       <a class="te-btn" href="<?= $e($u('system/teacher-efficiency', ['month' => $prevMonth])) ?>">← 上月</a>
       <?php if (!$isCur): ?>
       <a class="te-btn" href="<?= $e($u('system/teacher-efficiency', ['month' => $nextMonth])) ?>">下月 →</a>
@@ -58,9 +62,22 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
     </form>
   </div>
   <div style="font-size:12px;color:#64748b;margin-top:8px;">
-    人效 = 当月课耗金额 ÷ 当月成本（工资/课时费等汇总一笔）；成本未登记显示「—」。
+    人效 = 本账期课耗金额 ÷ 本账期成本（工资/课时费等汇总一笔）；成本未登记显示「—」。
     课耗金额 = Σ(消课节数 × 课程价目价)，与消课排行同口径。
   </div>
+  <!-- POST 表单 action 必须带 _r（路由只认 $_GET['_r']，POST body 中的隐藏 _r 不会被 Router 读取） -->
+  <form method="post" action="<?= $e($u('system/teacher-efficiency')) ?>" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+    <?= \App\Core\Csrf::field() ?>
+    <?= \App\Tenant\TenantResolver::formFields('system/teacher-efficiency') ?>
+    <input type="hidden" name="action" value="save_cycle_day">
+    <input type="hidden" name="month" value="<?= $e($month) ?>">
+    <label class="te-label" style="margin:0;">账期起始日：每月
+      <input type="number" class="te-input" name="cycle_day" min="1" max="28" value="<?= (int)$cycleDay ?>" style="width:60px;">
+      号
+    </label>
+    <button type="submit" class="te-btn">保存账期</button>
+    <span class="te-muted">1 = 自然月；6 = 每月 6 日至次月 5 日（支持 1~28，避开大小月歧义）。改起始日后已登记成本仍按账期月份归属，不丢失。</span>
+  </form>
 </div>
 
 <div class="te-card">
@@ -103,8 +120,8 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
 </div>
 
 <div class="te-card">
-  <div class="is-card-title" style="margin-bottom:10px;">登记当月成本</div>
-  <form method="post" action="<?= $e(\App\Tenant\TenantResolver::formAction()) ?>">
+  <div class="is-card-title" style="margin-bottom:10px;">登记该账期成本</div>
+  <form method="post" action="<?= $e($u('system/teacher-efficiency')) ?>">
     <?= \App\Core\Csrf::field() ?>
     <?= \App\Tenant\TenantResolver::formFields('system/teacher-efficiency') ?>
     <input type="hidden" name="action" value="save_cost">
@@ -118,7 +135,7 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
         </select>
       </div>
       <div>
-        <label class="te-label">月份</label>
+        <label class="te-label">账期月份</label>
         <input type="month" class="te-input" name="month" value="<?= $e($month) ?>" max="<?= $e(date('Y-m')) ?>" style="width:100%;">
       </div>
       <div>

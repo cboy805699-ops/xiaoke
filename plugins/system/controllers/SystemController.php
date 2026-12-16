@@ -278,20 +278,31 @@ final class SystemController
 
     public function teacherEfficiency(Request $req): never
     {
-        if ($req->isPost() && (string)$req->input('action', '') === 'save_cost') {
-            $err = TeacherEfficiencyService::saveCost(
-                (int)$req->input('teacher_id', 0),
-                TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', ''))),
-                (float)$req->input('cost', 0),
-                trim((string)$req->input('note', ''))
-            );
-            StudentHourService::flashSet($err !== '' ? 'error' : 'success', $err !== '' ? $err : '成本已登记');
-            Response::redirect($this->url('teacher-efficiency', ['month' => TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', '')))]));
+        if ($req->isPost()) {
+            $action = (string)$req->input('action', '');
+            if ($action === 'save_cycle_day') {
+                $err = TeacherEfficiencyService::saveCycleDay((int)$req->input('cycle_day', 1));
+                StudentHourService::flashSet($err !== '' ? 'error' : 'success', $err !== '' ? $err : '账期起始日已保存');
+                Response::redirect($this->url('teacher-efficiency', ['month' => trim((string)$req->input('month', ''))]));
+            }
+            if ($action === 'save_cost') {
+                $err = TeacherEfficiencyService::saveCost(
+                    (int)$req->input('teacher_id', 0),
+                    TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', ''))),
+                    (float)$req->input('cost', 0),
+                    trim((string)$req->input('note', ''))
+                );
+                StudentHourService::flashSet($err !== '' ? 'error' : 'success', $err !== '' ? $err : '成本已登记');
+                Response::redirect($this->url('teacher-efficiency', ['month' => TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', '')))]));
+            }
         }
         $month = TeacherEfficiencyService::normalizeMonth(trim((string)$req->query('month', '')));
+        $cycleDay = TeacherEfficiencyService::cycleDay();
         $this->view('teacher_efficiency', [
             'report' => TeacherEfficiencyService::report($month),
             'month' => $month,
+            'cycleDay' => $cycleDay,
+            'range' => TeacherEfficiencyService::monthRange($month),
             'flash' => $this->flash(),
         ]);
     }

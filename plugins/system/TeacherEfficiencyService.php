@@ -52,21 +52,55 @@ final class TeacherEfficiencyService
         }
     }
 
-    /** 月份参数规范化：Y-m 合法且不晚于当月，否则回退当月 */
-    public static function normalizeMonth(string $month): string
+    /**
+     * 账期起始日（租户级，system_settings KV）。1=自然月；如 6=每月 6 日~次月 5 日。
+     * 限定 1~28，避开 29/30/31 在大小月的歧义；未配置=1（自然月，旧行为不变）。
+     */
+    public static function cycleDay(): int
     {
-        if (preg_match('/^\d{4}-\d{2}$/', $month) && $month <= date('Y-m')) {
-            return $month;
-        }
-        return date('Y-m');
+        $d = (int)\Plugin\course\CourseRecordService::getSetting('teacher_cost_cycle_day', '');
+        return $d >= 1 && $d <= 28 ? $d : 1;
     }
 
-    /** 人效报表：本租户启用老师 × 指定月份（消课/课耗金额/成本/人效） */
+    /** 保存账期起始日：1~28；返回错误文案，''=成功 */
+    public static function saveCycleDay(int $day): string
+    {
+        if ($day < 1 || $day > 28) {
+            return '账期起始日应在 1~28 号';
+        }
+        \Plugin\course\CourseRecordService::setSetting('teacher_cost_cycle_day', (string)$day);
+        return '';
+    }
+
+    /**
+     * 月份参数规范化：Y-m 合法且不晚于「当前账期」，否则回退当前账期。
+     * 账期起始日非 1 时，当月 1~(day-1) 日属于上一账期（如 12-3 在 6 日起始口径下属于 11 月账期）。
+     */
+    public static function normalizeMonth(string $month): string
+    {
+        $day = self::cycleDay();
+        $cur = (int)date('j') < $day ? date('Y-m', strtotime('first day of last month')) : date('Y-m');
+        if (preg_match('/^\d{4}-\d{2}$/', $month) && $month <= $cur) {
+            return $month;
+        }
+        return $cur;
+    }
+
+    /** 账期区间：[起始 'Y-m-d 00:00:00', 结束 'Y-m-d 23:59:59']（含首尾） */
+    public static function monthRange(string $month): array
+    {
+        $month = self::normalizeMonth($month);
+        $start = sprintf('%s-%02d', $month, self::cycleDay());
+        $end = date('Y-m-d', strtotime($start . ' +1 month -1 day'));
+        return [$start . ' 00:00:00', $end . ' 23:59:59'];
+    }
+
+    /** 人效报表：本租户启用老师 × 指定账期（消课/课耗金额/成本/人效） */
     public static function report(string $month): array
     {
         self::ensureSchema();
-        $monthStart = $month . '-01';
-        $monthEnd = date('Y-m-t 23:59:59', strtotime($monthStart));
+        // 成本仍以「账期月份 Y-m」为键；变动起始日只改取数区间，已登记成本不丢
+        [$monthStart, $monthEnd] = self::monthRange($month);
 
         $teachers = Db::select(
             'SELECT u.id, u.real_name FROM users u

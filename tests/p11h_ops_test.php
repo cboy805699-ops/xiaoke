@@ -70,7 +70,7 @@ register_shutdown_function(function (): void {
     Db::execute("DELETE FROM student_courses WHERE student_id IN ({$uids}) OR course_id IN ({$cids})");
     Db::execute("DELETE FROM teacher_costs WHERE id IN ({$tcids}) OR teacher_id IN ({$uids})");
     Db::execute("DELETE FROM lead_sources WHERE id IN ({$lsids})");
-    Db::execute("DELETE FROM system_settings WHERE setting_key IN ('renew_alert_balance', 'renew_alert_weeks') AND tenant_id = " . PT_TENANT);
+    Db::execute("DELETE FROM system_settings WHERE setting_key IN ('renew_alert_balance', 'renew_alert_weeks', 'teacher_cost_cycle_day') AND tenant_id = " . PT_TENANT);
     Db::execute("DELETE FROM courses WHERE id IN ({$cids})");
     Db::execute("DELETE FROM users WHERE id IN ({$uids})");
 });
@@ -475,6 +475,48 @@ test('续费预警阈值：租户级持久化、校验与读取回落（2026-12-
     assert_same($before['balance'] === 5 ? 5 : $before['balance'], RA::thresholds()['balance'], '不破坏原有配置语义');
 });
 
+// ================= P1 老师账期自定义（2026-12-17） =================
+
+test('老师人效账期：自定义每月 6 号起止与区间取数（2026-12-17）', function (): void {
+    $T = \Plugin\system\TeacherEfficiencyService::class;
+    assert_same('', $T::saveCycleDay(1), '基线先设为自然月（不依赖环境残留 KV）');
+    assert_same(1, $T::cycleDay(), '默认自然月');
+    assert_true($T::saveCycleDay(0) !== '', '起始日 0 应被拒');
+    assert_true($T::saveCycleDay(29) !== '', '起始日 29 应被拒（大小月歧义）');
+    assert_same('', $T::saveCycleDay(6), '起始日 6 保存成功');
+    assert_same(6, $T::cycleDay(), '起始日读回一致');
+    assert_same(['2026-08-06 00:00:00', '2026-09-05 23:59:59'], $T::monthRange('2026-08'), '8 月账期 = 8/6~9/5');
+
+    $beforeAug = $T::report('2026-08');
+    $beforeJul = $T::report('2026-07');
+    $teacherId = (int)Db::insert('users', [
+        'username' => 'pt_cycle_t' . getmypid(), 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'real_name' => 'PT账期老师', 'role' => 2, 'status' => 1, 'tenant_id' => PT_TENANT,
+    ]);
+    $GLOBALS['__PT_USER_IDS'][] = $teacherId;
+    $course = ptCourseRow(['teacher_id' => $teacherId, 'price' => 100.0]);
+    $stu = ptStudentRow();
+    // 8/5 消课 1 节（属 7 月账期）、8/6 消课 3 节（属 8 月账期）
+    ptRecord(1, $stu['id'], $course['id'], 1, 0, ['teacher_id' => $teacherId, 'created_at' => '2026-08-05 12:00:00']);
+    ptRecord(1, $stu['id'], $course['id'], 3, 0, ['teacher_id' => $teacherId, 'created_at' => '2026-08-06 12:00:00']);
+    $pick = static function (array $r, int $id): array {
+        foreach ($r['rows'] as $row) {
+            if ((int)$row['teacher_id'] === $id) {
+                return $row;
+            }
+        }
+        return ['lessons' => 0.0, 'amount' => 0.0];
+    };
+    $aug = $pick($T::report('2026-08'), $teacherId);
+    $jul = $pick($T::report('2026-07'), $teacherId);
+    assert_same(3.0, round((float)$aug['lessons'] - (float)$pick($beforeAug, $teacherId)['lessons'], 2), '8 月账期只含 8/6 起的 3 节');
+    assert_same(300.0, round((float)$aug['amount'] - (float)$pick($beforeAug, $teacherId)['amount'], 2), '8 月账期金额 = 3×100');
+    assert_same(1.0, round((float)$jul['lessons'] - (float)$pick($beforeJul, $teacherId)['lessons'], 2), '7 月账期含 8/5 的 1 节');
+    // 恢复自然月（KV 由 shutdown 最终清理）
+    assert_same('', $T::saveCycleDay(1));
+    assert_same(1, $T::cycleDay(), '恢复默认自然月');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = null;
@@ -542,12 +584,26 @@ test('HTTP：经营概览/续费预警/宫格入口可达', function (): void {
     assert_true(str_contains($b3, '老师人效') && str_contains($b3, '招生漏斗'), '宫格含 P1 运营报表入口（2026-12-17）');
     [$c4, $b4] = http('GET', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo');
     assert_same(200, $c4, '老师人效应 200');
-    assert_true(str_contains($b4, '老师人效') && str_contains($b4, '登记当月成本'), '老师人效含报表与成本登记');
-    assert_true(str_contains($b4, '人效 = 当月课耗金额'), '老师人效含口径说明');
+    assert_true(str_contains($b4, '老师人效') && str_contains($b4, '登记该账期成本'), '老师人效含报表与成本登记');
+    assert_true(str_contains($b4, '人效 = 本账期课耗金额'), '老师人效含口径说明');
+    // 账期自定义（2026-12-17）：设置每月 6 号起止 → 页面显示账期区间 → 恢复自然月
+    assert_true(str_contains($b4, 'name="cycle_day"') && str_contains($b4, '保存账期'), '账期起始日设置表单存在');
+    assert_true(preg_match('/<form[^>]*method="post"[^>]*action="[^"]*_r=/', $b4) === 1, '人效页 POST 表单 action 带 _r（否则浏览器提交跳首页）');
+    [$c] = http('POST', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo',
+        ['_csrf' => $m[1] ?? '', 'action' => 'save_cycle_day', 'cycle_day' => 6, 'month' => date('Y-m')]);
+    assert_true($c === 200 || $c === 302, '账期保存请求可达');
+    [$c, $b4] = http('GET', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo');
+    assert_same(200, $c, '账期保存后页面应 200');
+    assert_true(str_contains($b4, '账期起始日已保存'), '账期保存 flash');
+    assert_true(preg_match('/账期\s*\d{4}-\d{2}-06\s*~\s*\d{4}-\d{2}-05/', $b4) === 1, '页面回显自定义账期区间（6 号起止）');
+    assert_true(preg_match('/name="cycle_day"[^>]*value="6"/', $b4) === 1, '起始日输入框回显 6');
+    [$c] = http('POST', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo',
+        ['_csrf' => $m[1] ?? '', 'action' => 'save_cycle_day', 'cycle_day' => 1, 'month' => date('Y-m')]);
     [$c5, $b5] = http('GET', BASE . '/v2.php?_r=system/lead-funnel&tenant=demo');
     assert_same(200, $c5, '招生漏斗应 200');
     assert_true(str_contains($b5, '漏斗明细') && str_contains($b5, '招生来源管理'), '招生漏斗含漏斗与来源管理');
     assert_true(str_contains($b5, '地推') && str_contains($b5, '转介绍'), '预置来源已渲染');
+    assert_true(preg_match('/<form[^>]*method="post"[^>]*action="[^"]*_r=/', $b5) === 1, '漏斗页 POST 表单 action 带 _r（否则浏览器提交跳首页）');
     // 学员表单含招生来源下拉（新增页）
     [$c6, $b6] = http('GET', BASE . '/v2.php?_r=student/create&tenant=demo');
     assert_same(200, $c6, '学员新增页应 200');
