@@ -511,11 +511,12 @@ body.admin-backend .header.admin-header .admin-user-popup .user-popup-menu-item.
 }
 .xk-btn:hover, button:hover { background: #f8fafc; text-decoration: none; }
 .xk-btn-primary, button:not([class]) {
-  background: var(--xk-primary-hover);
-  border-color: var(--xk-primary-hover);
+  /* 2026-12-17 校长反馈：主按钮由蓝改绿，与页头新增按钮（xk-btn-success）同色系 */
+  background: var(--xk-success);
+  border-color: var(--xk-success);
   color: #fff;
 }
-.xk-btn-primary:hover, button:not([class]):hover { background: var(--xk-btn-hover); border-color: var(--xk-btn-hover); }
+.xk-btn-primary:hover, button:not([class]):hover { background: var(--xk-success-deep); border-color: var(--xk-success-deep); }
 .xk-btn-danger, button.danger {
   background: var(--xk-danger);
   border-color: var(--xk-danger);
