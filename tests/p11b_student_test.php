@@ -440,6 +440,44 @@ if ($serverUp) {
         assert_true(str_contains($html, '已取消赠课'), '应提示取消成功');
     });
 
+    test('HTTP：新增学员带期初课时 → 自动生成期初导入充值（2026-12-17）', function () use ($ptCourse) {
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=student/create&tenant=demo');
+        assert_same(200, $code, '新增学员页应 200');
+        assert_true(str_contains($html, '期初课时'), '表单含期初课时卡（仅创建时）');
+        assert_true(str_contains($html, 'name="initial_course_id"'), '含期初课程下拉');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '应含 csrf');
+        // ① 校验失败：填了课时没选课程
+        [$code, $html] = http('POST', BASE . '/v2.php?_r=student/create&tenant=demo', [
+            '_csrf' => $m[1], 'username' => 'pt_init_a' . getmypid(), 'real_name' => 'PT期初甲',
+            'password' => 'pt_pass123', 'initial_lessons' => '5',
+        ]);
+        assert_same(200, $code, '校验失败应回显表单');
+        assert_true(str_contains($html, '填写期初课时请先选择课程'), '缺课程应报错');
+        assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM users WHERE username = ?', ['pt_init_a' . getmypid()]), '校验失败不应创建学员');
+        // ② 成功创建：期初 12.5 节
+        [$code] = http('POST', BASE . '/v2.php?_r=student/create&tenant=demo', [
+            '_csrf' => $m[1], 'username' => 'pt_init_b' . getmypid(), 'real_name' => 'PT期初乙',
+            'password' => 'pt_pass123', 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12.5',
+        ]);
+        assert_same(302, $code, '创建成功应 302');
+        $sid = (int)Db::scalar('SELECT id FROM users WHERE username = ?', ['pt_init_b' . getmypid()]);
+        assert_true($sid > 0, '学员已创建');
+        $GLOBALS['__PT_USER_IDS'][] = $sid;
+        assert_same(1, (int)Db::scalar('SELECT COUNT(*) FROM student_courses WHERE student_id = ? AND course_id = ?', [$sid, $ptCourse['id']]), '报课关系已建立');
+        $rec = Db::first('SELECT * FROM course_records WHERE student_id = ? AND remark = ?', [$sid, '期初导入']);
+        assert_true($rec !== null, '应存在「期初导入」充值记录');
+        assert_same(2, (int)$rec['record_type'], '记录类型=充值');
+        assert_same(12.5, (float)$rec['hours'], '期初课时 12.5');
+        assert_same(0.0, (float)$rec['amount'], '金额 0（不计实收）');
+        // 余额重放立即生效
+        $bal = (float)Db::scalar(
+            'SELECT COALESCE(SUM(CASE record_type WHEN 2 THEN hours WHEN 3 THEN -hours ELSE -hours END), 0)
+             FROM course_records WHERE student_id = ? AND course_id = ?',
+            [$sid, $ptCourse['id']]
+        );
+        assert_same(12.5, $bal, '余额重放 = 期初 12.5 节');
+    });
+
     test('HTTP：回收站 恢复 POST + 彻底删除 POST', function () {
         $ptTrash = ptUser(1, ['status' => -1]);
         [, $html] = http('GET', BASE . '/v2.php?_r=student/trash&tenant=demo');

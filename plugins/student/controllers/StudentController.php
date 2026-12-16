@@ -415,17 +415,25 @@ final class StudentController
         );
         // 招生来源下拉（2026-12-17 招生漏斗 P1-6）：LeadService::sources() 内部触发幂等建表+补列
         $sourceOptions = \Plugin\system\LeadService::sources();
+        // 期初课时课程下拉（2026-12-17 新校迁入）：本租户启用课程
+        $courseOptions = Db::select(
+            'SELECT id, name FROM courses WHERE tenant_id = ? AND status = 1 ORDER BY id ASC',
+            [TenantResolver::id()]
+        );
         Response::html(view('student::form', [
             'student' => $student,
             'errors'  => $errors,
             'campusOptions' => $campusOptions,
             'sourceOptions' => $sourceOptions,
+            'courseOptions' => $courseOptions,
             'values'  => [
                 'username'  => (string)$req->input('username', $student['username'] ?? ''),
                 'real_name' => (string)$req->input('real_name', $student['real_name'] ?? ''),
                 'phone'     => (string)$req->input('phone', $student['phone'] ?? ''),
                 'campus_id' => (int)$req->input('campus_id', $student['campus_id'] ?? 0),
                 'source_id' => (int)$req->input('source_id', $student['source_id'] ?? 0),
+                'initial_course_id' => (int)$req->input('initial_course_id', 0),
+                'initial_lessons'   => trim((string)$req->input('initial_lessons', '')),
             ],
             'action'  => $this->url($student === null ? 'create' : 'edit/' . $student['id']),
         ]));
@@ -440,6 +448,8 @@ final class StudentController
             'phone'     => trim((string)$req->input('phone', '')),
             'campus_id' => (int)$req->input('campus_id', 0),
             'source_id' => (int)$req->input('source_id', 0),
+            'initial_course_id' => (int)$req->input('initial_course_id', 0),
+            'initial_lessons'   => trim((string)$req->input('initial_lessons', '')),
         ];
         $password = (string)$req->input('password', '');
         $errors = [];
@@ -459,6 +469,29 @@ final class StudentController
         }
         if ($values['phone'] !== '' && !preg_match('/^1[3-9]\d{9}$/', $values['phone'])) {
             $errors[] = '手机号格式不正确';
+        }
+
+        // 期初课时校验（2026-12-17 新校迁入，仅创建时）：填了课时必须选课程；数字 0<h≤999（hours decimal(5,2)）
+        $initialCourseId = $values['initial_course_id'];
+        $initialLessons = 0.0;
+        if ($student === null && $values['initial_lessons'] !== '') {
+            if (!preg_match('/^\d+(\.\d{1,2})?$/', $values['initial_lessons']) || (float)$values['initial_lessons'] <= 0) {
+                $errors[] = '期初课时应为大于 0 的数字（最多两位小数）';
+            } elseif ((float)$values['initial_lessons'] > 999) {
+                $errors[] = '期初课时最多 999 节';
+            } elseif ($initialCourseId <= 0) {
+                $errors[] = '填写期初课时请先选择课程';
+            } else {
+                $initialCourse = Db::first(
+                    'SELECT id, name FROM courses WHERE id = ? AND tenant_id = ? AND status = 1',
+                    [$initialCourseId, $tenantId]
+                );
+                if (!$initialCourse) {
+                    $errors[] = '期初课程不存在或已停用';
+                } else {
+                    $initialLessons = (float)$values['initial_lessons'];
+                }
+            }
         }
         if (strlen($password) > 0 && strlen($password) < 6) {
             $errors[] = '密码至少 6 位';
@@ -497,12 +530,26 @@ final class StudentController
         }
 
         if ($student === null) {
-            Db::insert('users', $data + [
+            $newId = (int)Db::insert('users', $data + [
                 'username'  => $values['username'],
                 'role'      => 1,
                 'status'    => 1,
                 'tenant_id' => $tenantId,
             ]);
+            // 期初课时导入（2026-12-17 新校迁入）：报课关系 + 一笔「期初导入」充值
+            // （type=2、amount=0 不计实收；余额重放口径天然生效；备注固定便于识别/撤销）
+            if ($initialLessons > 0 && $initialCourseId > 0) {
+                Db::insert('student_courses', [
+                    'student_id' => $newId, 'course_id' => $initialCourseId, 'teacher_id' => 0,
+                    'class_time' => '', 'tenant_id' => $tenantId,
+                ]);
+                Db::insert('course_records', [
+                    'record_type' => 2, 'student_id' => $newId, 'course_id' => $initialCourseId,
+                    'teacher_id' => 0, 'hours' => $initialLessons, 'amount' => 0, 'material_fee' => 0,
+                    'remark' => '期初导入', 'tenant_id' => $tenantId,
+                ]);
+                StudentHourService::flashSet('success', "学员已创建，期初课时 {$initialLessons} 节已导入（备注「期初导入」，可在消课记录中撤销）");
+            }
         } else {
             Db::update('users', $data, 'id = ? AND tenant_id = ?', [(int)$student['id'], $tenantId]);
         }

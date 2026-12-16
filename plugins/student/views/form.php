@@ -2,6 +2,8 @@
 /**
  * 新增/编辑学员（R3-3 视觉还原 · 旧 pages/student_edit.php:211-412 + css/student_edit.css?v=2）。
  * 功能契约不变：POST student/create|edit/{id}（username/real_name/phone/campus_id/password）。
+ * 2026-12-17 追加：招生来源 source_id 下拉（漏斗统计）；创建时可选「期初课时」
+ * （initial_course_id + initial_lessons → 自动生成「期初导入」充值记录，金额 0 不计实收）。
  * 差异备案（新控制器无对应数据/口径，不渲染）：
  * - 旧「课时」期初结转卡（initial_lessons）与「状态」选择：新 save() 无 status/initial_lessons 字段；
  * - 旧「微信绑定」卡与「课程信息」卡：新 form() 未传 wxBlock/studentCourses；
@@ -118,6 +120,27 @@ $listReturnUrl = TenantResolver::url('student');
                 </select>
                 <span class="se-hint">用于招生漏斗统计，可在「招生漏斗」页维护来源</span>
             </div>
+
+            <?php if (!$student): ?>
+            <?php
+            // 期初课时（2026-12-17 新校迁入）：创建学员时直接填入旧系统剩余课时。
+            // 保存后自动生成一笔「期初导入」充值（type=2、金额 0 不计实收），余额重放口径立即生效。
+            $courseOptions = $courseOptions ?? [];
+            ?>
+            <div class="se-field">
+                <label class="se-label">期初课时（新校迁入，可选）</label>
+                <div style="display:flex;gap:8px;">
+                    <select class="se-select" name="initial_course_id" style="flex:1;">
+                        <option value="0">不导入</option>
+                        <?php foreach ($courseOptions as $copt): ?>
+                        <option value="<?= (int)$copt['id'] ?>" <?= (int)$values['initial_course_id'] === (int)$copt['id'] ? 'selected' : '' ?>><?= e((string)$copt['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <input type="number" class="se-input" name="initial_lessons" min="0.01" max="999" step="0.01" placeholder="课时数" style="width:110px;" value="<?= e($values['initial_lessons']) ?>">
+                </div>
+                <span class="se-hint">新接入系统的学员可直接填入剩余课时：保存后自动生成一笔「期初导入」充值（金额 0，不计入实收），余额立即生效。多门课的学员保存后到「学生充值」补录其余课程。</span>
+            </div>
+            <?php endif; ?>
         </div>
 
         <div class="se-card">
