@@ -529,6 +529,8 @@ if (!function_exists('admin_layout_header')) {
     function admin_layout_footer(): void
     {
         admin_layout_footer_nav();
+        // 手机端记录表单行精简（2026-12-16 全站裁定方案；日期缩短/mhide 列隐藏/紧凑规则）
+        echo '<script src="/assets/portal/js/xk-mobile-table.js?v=20261216a"></script>';
         echo '</div></body></html>';
     }
 

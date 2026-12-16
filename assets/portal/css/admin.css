@@ -1798,3 +1798,22 @@ body.admin-backend .sl-list { display: none; }
 /* ==================== 手机端宽表横滑（方案A，2026-12-14） ====================
    mc/menus/subscribe 等宽表统一兜底：容器横滑，不裁切不撑破布局。 */
 .tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* ==================== 手机端记录表单行精简（2026-12-16，用户裁定方案） ====================
+   .xk-mfit 由 xk-mobile-table.js 在 ≤720px 注入（内联 table-layout:fixed 或
+   .xk-mfit-off 的表不参与）。规则：全表禁止换行 + 小字号窄边距，日期由 JS 缩短、
+   data-mhide 列由 JS 隐藏；display:block+overflow 兜底——即使压不进也横滑，
+   保证一条记录永远只占一行。 */
+@media (max-width: 720px) {
+  table.xk-mfit th, table.xk-mfit td {
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 8px 7px;
+    vertical-align: middle;
+  }
+  table.xk-mfit th { font-size: 11px; color: var(--xk-text-2); }
+  table.xk-mfit td.num, table.xk-mfit th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.xk-mfit .xk-mhide-col { display: none !important; }
+  /* 兜底：内容仍超宽时表体自身横滑，行不折断 */
+  table.xk-mfit { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}

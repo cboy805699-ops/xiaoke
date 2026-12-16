@@ -110,7 +110,7 @@ $e = 'htmlspecialchars';
 </div>
 <div class="is-record-card">
   <div class="is-card-title">充值记录（<?= count($stats['recharges']) ?>）</div>
-  <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th>课时</th><th>金额</th><th>操作人</th></tr></thead><tbody>
+  <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th class="num">课时</th><th class="num">金额</th><th data-mhide>操作人</th></tr></thead><tbody>
   <?php foreach ($stats['recharges'] as $r): ?>
     <tr><td><?= $e($r['created_at']) ?></td><td><?= $e($r['student_name']) ?></td><td><?= $e($r['course_name']) ?></td>
       <td class="num"><?= $e($r['hours']) ?></td><td class="num"><?= $e($r['amount']) ?></td><td><?= $e($r['operator_name'] ?? '') ?></td></tr>
@@ -118,7 +118,7 @@ $e = 'htmlspecialchars';
 </div>
 <div class="is-record-card">
   <div class="is-card-title">退费记录（<?= count($stats['refunds']) ?>）</div>
-  <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th>金额</th></tr></thead><tbody>
+  <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th class="num">金额</th></tr></thead><tbody>
   <?php foreach ($stats['refunds'] as $r): ?>
     <tr><td><?= $e($r['created_at']) ?></td><td><?= $e($r['student_name']) ?></td><td><?= $e($r['course_name']) ?></td><td class="num"><?= $e($r['amount']) ?></td></tr>
   <?php endforeach; ?></tbody></table>
@@ -126,7 +126,7 @@ $e = 'htmlspecialchars';
 <div class="is-record-card">
   <div class="is-card-title">推荐佣金支出（<?= count($stats['commissions']) ?>）</div>
   <p class="muted">注：旧版统计口径仅含推荐佣金，推广人佣金未单独统计。</p>
-  <table><thead><tr><th>日期</th><th>推荐人</th><th>类型</th><th>金额</th></tr></thead><tbody>
+  <table><thead><tr><th>日期</th><th>推荐人</th><th>类型</th><th class="num">金额</th></tr></thead><tbody>
   <?php foreach ($stats['commissions'] as $c): ?>
     <tr><td><?= $e($c['created_at']) ?></td><td><?= $e($c['referrer_name']) ?></td><td><?= $e($c['type_name']) ?></td><td class="num"><?= $e($c['amount']) ?></td></tr>
   <?php endforeach; ?></tbody></table>
