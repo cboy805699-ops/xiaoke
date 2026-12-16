@@ -51,6 +51,14 @@ final class SystemPlugin implements PluginInterface
         $router->get('/teachers/edit/{id}', [$ctl, 'teacherEdit'], $teacher);
         $router->post('/teachers/edit/{id}', [$ctl, 'teacherEdit'], [...$teacher, Csrf::middleware()]);
 
+        // 学科类别字典（2026-12-16 新功能：多类别机构——书法/美术/音乐等；老师与课程各挂单选类别）
+        $router->get('/categories', [$ctl, 'categories'], $settings);
+        $router->post('/categories', [$ctl, 'categories'], [...$settings, Csrf::middleware()]);
+        $router->get('/categories/edit', [$ctl, 'categoryEdit'], $settings);
+        $router->post('/categories/edit', [$ctl, 'categoryEdit'], [...$settings, Csrf::middleware()]);
+        $router->get('/categories/edit/{id}', [$ctl, 'categoryEdit'], $settings);
+        $router->post('/categories/edit/{id}', [$ctl, 'categoryEdit'], [...$settings, Csrf::middleware()]);
+
         $router->get('/income', [$ctl, 'income'], $stats);
 
         $router->get('/subscribe', [$ctl, 'subscribe'], $admin);

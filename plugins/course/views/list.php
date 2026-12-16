@@ -32,10 +32,23 @@ $renewalCount = count($packages);
     <span class="xk-count">共 <?= $e((string)$courseCount) ?> 门</span>
   </h1>
   <div class="xk-page-actions">
+    <a class="xk-btn xk-btn-sm" href="<?= $e(TenantResolver::url('system/categories')) ?>" title="类别管理"><i class="fa-solid fa-tags"></i> 类别</a>
     <a class="xk-btn xk-btn-sm" href="<?= $e(TenantResolver::url('course/renewal/edit')) ?>"><i class="fa-solid fa-gift"></i> 新增续费包</a>
     <?php if ($isAdmin): ?>
     <a class="xk-btn xk-btn-primary xk-btn-sm" href="<?= $e(TenantResolver::url('course/create')) ?>"><i class="fa-solid fa-plus"></i> 新增课程</a>
     <?php endif; ?>
+  </div>
+</div>
+
+<div class="xk-card xk-card-flush">
+  <div class="xk-row" style="padding:12px 16px;margin:0;gap:8px;align-items:center;">
+    <span style="font-size:13px;color:#64748b;"><i class="fa-solid fa-filter"></i> 类别</span>
+    <?php $catQuery = static function (int $id) { return TenantResolver::url('course') . (str_contains(TenantResolver::url('course'), '?') ? '&' : '?') . 'category_id=' . $id; }; ?>
+    <a class="xk-btn xk-btn-sm<?= (int)($categoryId ?? -1) === -1 ? ' xk-btn-primary' : ' xk-btn-ghost' ?>" href="<?= $e($catQuery(-1)) ?>">全部</a>
+    <a class="xk-btn xk-btn-sm<?= (int)($categoryId ?? -1) === 0 ? ' xk-btn-primary' : ' xk-btn-ghost' ?>" href="<?= $e($catQuery(0)) ?>">未分类</a>
+    <?php foreach (($categoryOptions ?? []) as $catOpt): ?>
+    <a class="xk-btn xk-btn-sm<?= (int)($categoryId ?? -1) === (int)$catOpt['id'] ? ' xk-btn-primary' : ' xk-btn-ghost' ?>" href="<?= $e($catQuery((int)$catOpt['id'])) ?>"><?= $e((string)$catOpt['name']) ?></a>
+    <?php endforeach; ?>
   </div>
 </div>
 
@@ -82,6 +95,10 @@ $renewalCount = count($packages);
                         <span class="cl-badge <?= (int)$row['status'] === 1 ? '' : 'is-off' ?>"><?= (int)$row['status'] === 1 ? '上架' : '下架' ?></span>
                     </div>
                     <div class="cl-meta" title="老师">
+                        <?php $catName = ($categoryMap ?? [])[(int)($row['category_id'] ?? 0)] ?? null; ?>
+                        <?php if ($catName !== null): ?>
+                        <span class="cl-chip" title="类别"><i class="fa-solid fa-tag"></i><strong><?= $e($catName) ?></strong></span>
+                        <?php endif; ?>
                         <?php if (!empty($row['teacher_name'])): ?>
                         <span class="cl-chip" title="老师"><i class="fa-solid fa-chalkboard-user"></i><strong><?= $e((string)$row['teacher_name']) ?></strong></span>
                         <?php endif; ?>

@@ -231,7 +231,8 @@ CREATE TABLE `courses` (
   `class_time_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '关联的上课时间ID(JSON数组)',
   `commission_per_lesson` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '每节课提成',
   `tenant_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '租户ID',
-  `campus_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '校区ID'
+  `campus_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '校区ID',
+  `category_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '课程归属类别，0=未分类'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='课程表';
 
 CREATE TABLE `features` (
@@ -714,6 +715,16 @@ CREATE TABLE `tenant_campuses` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='租户校区';
 
+CREATE TABLE `categories` (
+  `id` int UNSIGNED NOT NULL,
+  `tenant_id` int UNSIGNED NOT NULL COMMENT '租户',
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '类别名称',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1启用 0停用',
+  `sort_order` int NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学科类别字典';
+
 CREATE TABLE `tenant_group_features` (
   `group_id` int UNSIGNED NOT NULL,
   `feature_id` int UNSIGNED NOT NULL
@@ -818,7 +829,8 @@ CREATE TABLE `users` (
   `new_viewed` tinyint(1) DEFAULT '0' COMMENT '新生标记是否已查看',
   `tenant_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '租户ID',
   `campus_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '校区ID',
-  `mp_openid` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '小程序 OpenID'
+  `mp_openid` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '小程序 OpenID',
+  `category_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '老师任教类别，0=未分类'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 
 CREATE TABLE `video_progress` (
@@ -1371,6 +1383,14 @@ ALTER TABLE `tenant_campuses`
   ADD KEY `idx_tenant` (`tenant_id`);
 
 ALTER TABLE `tenant_campuses`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `categories`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_tenant_name` (`tenant_id`,`name`),
+  ADD KEY `idx_tenant` (`tenant_id`);
+
+ALTER TABLE `categories`
   MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 ALTER TABLE `tenant_group_features`

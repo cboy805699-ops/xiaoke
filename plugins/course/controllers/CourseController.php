@@ -21,6 +21,9 @@ final class CourseController
     public function index(Request $req): never
     {
         $tenantId = TenantResolver::id();
+        // 2026-12-16 类别筛选：-1=全部；0=未分类；>0=指定类别
+        $categoryId = (int)$req->query('category_id', -1);
+        $catWhere = $categoryId >= 0 ? ' AND c.category_id = ' . $categoryId : '';
         $rows = Db::select(
             "SELECT c.*, u.real_name AS teacher_name,
                     COALESCE(sc.student_count, 0) AS student_count
@@ -28,7 +31,7 @@ final class CourseController
              LEFT JOIN users u ON u.id = c.teacher_id
              LEFT JOIN (SELECT course_id, COUNT(*) AS student_count FROM student_courses
                         WHERE tenant_id = ? GROUP BY course_id) sc ON sc.course_id = c.id
-             WHERE c.tenant_id = ?
+             WHERE c.tenant_id = ?{$catWhere}
              ORDER BY c.status DESC, c.id DESC",
             [$tenantId, $tenantId]
         );
@@ -42,6 +45,9 @@ final class CourseController
         Response::html(view('course::list', [
             'rows' => $rows,
             'packages' => $packages,
+            'categoryId' => $categoryId,
+            'categoryOptions' => \Plugin\system\CategoryService::active(),
+            'categoryMap' => \Plugin\system\CategoryService::map(),
         ]));
     }
 
@@ -196,6 +202,7 @@ final class CourseController
                 'total_lessons'        => $old('total_lessons', '0'),
                 'course_type'          => (int)$req->input('course_type', $course['course_type'] ?? 1),
                 'teacher_id'           => (int)$req->input('teacher_id', $course['teacher_id'] ?? 0),
+                'category_id'          => (int)$req->input('category_id', $course['category_id'] ?? 0),
                 'commission_per_lesson'=> $old('commission_per_lesson', '0'),
                 'status'               => (int)$req->input('status', $course['status'] ?? 1),
             ],
@@ -203,6 +210,7 @@ final class CourseController
                 'SELECT id, real_name FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? ORDER BY real_name',
                 [TenantResolver::id()]
             ),
+            'categoryOptions' => \Plugin\system\CategoryService::active(),
             'action' => $this->url($course === null ? 'create' : 'edit/' . $course['id']),
         ]));
     }
@@ -213,6 +221,11 @@ final class CourseController
         $courseType = (int)$req->input('course_type', 1);
         $price = (float)$req->input('price', 0);
         $packagePrice = (float)$req->input('package_price', 0);
+        // 2026-12-16 归属类别（单选）：0=未分类；非0必须是本租户存在的类别
+        $categoryId = (int)$req->input('category_id', 0);
+        if ($categoryId < 0) {
+            $categoryId = 0;
+        }
         $values = [
             'name'                 => trim((string)$req->input('name', '')),
             'description'          => trim((string)$req->input('description', '')),
@@ -224,10 +237,15 @@ final class CourseController
             'teacher_id'           => (int)$req->input('teacher_id', 0) ?: null,
             'commission_per_lesson'=> max(0.0, (float)$req->input('commission_per_lesson', 0)),
             'status'               => (int)$req->input('status', 1) === 0 ? 0 : 1,
+            'category_id'          => $categoryId,
         ];
         $errors = [];
         if ($values['name'] === '') {
             $errors[] = '课程名称不能为空';
+        }
+        // 2026-12-16：类别存在性校验
+        if ($categoryId > 0 && \Plugin\system\CategoryService::get($categoryId) === null) {
+            $errors[] = '所选类别不存在';
         }
         // F11 补点（白R3-3）：落库前超长校验（courses.name varchar(100)）
         if ($err = \App\Core\Validate::maxLen($values['name'], 100, '课程名称')) {

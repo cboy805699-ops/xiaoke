@@ -164,9 +164,13 @@ final class SystemController
             Response::redirect($this->url('teachers'));
         }
         $search = trim((string)$req->query('search', ''));
+        $categoryId = (int)$req->query('category_id', -1);
         $this->view('teachers', [
-            'data' => S::teachers($search, $req->page()),
+            'data' => S::teachers($search, $req->page(), $categoryId),
             'search' => $search,
+            'categoryId' => $categoryId,
+            'categoryOptions' => \Plugin\system\CategoryService::active(),
+            'categoryMap' => \Plugin\system\CategoryService::map(),
             'flash' => $this->flash(),
         ]);
     }
@@ -187,6 +191,44 @@ final class SystemController
         }
         $this->view('teacher_edit', [
             'teacher' => $teacher,
+            'error' => $error,
+            'categoryOptions' => \Plugin\system\CategoryService::active(),
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    // ================= 学科类别字典（2026-12-16 新功能） =================
+
+    public function categories(Request $req): never
+    {
+        if ($req->isPost() && (int)$req->input('delete_id', 0) > 0) {
+            $err = \Plugin\system\CategoryService::delete((int)$req->input('delete_id'));
+            StudentHourService::flashSet($err !== '' ? 'error' : 'success', $err !== '' ? $err : '删除成功');
+            Response::redirect($this->url('categories'));
+        }
+        $this->view('categories', [
+            'rows' => \Plugin\system\CategoryService::all(),
+            'usage' => \Plugin\system\CategoryService::usageCount(),
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    public function categoryEdit(Request $req, string $id = ''): never
+    {
+        $catId = (int)$id;
+        $category = $catId > 0 ? \Plugin\system\CategoryService::get($catId) : null;
+        $error = '';
+        if ($req->isPost()) {
+            $error = \Plugin\system\CategoryService::save($req->post, $catId);
+            if ($error !== '') {
+                StudentHourService::flashSet('error', $error);
+            } else {
+                StudentHourService::flashSet('success', $category ? '类别已更新' : '类别添加成功');
+            }
+            Response::redirect($this->url('categories'));
+        }
+        $this->view('category_edit', [
+            'category' => $category,
             'error' => $error,
             'flash' => $this->flash(),
         ]);

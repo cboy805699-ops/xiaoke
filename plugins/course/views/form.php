@@ -111,6 +111,19 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
             </div>
 
             <div class="ce-field">
+                <label class="ce-label">归属类别</label>
+                <select name="category_id" class="ce-select">
+                    <option value="0">未分类</option>
+                    <?php foreach (($categoryOptions ?? []) as $cat): ?>
+                    <option value="<?= (int)$cat['id'] ?>" <?= (int)$values['category_id'] === (int)$cat['id'] ? 'selected' : '' ?>>
+                        <?= $e((string)$cat['name']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 类别在「老师管理 → 类别管理」维护</span>
+            </div>
+
+            <div class="ce-field">
                 <label class="ce-label">授课老师</label>
                 <select name="teacher_id" class="ce-select">
                     <option value="0">请选择老师</option>
