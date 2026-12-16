@@ -665,6 +665,24 @@ final class CourseRecordController
              ORDER BY c.name'
         );
 
+        // 授课老师默认选中（旧 course_record_add.php:449-455）：URL 显式指定 teacher_id 优先，
+        // 否则取所选课程的归属老师；无课程时退到第一位老师。删除「全部老师」后保证提交时必有具体老师。
+        $selectedCourseId = (int)$req->query('course_id', 0);
+        $defaultTeacherId = 0;
+        foreach ($courses as $c) {
+            if ($selectedCourseId === (int)$c['id']) {
+                $defaultTeacherId = (int)($c['teacher_id'] ?? 0);
+                break;
+            }
+        }
+        $viewSelectedTeacherId = (int)$req->query('teacher_id', 0) ?: $defaultTeacherId;
+        if ($viewSelectedTeacherId <= 0 && $teachers !== []) {
+            $viewSelectedTeacherId = (int)$teachers[0]['id'];
+        }
+        if ($req->isPost() && (int)$req->input('selected_teacher_id', 0) > 0) {
+            $viewSelectedTeacherId = (int)$req->input('selected_teacher_id', 0);
+        }
+
         Response::html(view('course::record_add', [
             'error' => $error,
             'pointsPresets' => $pointsPresets,
@@ -672,7 +690,8 @@ final class CourseRecordController
             'uid' => $uid,
             'teachers' => $teachers,
             'courses' => $courses,
-            'selectedCourseId' => (int)$req->query('course_id', 0),
+            'selectedTeacherId' => $viewSelectedTeacherId,
+            'selectedCourseId' => $selectedCourseId,
             'classDate' => $classDate,
             'classDatePrefill' => $prefillDate,
             'actionUrl' => $this->url('record-add'),

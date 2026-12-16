@@ -625,6 +625,12 @@ if ($serverUp) {
         assert_same(200, $code, '消课录入页应 200');
         assert_true(str_contains($html, 'name="substitute"') && str_contains($html, 'id="substitute_mode"'), '应渲染代课复选框');
         assert_true(str_contains($html, '代课模式（显示本课程全部学生，不改变学生归属）'), '复选框文案应与旧版一致');
+        // 2026-12-16：删除「全部老师」选项，下拉必须有具体老师；URL 显式 teacher_id 应渲染选中态
+        assert_true(!str_contains($html, '全部老师'), '授课老师下拉不应再出现「全部老师」选项');
+        [$code, $htmlT] = http('GET', BASE . '/v2.php?_r=course/record-add&teacher_id=' . $ptTeacher['id'] . '&tenant=demo');
+        assert_same(200, $code, '带 teacher_id 的消课录入页应 200');
+        assert_true((bool)preg_match('/<option value="' . $ptTeacher['id'] . '"[^>]*\bselected\b/', $htmlT), 'URL 指定老师时应渲染选中态');
+        assert_true(str_contains($htmlT, "tsel.options[i].value === String(tid)"), '切换课程自动带出归属老师的联动 JS 应存在');
 
         // 2) AJAX 带 substitute=1：列表应含该学员（即使归属其他老师也放开）
         $otherTeacher = ptUser(2);

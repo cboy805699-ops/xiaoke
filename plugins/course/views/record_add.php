@@ -44,9 +44,8 @@ $e = 'htmlspecialchars';
             <div class="cra-field">
                 <label for="filter_teacher_id">授课老师</label>
                 <select name="selected_teacher_id" id="filter_teacher_id">
-                    <option value="">全部老师</option>
                     <?php foreach ($teachers as $t): ?>
-                    <option value="<?= (int)$t['id'] ?>"><?= $e($t['real_name']) ?></option>
+                    <option value="<?= (int)$t['id'] ?>" <?= $selectedTeacherId === (int)$t['id'] ? 'selected' : '' ?>><?= $e($t['real_name']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -159,7 +158,18 @@ function loadStudents() {
         });
 }
 
-document.getElementById('course_id').addEventListener('change', function () { loadStudents(); });
+document.getElementById('course_id').addEventListener('change', function () {
+    // 切换课程时，授课老师自动带出该课程的归属老师（可手改或勾代课覆盖）
+    var opt = this.options[this.selectedIndex];
+    var tid = opt ? opt.getAttribute('data-teacher-id') : '';
+    var tsel = document.getElementById('filter_teacher_id');
+    if (tsel && tsel.tagName === 'SELECT' && tid) {
+        for (var i = 0; i < tsel.options.length; i++) {
+            if (tsel.options[i].value === String(tid)) { tsel.value = String(tid); break; }
+        }
+    }
+    if (this.value) { loadStudents(); }
+});
 document.getElementById('filter_teacher_id').addEventListener('change', function () {
     if (document.getElementById('course_id').value) { loadStudents(); }
 });
