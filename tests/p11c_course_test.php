@@ -570,6 +570,19 @@ if ($serverUp) {
         assert_same(302, $code, '管理员访问 my-records 应 302');
     });
 
+    test('HTTP：消课记录「补录该日」按钮仅过去日期显示（2026-12-16 用户裁定）', function () {
+        $today = date('Y-m-d');
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+        // 当天：不应出现补录按钮（当天走正常消课录入）
+        [$code, $htmlToday] = http('GET', BASE . '/v2.php?_r=course/records&day=' . $today . '&tenant=demo');
+        assert_same(200, $code, '当天消课记录页应 200');
+        assert_true(!str_contains($htmlToday, '补录该日'), '当天不应显示「补录该日」按钮');
+        // 过去日期：应显示补录按钮
+        [$code, $htmlPast] = http('GET', BASE . '/v2.php?_r=course/records&day=' . $yesterday . '&tenant=demo');
+        assert_same(200, $code, '过去日期消课记录页应 200');
+        assert_true(str_contains($htmlPast, '补录该日'), '过去日期应显示「补录该日」按钮');
+    });
+
     test('HTTP：DF-005 course/edit/0 与字面 {id} 走创建不 404（真 id 不放宽）', function () {
         foreach (['course/edit/0', 'course/edit/%7Bid%7D'] as $p) {
             [$code, $html] = http('GET', BASE . '/v2.php?_r=' . $p . '&tenant=demo');

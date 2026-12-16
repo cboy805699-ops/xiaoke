@@ -195,7 +195,8 @@ admin_layout_flash($flash);
     <div class="cr-day-list-hd">
         <?php if ($selectedDay !== ''): ?>
         <h2><?= $e($crDay($selectedDay)) ?> 消课汇总</h2>
-        <?php if ($isAdmin): ?>
+        <?php // 仅过去日期才「补录」；当天正常消课走消课录入页，无需补录按钮 ?>
+        <?php if ($isAdmin && $selectedDay < $today): ?>
         <a class="cr-empty-btn" style="float:right;" href="<?= $e($addUrl . (str_contains($addUrl, '?') ? '&' : '?') . 'course_id=0') ?>"><i class="fa-solid fa-plus"></i> 补录该日</a>
         <?php endif; ?>
         <?php else: ?>
