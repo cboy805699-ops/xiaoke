@@ -454,12 +454,20 @@ if ($serverUp) {
         assert_same(200, $code, '校验失败应回显表单');
         assert_true(str_contains($html, '填写期初课时请先选择课程'), '缺课程应报错');
         assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM users WHERE username = ?', ['pt_init_a' . getmypid()]), '校验失败不应创建学员');
-        // ② 成功创建：期初 12.5 节
+        // ② 成功创建：期初 12 节（整数，校长裁定不收小数）
         [$code] = http('POST', BASE . '/v2.php?_r=student/create&tenant=demo', [
             '_csrf' => $m[1], 'username' => 'pt_init_b' . getmypid(), 'real_name' => 'PT期初乙',
-            'password' => 'pt_pass123', 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12.5',
+            'password' => 'pt_pass123', 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12',
         ]);
         assert_same(302, $code, '创建成功应 302');
+        // ③ 小数被拒
+        [$code, $html] = http('POST', BASE . '/v2.php?_r=student/create&tenant=demo', [
+            '_csrf' => $m[1], 'username' => 'pt_init_c' . getmypid(), 'real_name' => 'PT期初丙',
+            'password' => 'pt_pass123', 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12.5',
+        ]);
+        assert_same(200, $code, '小数课时应回显表单');
+        assert_true(str_contains($html, '期初课时应为大于 0 的整数'), '小数课时应报错');
+        assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM users WHERE username = ?', ['pt_init_c' . getmypid()]), '小数课时不应创建学员');
         $sid = (int)Db::scalar('SELECT id FROM users WHERE username = ?', ['pt_init_b' . getmypid()]);
         assert_true($sid > 0, '学员已创建');
         $GLOBALS['__PT_USER_IDS'][] = $sid;
@@ -467,7 +475,7 @@ if ($serverUp) {
         $rec = Db::first('SELECT * FROM course_records WHERE student_id = ? AND remark = ?', [$sid, '期初导入']);
         assert_true($rec !== null, '应存在「期初导入」充值记录');
         assert_same(2, (int)$rec['record_type'], '记录类型=充值');
-        assert_same(12.5, (float)$rec['hours'], '期初课时 12.5');
+        assert_same(12.0, (float)$rec['hours'], '期初课时 12（整数）');
         assert_same(0.0, (float)$rec['amount'], '金额 0（不计实收）');
         // 余额重放立即生效
         $bal = (float)Db::scalar(
@@ -475,7 +483,7 @@ if ($serverUp) {
              FROM course_records WHERE student_id = ? AND course_id = ?',
             [$sid, $ptCourse['id']]
         );
-        assert_same(12.5, $bal, '余额重放 = 期初 12.5 节');
+        assert_same(12.0, $bal, '余额重放 = 期初 12 节');
     });
 
     test('HTTP：回收站 恢复 POST + 彻底删除 POST', function () {

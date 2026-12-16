@@ -471,13 +471,13 @@ final class StudentController
             $errors[] = '手机号格式不正确';
         }
 
-        // 期初课时校验（2026-12-17 新校迁入，仅创建时）：填了课时必须选课程；数字 0<h≤999（hours decimal(5,2)）
+        // 期初课时校验（2026-12-17 新校迁入，仅创建时）：填了课时必须选课程；正整数 ≤999（校长裁定不收小数）
         $initialCourseId = $values['initial_course_id'];
-        $initialLessons = 0.0;
+        $initialLessons = 0;
         if ($student === null && $values['initial_lessons'] !== '') {
-            if (!preg_match('/^\d+(\.\d{1,2})?$/', $values['initial_lessons']) || (float)$values['initial_lessons'] <= 0) {
-                $errors[] = '期初课时应为大于 0 的数字（最多两位小数）';
-            } elseif ((float)$values['initial_lessons'] > 999) {
+            if (!preg_match('/^\d+$/', $values['initial_lessons']) || (int)$values['initial_lessons'] <= 0) {
+                $errors[] = '期初课时应为大于 0 的整数';
+            } elseif ((int)$values['initial_lessons'] > 999) {
                 $errors[] = '期初课时最多 999 节';
             } elseif ($initialCourseId <= 0) {
                 $errors[] = '填写期初课时请先选择课程';
@@ -489,7 +489,7 @@ final class StudentController
                 if (!$initialCourse) {
                     $errors[] = '期初课程不存在或已停用';
                 } else {
-                    $initialLessons = (float)$values['initial_lessons'];
+                    $initialLessons = (int)$values['initial_lessons'];
                 }
             }
         }

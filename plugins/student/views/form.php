@@ -136,9 +136,9 @@ $listReturnUrl = TenantResolver::url('student');
                         <option value="<?= (int)$copt['id'] ?>" <?= (int)$values['initial_course_id'] === (int)$copt['id'] ? 'selected' : '' ?>><?= e((string)$copt['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <input type="number" class="se-input" name="initial_lessons" min="0.01" max="999" step="0.01" placeholder="课时数" style="width:110px;" value="<?= e($values['initial_lessons']) ?>">
+                    <input type="number" class="se-input" name="initial_lessons" min="1" max="999" step="1" placeholder="课时数" style="width:110px;" value="<?= e($values['initial_lessons']) ?>">
                 </div>
-                <span class="se-hint">新接入系统的学员可直接填入剩余课时：保存后自动生成一笔「期初导入」充值（金额 0，不计入实收），余额立即生效。多门课的学员保存后到「学生充值」补录其余课程。</span>
+                <span class="se-hint">新接入系统的学员可直接填入剩余课时（整数）：保存后自动生成一笔「期初导入」充值（金额 0，不计入实收），余额立即生效。多门课的学员保存后到「学生充值」补录其余课程。</span>
             </div>
             <?php endif; ?>
         </div>

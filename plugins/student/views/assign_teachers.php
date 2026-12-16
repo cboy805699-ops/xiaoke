@@ -51,7 +51,7 @@ student_admin_header('分配学生给老师', $backUrl, '/assets/portal/css/page
         </div>
         <form method="POST" action="<?= e(TenantResolver::url('student/assign-teachers')) ?>">
             <?= $csrfField ?>
-            <p class="info-text"><i class="fa-solid fa-info-circle"></i> 将未分配老师的在职学员按顺序轮转分配给在职老师，并同步更新其全部课程的授课老师</p>
+            <p class="info-text"><i class="fa-solid fa-info-circle"></i> 将未分配老师的在职学员（含新录入/期初迁入的学员）按顺序轮转分配给在职老师，并同步更新其全部课程的授课老师；单个学员也可在学员详情 →「上课时间」页单独指定老师</p>
             <button type="submit" name="assign" class="btn btn-primary" onclick="return confirm('确定要随机分配吗？')"><i class="fa-solid fa-random"></i> 执行随机分配</button>
         </form>
     </div>
