@@ -603,6 +603,56 @@ test('上课达成率：按报课排期口径（attendanceStats，2026-12-16）'
     assert_true($wLast['key'] !== '' && $wLast['label'] !== '', '周周期应带 key/label');
 });
 
+test('达成率：日期筛选裁剪期与期内统计（2026-12-16 校长反馈）', function () {
+    $slot = ptSlot(3, '10:00:00', '11:00:00'); // 周三时段
+    $student = ptUser(1);
+    $course = ptCourse([]);
+    $mStart = date('Y-m-01');
+    $mEnd = date('Y-m-t');
+    Db::insert('student_courses', [
+        'student_id' => $student['id'], 'course_id' => $course['id'],
+        'class_time' => json_encode([(int)$slot['id']]),
+        'valid_from' => $mStart, 'valid_until' => $mEnd,
+        'teacher_id' => 0, 'tenant_id' => PT_TENANT,
+    ]);
+    // 消课落本月 1 日：筛 [03,10] 应被裁掉，筛 [01,10] 应计入
+    Db::insert('course_records', [
+        'student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => 0,
+        'record_type' => 1, 'hours' => 2, 'amount' => 0, 'remark' => 'PT筛选消课',
+        'created_at' => $mStart . ' 10:00:00', 'tenant_id' => PT_TENANT,
+    ]);
+    // [本月3日, 本月10日] 内的周三数（与 countWeekdayInRange 同口径动态算，不写死日历）
+    $wedInRange = 0;
+    for ($ts = strtotime(date('Y-m-03')); $ts <= strtotime(date('Y-m-10')); $ts = strtotime('+1 day', $ts)) {
+        if ((int)date('N', $ts) === 3) {
+            $wedInRange++;
+        }
+    }
+    // 月视图 + 筛 [03,10]：只保留当月 1 期；应上=段内周三数；实际=0（1 日消课被裁）
+    $stat = R::attendanceStats('month', 0, (int)$student['id'], date('Y-m-03'), date('Y-m-10'));
+    assert_same(1, count($stat['periods']), '筛选本月内应只保留当月 1 期');
+    assert_same(date('Y-m'), $stat['periods'][0]['key'], '保留的应为当月');
+    assert_same((float)$wedInRange, (float)$stat['periods'][0]['planned'], '应上应夹到筛选段内周三数');
+    assert_same(0.0, (float)$stat['periods'][0]['actual'], '段外消课不应计入实际');
+    // 筛 [01,10]：实际=2 计入
+    $stat2 = R::attendanceStats('month', 0, (int)$student['id'], $mStart, date('Y-m-10'));
+    assert_same(2.0, (float)$stat2['periods'][0]['actual'], '段内消课应计入实际');
+    // 只给开始日期（结束留空）：仍 1 期，到今天为止
+    $stat3 = R::attendanceStats('month', 0, (int)$student['id'], date('Y-m-03'));
+    assert_same(1, count($stat3['periods']), '只给 start 也应只保留当月');
+    // 筛选范围与序列完全无交集：返回空序列 + 全 0 汇总（前端走空态）
+    $stat4 = R::attendanceStats('month', 0, (int)$student['id'], '2020-01-05', '2020-01-10');
+    assert_same([], $stat4['periods'], '无交集应返回空序列');
+    assert_same(0.0, (float)$stat4['totals']['planned'], '无交集汇总应上=0');
+    assert_same(0.0, (float)$stat4['totals']['actual'], '无交集汇总实际=0');
+    // 周视图 + 筛今天：只保留当周 1 期
+    $statW = R::attendanceStats('week', 0, (int)$student['id'], date('Y-m-d'), date('Y-m-d'));
+    assert_same(1, count($statW['periods']), '周视图筛今天应只保留当周');
+    // 非法日期串按空处理：退化为不筛选（12 期）
+    $statBad = R::attendanceStats('month', 0, (int)$student['id'], 'bad-date', '');
+    assert_same(12, count($statBad['periods']), '非法日期应按未筛选处理');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = tempnam(sys_get_temp_dir(), 'p11ccookie');

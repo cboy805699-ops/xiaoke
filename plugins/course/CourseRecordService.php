@@ -994,10 +994,18 @@ final class CourseRecordService
      *
      * @return array{unit:string, periods:list<array{key:string,label:string,planned:float,actual:float,rate:float|null}>, totals:array{planned:float,actual:float}}
      */
-    public static function attendanceStats(string $unit, int $teacherId = 0, int $studentId = 0): array
+    public static function attendanceStats(string $unit, int $teacherId = 0, int $studentId = 0, string $startDate = '', string $endDate = ''): array
     {
         $unit = in_array($unit, ['week', 'month', 'year'], true) ? $unit : 'month';
         $today = date('Y-m-d');
+
+        // 日期筛选（2026-12-16 校长反馈）：筛选时间段之外的期不画；期内统计也夹进筛选范围
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+            $startDate = '';
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
+            $endDate = '';
+        }
 
         // ---- 周期区间（旧→新均为周一起）----
         $periods = [];
@@ -1036,6 +1044,18 @@ final class CourseRecordService
         }
         $spanStart = $periods[0]['start'];
         $spanEnd = $periods[count($periods) - 1]['end'];
+
+        // 只保留与筛选时间段有交集的期；期内分母（应上）/分子（实际）统一夹到筛选范围。
+        // 无交集（筛选完全落在序列之外）时返回空序列，前端显示空态。
+        if ($startDate !== '' || $endDate !== '') {
+            $periods = array_values(array_filter($periods, static function (array $p) use ($startDate, $endDate): bool {
+                return ($startDate === '' || $p['end'] >= $startDate)
+                    && ($endDate === '' || $p['start'] <= $endDate);
+            }));
+        }
+        if ($periods === []) {
+            return ['unit' => $unit, 'periods' => [], 'totals' => ['planned' => 0.0, 'actual' => 0.0]];
+        }
 
         // ---- 实际消课：全跨度一次取回，PHP 按期分桶 ----
         $actualWhere = 'cr.record_type = ? AND cr.course_id > 0
@@ -1114,6 +1134,12 @@ final class CourseRecordService
             foreach ($periods as $p) {
                 $from = max($effFrom, $p['start']);
                 $to = min($p['end'], $today);
+                if ($startDate !== '') {
+                    $from = max($from, $startDate);
+                }
+                if ($endDate !== '') {
+                    $to = min($to, $endDate);
+                }
                 if ($effUntil !== '') {
                     $to = min($to, $effUntil);
                 }
@@ -1131,8 +1157,13 @@ final class CourseRecordService
         $out = [];
         foreach ($periods as $p) {
             $actual = 0.0;
+            $ps = $startDate !== '' ? max($p['start'], $startDate) : $p['start'];
+            $pe = min($p['end'], $today);
+            if ($endDate !== '') {
+                $pe = min($pe, $endDate);
+            }
             foreach ($actualByDay as $day => $h) {
-                if ($day >= $p['start'] && $day <= min($p['end'], $today)) {
+                if ($day >= $ps && $day <= $pe) {
                     $actual += $h;
                 }
             }

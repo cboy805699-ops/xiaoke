@@ -56,6 +56,7 @@ admin_layout_flash($flash);
 .cr-rate-unit:hover { color: var(--xk-primary-hover); text-decoration: none; }
 .cr-rate-unit.is-on { background: var(--xk-primary); color: #fff; box-shadow: 0 1px 4px rgba(78,115,223,.35); }
 .cr-rate-sum { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 12px; font-size: 12px; color: #64748b; }
+.cr-rate-range { margin: -4px 0 10px; font-size: 12px; color: #94a3b8; }
 .cr-rate-sum strong { font-size: 16px; color: var(--xk-text); margin-left: 2px; }
 .cr-rate-sum .cr-rate-pct { color: var(--xk-success); }
 .cr-rate-chart-wrap { position: relative; width: 100%; max-width: 900px; margin: 0 auto; }
@@ -235,6 +236,9 @@ admin_layout_flash($flash);
                 <a class="cr-rate-unit<?= $statUnit === 'year' ? ' is-on' : '' ?>" href="<?= $e($filterUrl(['stat_unit' => 'year'])) ?>">年</a>
             </div>
         </div>
+        <?php if ($startDate !== '' || $endDate !== ''): ?>
+        <div class="cr-rate-range">已按筛选时间段显示：<?= $e($startDate !== '' ? $startDate : '最早') ?> ~ <?= $e($endDate !== '' ? $endDate : '今天') ?></div>
+        <?php endif; ?>
         <?php $attAllZero = (float)$attendance['totals']['planned'] <= 0 && (float)$attendance['totals']['actual'] <= 0; ?>
         <div class="cr-rate-sum">
             <span>应上 <strong><?= e((string)R::hours((float)$attendance['totals']['planned'])) ?></strong> 节</span>

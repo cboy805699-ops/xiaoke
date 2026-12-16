@@ -535,7 +535,9 @@ final class CourseRecordController
         $attendance = R::attendanceStats(
             $statUnit,
             $isTeacher ? $uid : $teacherId,
-            $isStudent ? $uid : $filterStudentId
+            $isStudent ? $uid : $filterStudentId,
+            $startDate,
+            $endDate
         );
 
         $pageTitle = $isStudent ? '我的消课' : '消课记录';
