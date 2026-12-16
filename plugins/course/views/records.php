@@ -790,6 +790,8 @@ admin_layout_flash($flash);
     var chartType = 'barline';
     // 默认只显示达成率线，应上/实际上点击叠加（2026-12-16 校长裁定）；切图型保留勾选状态
     var legendSel = {'应上': false, '实际上': false, '达成率': true};
+    // 达成率图专属配色（2026-12-16 校长反馈「别太像表格」）：脱离品牌蓝，灰/青/绿三色区分计划与实际
+    var C = { plannedEnd: '#cbd5e1', planned: '#94a3b8', actualEnd: '#22d3ee', actual: '#0891b2', rate: '#10b981' };
 
     function legendOpt(t) {
         return Object.assign(XkCharts.legend(t), {
@@ -866,16 +868,16 @@ admin_layout_flash($flash);
                 series: [
                     { name: '应上', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5,
                       data: att.periods.map(function (p) { return p.planned; }),
-                      lineStyle: { width: 2.5, color: t.primaryEnd }, itemStyle: { color: t.primaryEnd },
-                      areaStyle: { color: XkCharts.gradArea(t.primarySoft, 'rgba(120,140,220,0)') } },
+                      lineStyle: { width: 2.5, color: C.planned }, itemStyle: { color: C.planned },
+                      areaStyle: { color: XkCharts.gradArea('rgba(148,163,184,0.25)', 'rgba(148,163,184,0)') } },
                     { name: '实际上', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5,
                       data: att.periods.map(function (p) { return p.actual; }),
-                      lineStyle: { width: 2.5, color: t.primary }, itemStyle: { color: t.primary },
-                      areaStyle: { color: XkCharts.gradArea('rgba(78,115,223,0.35)', 'rgba(78,115,223,0)') } },
+                      lineStyle: { width: 2.5, color: C.actual }, itemStyle: { color: C.actual },
+                      areaStyle: { color: XkCharts.gradArea('rgba(8,145,178,0.30)', 'rgba(8,145,178,0)') } },
                     { name: '达成率', type: 'line', yAxisIndex: 1, smooth: true, symbol: 'circle', symbolSize: 5,
                       data: att.periods.map(function (p) { return p.rate; }), spanGaps: true, z: 5,
-                      lineStyle: { width: 2.5, color: t.success, type: 'dashed', shadowColor: t.success, shadowBlur: t.dark ? 12 : 0 },
-                      itemStyle: { color: t.success } }
+                      lineStyle: { width: 2.5, color: C.rate, type: 'dashed', shadowColor: C.rate, shadowBlur: t.dark ? 12 : 0 },
+                      itemStyle: { color: C.rate } }
                 ]
             };
         } else {
@@ -893,14 +895,14 @@ admin_layout_flash($flash);
                 series: [
                     { name: '应上', type: 'bar', barMaxWidth: 20, itemStyle: { borderRadius: [4, 4, 0, 0] },
                       data: att.periods.map(function (p) { return p.planned; }),
-                      color: XkCharts.gradV(t.primaryEnd, t.primarySoft) },
+                      color: XkCharts.gradV(C.plannedEnd, C.planned) },
                     { name: '实际上', type: 'bar', barMaxWidth: 20, itemStyle: { borderRadius: [4, 4, 0, 0] },
                       data: att.periods.map(function (p) { return p.actual; }),
-                      color: XkCharts.gradV(t.primaryEnd, t.primary) },
+                      color: XkCharts.gradV(C.actualEnd, C.actual) },
                     { name: '达成率', type: 'line', yAxisIndex: 1, smooth: true, symbol: 'circle', symbolSize: 6,
                       data: att.periods.map(function (p) { return p.rate; }), spanGaps: true, z: 5,
-                      lineStyle: { width: 3, color: t.success, shadowColor: t.success, shadowBlur: t.dark ? 12 : 0 },
-                      itemStyle: { color: t.success } }
+                      lineStyle: { width: 3, color: C.rate, shadowColor: C.rate, shadowBlur: t.dark ? 12 : 0 },
+                      itemStyle: { color: C.rate } }
                 ]
             };
         }
