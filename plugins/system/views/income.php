@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 admin_layout_header('收入统计', '系统');
 admin_layout_flash($flash);
 $e = 'htmlspecialchars';
+use \Plugin\course\CourseRecordService as R;
 ?>
 <style>
 /* 旧 css/income_stats.css token 化等价实现 */
@@ -113,7 +114,7 @@ $e = 'htmlspecialchars';
   <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th class="num">课时</th><th class="num">金额</th><th data-mhide>操作人</th></tr></thead><tbody>
   <?php foreach ($stats['recharges'] as $r): ?>
     <tr><td><?= $e($r['created_at']) ?></td><td><?= $e($r['student_name']) ?></td><td><?= $e($r['course_name']) ?></td>
-      <td class="num"><?= $e($r['hours']) ?></td><td class="num"><?= $e($r['amount']) ?></td><td><?= $e($r['operator_name'] ?? '') ?></td></tr>
+      <td class="num"><?= $e(R::hours((float)$r['hours'])) ?></td><td class="num"><?= $e($r['amount']) ?></td><td><?= $e($r['operator_name'] ?? '') ?></td></tr>
   <?php endforeach; ?></tbody></table>
 </div>
 <div class="is-record-card">
