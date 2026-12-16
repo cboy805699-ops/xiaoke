@@ -473,6 +473,17 @@ final class CourseRecordController
             $teacherNameMap[(int)$t['id']] = $t['real_name'];
         }
 
+        // ---- 上课达成率（2026-12-16：按报课排期口径；周/月/年切换） ----
+        $statUnit = (string)$req->query('stat_unit', 'month');
+        if (!in_array($statUnit, ['week', 'month', 'year'], true)) {
+            $statUnit = 'month';
+        }
+        $attendance = R::attendanceStats(
+            $statUnit,
+            $isTeacher ? $uid : $teacherId,
+            $isStudent ? $uid : $filterStudentId
+        );
+
         $pageTitle = $isStudent ? '我的消课' : '消课记录';
         Response::html(view('course::records', [
             'pageTitle' => $pageTitle,
@@ -481,6 +492,8 @@ final class CourseRecordController
             'isAdmin' => $isAdmin,
             'role' => $role,
             'uid' => $uid,
+            'statUnit' => $statUnit,
+            'attendance' => $attendance,
             'teacherId' => $teacherId,
             'filterStudentId' => $filterStudentId,
             'filterStudentName' => $filterStudentName,

@@ -208,6 +208,33 @@ test('收支统计：日期钳制与净收入口径', function (): void {
     assert_true(count($s['courses']) >= 0, '课程下拉应可用');
 });
 
+test('收支趋势：月度/年度对比口径（incomeTrends）', function (): void {
+    $t = S::incomeTrends(0);
+    assert_same(12, count($t['months']), '月度应固定近 12 个月');
+    assert_same(date('Y-m'), $t['months'][11]['ym'], '最后一期应为当月');
+    assert_same(date('Y-m', strtotime('-11 months')), $t['months'][0]['ym'], '首期应为 11 个月前');
+    // 当月实收应与 DB 直查一致
+    $dbCur = (float)Db::scalar(
+        "SELECT COALESCE(SUM(amount),0) FROM course_records WHERE record_type = 2
+         AND DATE_FORMAT(created_at, '%Y-%m') = ?" . S::tenantAnd(),
+        [date('Y-m')]
+    );
+    assert_same($dbCur, (float)$t['months'][11]['recharge'], '当月实收应与直查一致');
+    foreach (array_merge($t['months'], $t['years']) as $row) {
+        assert_same(
+            round((float)$row['recharge'] - (float)$row['refund'] - (float)$row['commission'], 2),
+            round((float)$row['net'], 2),
+            '净收入应等于 实收−退费−佣金'
+        );
+    }
+    assert_true(count($t['years']) >= 1, '年度至少含当年');
+    assert_same((string)date('Y'), $t['years'][count($t['years']) - 1]['y'], '年度最后一项应为当年');
+    // 课程筛选口径：指定不存在课程时应全为 0（佣金不筛课程，但实收为 0 → 净收入 = -佣金）
+    $t2 = S::incomeTrends(999999);
+    $sumRec = array_sum(array_map(static fn($m) => (float)$m['recharge'], $t2['months']));
+    assert_same(0.0, $sumRec, '不存在课程筛选下实收应为 0');
+});
+
 test('订阅：配置保存与批量端点参数校验', function (): void {
     $data = S::subscribeData(7);
     assert_true(is_array($data['defs']) && $data['defs'] !== [], '模板定义应存在');

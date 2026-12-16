@@ -976,4 +976,193 @@ final class CourseRecordService
     {
         return Db::select('SELECT * FROM class_times WHERE 1=1' . self::tenantAnd() . ' ORDER BY day_of_week, start_time');
     }
+
+    // ================= 上课达成率统计（2026-12-16 用户需求） =================
+
+    /**
+     * 上课达成率（按报课排期口径，用户已确认）：
+     *  - 应上课时（分母）= 学生报课（student_courses.class_time 引用 class_times）在报课有效期
+     *    内的每个上课日计 1 节：仅统计报课引用且启用（status=1）的时段的星期几；
+     *    报课生效起点 = valid_from（缺省取报课 created_at 日期），终点 = valid_until（缺省不限）；
+     *    未来日期不计（含当期未到的部分）。
+     *  - 实际消课（分子）= course_records record_type=1 的 hours 合计（按记录日归期），
+     *    与消课记录列表同口径：course_id>0 且排除「取消赠课 #」「退费」类特殊记录。
+     *  - 达成率 = 实际 ÷ 应上 × 100（应上为 0 时不计率，显示为空）。
+     *
+     * 周期（unit）：week=近12周（周一起）、month=近12个月（含当月）、year=近6年（含当年）；
+     * teacherId/studentId 过滤同时作用于分母（student_courses）与分子（course_records）。
+     *
+     * @return array{unit:string, periods:list<array{key:string,label:string,planned:float,actual:float,rate:float|null}>, totals:array{planned:float,actual:float}}
+     */
+    public static function attendanceStats(string $unit, int $teacherId = 0, int $studentId = 0): array
+    {
+        $unit = in_array($unit, ['week', 'month', 'year'], true) ? $unit : 'month';
+        $today = date('Y-m-d');
+
+        // ---- 周期区间（旧→新均为周一起）----
+        $periods = [];
+        if ($unit === 'week') {
+            $mondayTs = strtotime('monday this week');
+            for ($i = 11; $i >= 0; $i--) {
+                $start = date('Y-m-d', strtotime("-{$i} week", $mondayTs));
+                $periods[] = [
+                    'key' => $start,
+                    'label' => date('n.j', strtotime($start)),
+                    'start' => $start,
+                    'end' => date('Y-m-d', strtotime('+6 days', strtotime($start))),
+                ];
+            }
+        } elseif ($unit === 'month') {
+            for ($i = 11; $i >= 0; $i--) {
+                $start = date('Y-m-01', strtotime("-{$i} months"));
+                $periods[] = [
+                    'key' => substr($start, 0, 7),
+                    'label' => date('Y年n月', strtotime($start)),
+                    'start' => $start,
+                    'end' => date('Y-m-t', strtotime($start)),
+                ];
+            }
+        } else {
+            for ($i = 5; $i >= 0; $i--) {
+                $y = (int)date('Y') - $i;
+                $periods[] = [
+                    'key' => (string)$y,
+                    'label' => $y . '年',
+                    'start' => $y . '-01-01',
+                    'end' => $y . '-12-31',
+                ];
+            }
+        }
+        $spanStart = $periods[0]['start'];
+        $spanEnd = $periods[count($periods) - 1]['end'];
+
+        // ---- 实际消课：全跨度一次取回，PHP 按期分桶 ----
+        $actualWhere = 'cr.record_type = ? AND cr.course_id > 0
+            AND (cr.remark IS NULL OR (cr.remark NOT LIKE \'取消赠课 #%\' AND cr.remark NOT LIKE \'%退费%\'))'
+            . self::tenantAnd('cr');
+        $actualParams = [self::RECORD_TYPE_DEDUCT];
+        if ($teacherId > 0) {
+            $actualWhere .= ' AND cr.teacher_id = ?';
+            $actualParams[] = $teacherId;
+        }
+        if ($studentId > 0) {
+            $actualWhere .= ' AND cr.student_id = ?';
+            $actualParams[] = $studentId;
+        }
+        $actualRows = Db::select(
+            "SELECT DATE(cr.created_at) AS d, COALESCE(SUM(cr.hours), 0) AS h
+             FROM course_records cr
+             WHERE {$actualWhere} AND DATE(cr.created_at) BETWEEN ? AND ?
+             GROUP BY DATE(cr.created_at)",
+            array_merge($actualParams, [$spanStart, $spanEnd])
+        );
+        $actualByDay = [];
+        foreach ($actualRows as $r) {
+            $actualByDay[(string)$r['d']] = (float)$r['h'];
+        }
+
+        // ---- 应上课时：报课 × 时段星期 × 期内出现次数 ----
+        $scWhere = "sc.class_time IS NOT NULL AND sc.class_time NOT IN ('', '[]', 'null')" . self::tenantAnd('sc');
+        $scParams = [];
+        if ($teacherId > 0) {
+            $scWhere .= ' AND sc.teacher_id = ?';
+            $scParams[] = $teacherId;
+        }
+        if ($studentId > 0) {
+            $scWhere .= ' AND sc.student_id = ?';
+            $scParams[] = $studentId;
+        }
+        $enrollments = Db::select(
+            "SELECT sc.student_id, sc.class_time, sc.valid_from, sc.valid_until, sc.created_at
+             FROM student_courses sc WHERE {$scWhere}",
+            $scParams
+        );
+        $slotWeekday = [];
+        foreach (
+            Db::select('SELECT id, day_of_week FROM class_times WHERE status = 1' . self::tenantAnd(), []) as $slot
+        ) {
+            $slotWeekday[(int)$slot['id']] = (int)$slot['day_of_week'];
+        }
+
+        // 每条报课的「星期几集合」与有效期；按期累加每周该星期几的出现天数
+        $planned = array_fill_keys(array_column($periods, 'key'), 0.0);
+        foreach ($enrollments as $sc) {
+            $ids = json_decode((string)$sc['class_time'], true);
+            if (!is_array($ids)) {
+                continue;
+            }
+            $weekdays = [];
+            foreach ($ids as $id) {
+                $w = $slotWeekday[(int)$id] ?? 0;
+                if ($w >= 1 && $w <= 7) {
+                    $weekdays[$w] = true;
+                }
+            }
+            if ($weekdays === []) {
+                continue;
+            }
+            $createdDay = substr((string)$sc['created_at'], 0, 10);
+            $effFrom = (string)($sc['valid_from'] ?? '');
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $effFrom)) {
+                $effFrom = $createdDay;
+            }
+            $effUntil = (string)($sc['valid_until'] ?? '');
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $effUntil)) {
+                $effUntil = '';
+            }
+            foreach ($periods as $p) {
+                $from = max($effFrom, $p['start']);
+                $to = min($p['end'], $today);
+                if ($effUntil !== '') {
+                    $to = min($to, $effUntil);
+                }
+                if ($to < $from) {
+                    continue;
+                }
+                foreach (array_keys($weekdays) as $w) {
+                    $planned[$p['key']] += self::countWeekdayInRange($from, $to, $w);
+                }
+            }
+        }
+
+        // ---- 汇总产出 ----
+        $totals = ['planned' => 0.0, 'actual' => 0.0];
+        $out = [];
+        foreach ($periods as $p) {
+            $actual = 0.0;
+            foreach ($actualByDay as $day => $h) {
+                if ($day >= $p['start'] && $day <= min($p['end'], $today)) {
+                    $actual += $h;
+                }
+            }
+            $plannedN = (float)$planned[$p['key']];
+            $totals['planned'] += $plannedN;
+            $totals['actual'] += $actual;
+            $out[] = [
+                'key' => $p['key'],
+                'label' => $p['label'],
+                'planned' => $plannedN,
+                'actual' => $actual,
+                'rate' => $plannedN > 0 ? round($actual / $plannedN * 100, 1) : null,
+            ];
+        }
+        return ['unit' => $unit, 'periods' => $out, 'totals' => $totals];
+    }
+
+    /** 区间 [from,to] 内星期几（ISO 1-7，周一起）出现的天数 */
+    private static function countWeekdayInRange(string $from, string $to, int $weekday): float
+    {
+        $fromTs = strtotime($from);
+        $toTs = strtotime($to);
+        if ($fromTs === false || $toTs === false || $toTs < $fromTs) {
+            return 0.0;
+        }
+        $fromW = (int)date('N', $fromTs);
+        $offset = ($weekday - $fromW + 7) % 7;
+        $first = $fromTs + $offset * 86400;
+        if ($first > $toTs) {
+            return 0.0;
+        }
+        return (float)(intdiv($toTs - $first, 7 * 86400) + 1);
+    }
 }

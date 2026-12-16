@@ -21,14 +21,15 @@ $crDay = static function ($day): string {
     return $ts ? date('Y.n.j', $ts) : (string)$day;
 };
 
-// 构造带筛选参数的列表 URL（旧 buildFilterUrl）
-$filterUrl = static function (array $extra = []) use ($teacherId, $startDate, $endDate, $studentSearch, $filterStudentId, $listUrl): string {
+// 构造带筛选参数的列表 URL（旧 buildFilterUrl）；stat_unit 随链保持达成率周期
+$filterUrl = static function (array $extra = []) use ($teacherId, $startDate, $endDate, $studentSearch, $filterStudentId, $statUnit, $listUrl): string {
     $params = array_filter([
         'teacher_id' => $teacherId > 0 ? $teacherId : 0,
         'start_date' => $startDate,
         'end_date' => $endDate,
         'student_search' => $studentSearch,
         'student_id' => $filterStudentId > 0 ? $filterStudentId : 0,
+        'stat_unit' => $statUnit,
     ], static fn($v) => $v !== 0 && $v !== '');
     return $listUrl . (str_contains($listUrl, '?') ? '&' : '?') . http_build_query(array_merge($params, $extra));
 };
@@ -43,6 +44,23 @@ $today = date('Y-m-d');
 admin_layout_header($pageTitle, '教务', '', false, '/assets/portal/css/pages/list_pages.css?v=pages-1');
 admin_layout_flash($flash);
 ?>
+<style>
+/* 上课达成率面板（2026-12-16）：与 cr-stats 卡形态一致 */
+.cr-rate-card { background: var(--xk-surface); border-radius: 12px; padding: 14px 16px 16px; box-shadow: var(--xk-shadow); border: 1px solid #eef0f3; margin: 0 0 12px; }
+.cr-rate-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cr-rate-title { font-size: 15px; font-weight: 700; color: var(--xk-text); }
+.cr-rate-title i { color: var(--xk-primary-hover); margin-right: 6px; }
+.cr-rate-units { display: inline-flex; background: #f2f4f8; border-radius: 999px; padding: 3px; gap: 2px; }
+.cr-rate-unit { display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #64748b; text-decoration: none; }
+.cr-rate-unit:hover { color: var(--xk-primary-hover); text-decoration: none; }
+.cr-rate-unit.is-on { background: var(--xk-primary); color: #fff; box-shadow: 0 1px 4px rgba(78,115,223,.35); }
+.cr-rate-sum { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 12px; font-size: 12px; color: #64748b; }
+.cr-rate-sum strong { font-size: 16px; color: var(--xk-text); margin-left: 2px; }
+.cr-rate-sum .cr-rate-pct { color: var(--xk-success); }
+.cr-rate-chart-wrap { position: relative; width: 100%; max-width: 860px; margin: 0 auto; }
+.cr-rate-empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 26px 0 18px; }
+@media (max-width: 480px) { .cr-rate-chart-wrap canvas { min-height: 190px; } .cr-rate-sum { gap: 12px; } }
+</style>
 
 <div class="lp">
     <div class="lp-bar msg-bar">
@@ -142,6 +160,29 @@ admin_layout_flash($flash);
         <a class="cr-chip is-clear" href="<?= $e($listUrl) ?>">清除全部</a>
     </div>
     <?php endif; ?>
+
+    <?php /* 上课达成率（2026-12-16：按报课排期口径，周/月/年切换，跟随当前老师/学生筛选） */ ?>
+    <div class="cr-rate-card">
+        <div class="cr-rate-hd">
+            <div class="cr-rate-title"><i class="fa-solid fa-gauge-high"></i>上课达成率</div>
+            <div class="cr-rate-units">
+                <a class="cr-rate-unit<?= $statUnit === 'week' ? ' is-on' : '' ?>" href="<?= $e($filterUrl(['stat_unit' => 'week'])) ?>">周</a>
+                <a class="cr-rate-unit<?= $statUnit === 'month' ? ' is-on' : '' ?>" href="<?= $e($filterUrl(['stat_unit' => 'month'])) ?>">月</a>
+                <a class="cr-rate-unit<?= $statUnit === 'year' ? ' is-on' : '' ?>" href="<?= $e($filterUrl(['stat_unit' => 'year'])) ?>">年</a>
+            </div>
+        </div>
+        <?php $attAllZero = (float)$attendance['totals']['planned'] <= 0 && (float)$attendance['totals']['actual'] <= 0; ?>
+        <div class="cr-rate-sum">
+            <span>应上 <strong><?= e((string)R::hours((float)$attendance['totals']['planned'])) ?></strong> 节</span>
+            <span>实际上 <strong><?= e((string)R::hours((float)$attendance['totals']['actual'])) ?></strong> 节</span>
+            <span>平均达成率 <strong class="cr-rate-pct"><?= (float)$attendance['totals']['planned'] > 0 ? e((string)round((float)$attendance['totals']['actual'] / (float)$attendance['totals']['planned'] * 100, 1)) . '%' : '—' ?></strong></span>
+        </div>
+        <?php if ($attAllZero): ?>
+        <div class="cr-rate-empty">当前筛选下暂无排课与消课数据</div>
+        <?php else: ?>
+        <div class="cr-rate-chart-wrap"><canvas id="crRateChart" height="220"></canvas></div>
+        <?php endif; ?>
+    </div>
 
     <div class="cr-cal" id="crCalendar">
         <div class="cr-cal-hd">
@@ -663,5 +704,60 @@ admin_layout_flash($flash);
     }
 })();
 </script>
+
+<?php if (!$attAllZero): ?>
+<script src="/assets/portal/js/vendor/chart.umd.min.js"></script>
+<script>
+(function () {
+    var att = <?= json_encode($attendance, JSON_UNESCAPED_UNICODE) ?>;
+    if (typeof Chart === 'undefined' || !att || !att.periods || !att.periods.length) return;
+    var css = getComputedStyle(document.documentElement);
+    var v = function (name, fb) { return (css.getPropertyValue(name) || '').trim() || fb; };
+    var C = {
+        primary: v('--xk-primary', '#4e73df'),
+        success: v('--xk-success', '#1cc88a'),
+        muted: v('--xk-text-muted', '#8a94a6'),
+        grid: 'rgba(130,140,160,0.14)'
+    };
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
+    Chart.defaults.color = C.muted;
+
+    var labels = att.periods.map(function (p) { return p.label; });
+    new Chart(document.getElementById('crRateChart'), {
+        data: {
+            labels: labels,
+            datasets: [
+                { type: 'bar', label: '应上（节）', data: att.periods.map(function (p) { return p.planned; }), backgroundColor: 'rgba(78,115,223,0.28)', borderRadius: 4, maxBarThickness: 22, order: 3 },
+                { type: 'bar', label: '实际上（节）', data: att.periods.map(function (p) { return p.actual; }), backgroundColor: C.primary, borderRadius: 4, maxBarThickness: 22, order: 2 },
+                { type: 'line', label: '达成率（%）', data: att.periods.map(function (p) { return p.rate; }), borderColor: C.success, backgroundColor: C.success, borderWidth: 2.5, pointRadius: 3, pointHoverRadius: 5, tension: 0.35, fill: false, yAxisID: 'y2', spanGaps: true, order: 1 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 16 } },
+                tooltip: {
+                    backgroundColor: 'rgba(30,36,48,0.92)', padding: 10, cornerRadius: 8, titleFont: { weight: '700' },
+                    callbacks: {
+                        label: function (c) {
+                            if (c.dataset.yAxisID === 'y2') {
+                                return ' 达成率：' + (c.parsed.y === null ? '—' : c.parsed.y + '%');
+                            }
+                            return ' ' + c.dataset.label + '：' + c.parsed.y;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 10 } },
+                y: { beginAtZero: true, grid: { color: C.grid } },
+                y2: { beginAtZero: true, position: 'right', grid: { display: false }, max: 120, ticks: { callback: function (v2) { return v2 + '%'; } } }
+            }
+        }
+    });
+})();
+</script>
+<?php endif; ?>
 
 <?php student_admin_footer(); ?>

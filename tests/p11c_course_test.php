@@ -536,6 +536,73 @@ test('上课时间管理写操作：新增/启停/删除（LIKE 模糊占用判�
     assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM class_times WHERE id = ?', [$added]), '删除应成功');
 });
 
+test('上课达成率：按报课排期口径（attendanceStats，2026-12-16）', function (): void {
+    $lmStart = date('Y-m-01', strtotime('-1 month'));
+    $lmEnd = date('Y-m-t', strtotime('-1 month'));
+    $key = substr($lmStart, 0, 7);
+    // 上个月每周三出现次数 + 首个周三日期
+    $wedCount = 0;
+    $firstWed = '';
+    for ($ts = strtotime($lmStart); $ts <= strtotime($lmEnd); $ts = strtotime('+1 day', $ts)) {
+        if ((int)date('N', $ts) === 3) {
+            $wedCount++;
+            if ($firstWed === '') {
+                $firstWed = date('Y-m-d', $ts);
+            }
+        }
+    }
+    $slot = ptSlot(3, '10:00:00', '11:00:00'); // 周三时段
+    $student = ptUser(1);
+    $teacher = ptUser(2);
+    $course = ptCourse(['teacher_id' => $teacher['id']]);
+    Db::insert('student_courses', [
+        'student_id' => $student['id'], 'course_id' => $course['id'],
+        'class_time' => json_encode([(int)$slot['id']]),
+        'valid_from' => $lmStart, 'valid_until' => $lmEnd,
+        'teacher_id' => $teacher['id'], 'tenant_id' => PT_TENANT,
+    ]);
+    // 实际消课：周三 2 节；另一条「退费」remark 记录应被口径排除
+    Db::insert('course_records', [
+        'student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => $teacher['id'],
+        'record_type' => 1, 'hours' => 2, 'amount' => 0, 'remark' => 'PT达成率消课',
+        'created_at' => $firstWed . ' 10:00:00', 'tenant_id' => PT_TENANT,
+    ]);
+    Db::insert('course_records', [
+        'student_id' => $student['id'], 'course_id' => $course['id'], 'teacher_id' => $teacher['id'],
+        'record_type' => 1, 'hours' => 5, 'amount' => 0, 'remark' => '退费',
+        'created_at' => $firstWed . ' 11:00:00', 'tenant_id' => PT_TENANT,
+    ]);
+    // 学生过滤下精确断言（隔离 demo 真实数据）
+    $stat = R::attendanceStats('month', 0, (int)$student['id']);
+    assert_same(12, count($stat['periods']), '月视图应 12 期');
+    $period = null;
+    foreach ($stat['periods'] as $p) {
+        if ($p['key'] === $key) {
+            $period = $p;
+        }
+    }
+    assert_true($period !== null, '应含上个月周期');
+    assert_same((float)$wedCount, (float)$period['planned'], '应上=当月周三数（valid_from/until 钳制）');
+    assert_same(2.0, (float)$period['actual'], '实际=2（退费类记录排除）');
+    assert_same(round(2 / $wedCount * 100, 1), (float)$period['rate'], '达成率=实际÷应上');
+    // 老师过滤（pt 老师为新 id，天然隔离）
+    $statT = R::attendanceStats('month', (int)$teacher['id']);
+    $pT = null;
+    foreach ($statT['periods'] as $p) {
+        if ($p['key'] === $key) {
+            $pT = $p;
+        }
+    }
+    assert_same((float)$wedCount, (float)($pT['planned'] ?? -1), '老师过滤应命中同一报课');
+    assert_same(2.0, (float)($pT['actual'] ?? -1), '老师过滤应命中同一消课');
+    // 周期健壮性：非法 unit 回退 month；周 12 期 / 年 6 期
+    assert_same('month', R::attendanceStats('bad')['unit'], '非法 unit 应回退 month');
+    assert_same(12, count(R::attendanceStats('week')['periods']), '周视图 12 期');
+    assert_same(6, count(R::attendanceStats('year')['periods']), '年视图 6 期');
+    $wLast = R::attendanceStats('week')['periods'][11];
+    assert_true($wLast['key'] !== '' && $wLast['label'] !== '', '周周期应带 key/label');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = tempnam(sys_get_temp_dir(), 'p11ccookie');

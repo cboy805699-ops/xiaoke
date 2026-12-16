@@ -240,8 +240,11 @@ final class SystemController
     {
         $start = trim((string)$req->query('start_date', date('Y-m-01')));
         $end = trim((string)$req->query('end_date', date('Y-m-d')));
+        $courseId = (int)$req->query('course_id', 0);
         $this->view('income', [
-            'stats' => S::incomeStats($start, $end, (int)$req->query('course_id', 0)),
+            'stats' => S::incomeStats($start, $end, $courseId),
+            // 2026-12-16 月度/年度对比图（跟随课程筛选；日期筛选仅作用于明细区）
+            'trends' => S::incomeTrends($courseId),
             'flash' => $this->flash(),
         ]);
     }

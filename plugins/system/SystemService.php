@@ -521,6 +521,102 @@ final class SystemService
         ];
     }
 
+    /**
+     * 收支趋势（2026-12-16 用户需求：月度对比 + 年度对比图）。
+     *
+     * 口径与 incomeStats 一致：净收入 = 实收 − 佣金 − 退费；course_id 筛选作用于实收/退费
+     * （佣金表无课程维度，同 incomeStats 不筛）；月度为近 12 个月（含当月，当月截至今天），
+     * 年度为有记录以来全部年份。仅统计已发生区间（当月/当年未结束部分不虚计支出侧）。
+     *
+     * @return array{months: list<array{ym:string,recharge:float,refund:float,commission:float,net:float}>, years: list<array{y:string,recharge:float,refund:float,commission:float,net:float}>}
+     */
+    public static function incomeTrends(int $courseId): array
+    {
+        $courseAnd = $courseId > 0 ? ' AND cr.course_id = ' . $courseId : '';
+        $spanStart = date('Y-m-01', strtotime('-11 months'));
+        $today = date('Y-m-d');
+
+        // 一次分组查询取全跨度，再在 PHP 侧按月/年分桶（避免逐月 12 次查询）
+        $rec = Db::select(
+            "SELECT DATE_FORMAT(cr.created_at, '%Y-%m') AS ym, DATE_FORMAT(cr.created_at, '%Y') AS y,
+                    COALESCE(SUM(cr.amount), 0) AS total
+             FROM course_records cr
+             WHERE cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?"
+            . self::tenantAnd('cr') . $courseAnd . '
+             GROUP BY ym, y',
+            [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $spanStart, $today]
+        );
+        $ref = Db::select(
+            "SELECT DATE_FORMAT(cr.created_at, '%Y-%m') AS ym, DATE_FORMAT(cr.created_at, '%Y') AS y,
+                    COALESCE(SUM(cr.amount), 0) AS total
+             FROM course_records cr
+             WHERE cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?"
+            . self::tenantAnd('cr') . $courseAnd . '
+             GROUP BY ym, y',
+            [\Plugin\course\CourseRecordService::RECORD_TYPE_REFUND, $spanStart, $today]
+        );
+        $com = Db::select(
+            "SELECT DATE_FORMAT(c.created_at, '%Y-%m') AS ym, DATE_FORMAT(c.created_at, '%Y') AS y,
+                    COALESCE(SUM(c.amount), 0) AS total
+             FROM commissions c
+             WHERE DATE(c.created_at) BETWEEN ? AND ?" . self::tenantAnd('c') . '
+             GROUP BY ym, y',
+            [$spanStart, $today]
+        );
+        $pick = static function (array $rows): array {
+            $m = [];
+            $y = [];
+            foreach ($rows as $r) {
+                $m[(string)$r['ym']] = (float)$r['total'];
+                $y[(string)$r['y']] = (float)$r['total'];
+            }
+            return [$m, $y];
+        };
+        [$recM, $recY] = $pick($rec);
+        [$refM, $refY] = $pick($ref);
+        [$comM, $comY] = $pick($com);
+
+        $months = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $ym = date('Y-m', strtotime("-{$i} months"));
+            $recharge = $recM[$ym] ?? 0.0;
+            $refund = $refM[$ym] ?? 0.0;
+            $commission = $comM[$ym] ?? 0.0;
+            $months[] = [
+                'ym' => $ym,
+                'recharge' => $recharge,
+                'refund' => $refund,
+                'commission' => $commission,
+                'net' => $recharge - $refund - $commission,
+            ];
+        }
+
+        // 年度：从最早记录年份到当前年（无记录时至少返回当年）
+        $minY = (int)date('Y');
+        foreach ([$recY, $refY, $comY] as $map) {
+            foreach (array_keys($map) as $y) {
+                if (ctype_digit((string)$y) && (int)$y > 2000 && (int)$y < $minY) {
+                    $minY = (int)$y;
+                }
+            }
+        }
+        $years = [];
+        for ($y = $minY; $y <= (int)date('Y'); $y++) {
+            $k = (string)$y;
+            $recharge = $recY[$k] ?? 0.0;
+            $refund = $refY[$k] ?? 0.0;
+            $commission = $comY[$k] ?? 0.0;
+            $years[] = [
+                'y' => $k,
+                'recharge' => $recharge,
+                'refund' => $refund,
+                'commission' => $commission,
+                'net' => $recharge - $refund - $commission,
+            ];
+        }
+        return ['months' => $months, 'years' => $years];
+    }
+
     // ================= 订阅消息管理 =================
 
     public static function subscribeData(int $days): array

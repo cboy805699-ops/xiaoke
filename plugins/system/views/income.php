@@ -35,6 +35,8 @@ $e = 'htmlspecialchars';
 .is-stat-label { font-size: 11px; opacity: 0.9; }
 .is-record-card { background: var(--xk-surface); margin: 0 0 12px; border-radius: 10px; padding: 15px; box-shadow: var(--xk-shadow); border: 1px solid #eef0f3; }
 .is-card-title { font-size: 15px; font-weight: 700; color: var(--xk-text); margin-bottom: 12px; }
+.is-chart-wrap { position: relative; width: 100%; max-width: 860px; margin: 0 auto; }
+@media (max-width: 480px) { .is-chart-wrap { max-width: 100%; } canvas { min-height: 200px; } }
 </style>
 <div class="is-filter-card">
   <form method="GET">
@@ -72,6 +74,14 @@ $e = 'htmlspecialchars';
   </div>
 </div>
 <div class="is-record-card">
+  <div class="is-card-title"><i class="fa-solid fa-chart-column" style="color:var(--xk-primary-hover);margin-right:6px;"></i>月度对比（近 12 个月<?= (int)$stats['course_id'] > 0 ? ' · 按所选课程' : '' ?>）</div>
+  <div class="is-chart-wrap"><canvas id="isMonthChart" height="230"></canvas></div>
+</div>
+<div class="is-record-card">
+  <div class="is-card-title"><i class="fa-solid fa-chart-line" style="color:var(--xk-primary-hover);margin-right:6px;"></i>年度对比（历年汇总<?= (int)$stats['course_id'] > 0 ? ' · 按所选课程' : '' ?>）</div>
+  <div class="is-chart-wrap"><canvas id="isYearChart" height="230"></canvas></div>
+</div>
+<div class="is-record-card">
   <div class="is-card-title">充值记录（<?= count($stats['recharges']) ?>）</div>
   <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th>课时</th><th>金额</th><th>操作人</th></tr></thead><tbody>
   <?php foreach ($stats['recharges'] as $r): ?>
@@ -94,4 +104,75 @@ $e = 'htmlspecialchars';
     <tr><td><?= $e($c['created_at']) ?></td><td><?= $e($c['referrer_name']) ?></td><td><?= $e($c['type_name']) ?></td><td class="num"><?= $e($c['amount']) ?></td></tr>
   <?php endforeach; ?></tbody></table>
 </div>
+<script src="/assets/portal/js/vendor/chart.umd.min.js"></script>
+<script>
+(function () {
+    var trends = <?= json_encode($trends, JSON_UNESCAPED_UNICODE) ?>;
+    if (typeof Chart === 'undefined' || !trends) return;
+    var css = getComputedStyle(document.documentElement);
+    var v = function (name, fb) { return (css.getPropertyValue(name) || '').trim() || fb; };
+    var C = {
+        primary: v('--xk-primary', '#4e73df'),
+        success: v('--xk-success', '#1cc88a'),
+        danger: v('--xk-danger', '#e74a3b'),
+        warn: v('--xk-warning', '#f6c23e'),
+        text: v('--xk-text', '#2c3e50'),
+        muted: v('--xk-text-muted', '#8a94a6'),
+        grid: 'rgba(130,140,160,0.14)'
+    };
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif';
+    Chart.defaults.color = C.muted;
+
+    function fmt(n) { return '¥' + Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 0 }); }
+    var tooltip = {
+        backgroundColor: 'rgba(30,36,48,0.92)', padding: 10, cornerRadius: 8,
+        titleFont: { weight: '700' }, callbacks: { label: function (c) { return ' ' + c.dataset.label + '：' + fmt(c.parsed.y); } }
+    };
+    var legend = { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 16 } };
+
+    // 月度对比：实收/退费/佣金 柱 + 净收入 折线
+    var mL = trends.months.map(function (m) { return m.ym.slice(2).replace('-', '.') + '月'; });
+    new Chart(document.getElementById('isMonthChart'), {
+        data: {
+            labels: mL,
+            datasets: [
+                { type: 'bar', label: '实收', data: trends.months.map(function (m) { return m.recharge; }), backgroundColor: C.primary, borderRadius: 4, maxBarThickness: 22, order: 2 },
+                { type: 'bar', label: '退费', data: trends.months.map(function (m) { return m.refund; }), backgroundColor: C.danger, borderRadius: 4, maxBarThickness: 22, order: 3 },
+                { type: 'bar', label: '佣金', data: trends.months.map(function (m) { return m.commission; }), backgroundColor: C.warn, borderRadius: 4, maxBarThickness: 22, order: 4 },
+                { type: 'line', label: '净收入', data: trends.months.map(function (m) { return m.net; }), borderColor: C.success, backgroundColor: C.success, borderWidth: 2.5, pointRadius: 3, pointHoverRadius: 5, tension: 0.35, fill: false, order: 1 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: legend, tooltip: tooltip },
+            scales: {
+                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+                y: { grid: { color: C.grid }, ticks: { callback: function (v2) { return v2 >= 10000 ? (v2 / 10000) + 'w' : v2; } } }
+            }
+        }
+    });
+
+    // 年度对比：实收 柱 + 净收入 折线
+    var yL = trends.years.map(function (y) { return y.y; });
+    new Chart(document.getElementById('isYearChart'), {
+        data: {
+            labels: yL,
+            datasets: [
+                { type: 'bar', label: '实收', data: trends.years.map(function (y) { return y.recharge; }), backgroundColor: C.primary, borderRadius: 6, maxBarThickness: 46, barPercentage: 0.55 },
+                { type: 'line', label: '净收入', data: trends.years.map(function (y) { return y.net; }), borderColor: C.success, backgroundColor: C.success, borderWidth: 2.5, pointRadius: 4, pointHoverRadius: 6, tension: 0.3, fill: false }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: legend, tooltip: tooltip },
+            scales: {
+                x: { grid: { display: false } },
+                y: { grid: { color: C.grid }, ticks: { callback: function (v2) { return v2 >= 10000 ? (v2 / 10000) + 'w' : v2; } } }
+            }
+        }
+    });
+})();
+</script>
 <?php admin_layout_footer(); ?>
