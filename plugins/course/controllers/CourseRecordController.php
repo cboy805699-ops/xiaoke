@@ -96,9 +96,10 @@ final class CourseRecordController
         $baseParams = $params;
 
         // ---- 消课排行（2026-12-16 运营报表 P1-4）：课程/老师双维度，Top10，与列表同筛选同口径 ----
+        // 金额 = 课时 × 课程价目价（估算口径，同 incomeTrends 课耗金额；2026-12-16 运营总监调整加金额）
         $rankCourses = Db::select(
             "SELECT cr.course_id AS id, COALESCE(c.name, '已删课程') AS name,
-                    COALESCE(SUM(cr.hours), 0) AS lessons, COUNT(*) AS cnt
+                    COALESCE(SUM(cr.hours), 0) AS lessons, COALESCE(SUM(cr.hours * c.price), 0) AS amount, COUNT(*) AS cnt
              FROM course_records cr
              LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
              LEFT JOIN users s ON s.id = cr.student_id
@@ -110,9 +111,10 @@ final class CourseRecordController
         );
         $rankTeachers = Db::select(
             "SELECT cr.teacher_id AS id, COALESCE(u.real_name, '未指定老师') AS name,
-                    COALESCE(SUM(cr.hours), 0) AS lessons, COUNT(*) AS cnt
+                    COALESCE(SUM(cr.hours), 0) AS lessons, COALESCE(SUM(cr.hours * c.price), 0) AS amount, COUNT(*) AS cnt
              FROM course_records cr
              LEFT JOIN users u ON u.id = cr.teacher_id
+             LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
              LEFT JOIN users s ON s.id = cr.student_id
              {$baseWhere}
              GROUP BY cr.teacher_id, u.real_name
@@ -120,6 +122,32 @@ final class CourseRecordController
              LIMIT 10",
             $baseParams
         );
+        // 排行汇总条（两维度同筛选总值一致，只查一次）：总节数/总金额/月均课耗
+        $rankTotal = Db::select(
+            "SELECT COALESCE(SUM(cr.hours), 0) AS lessons, COALESCE(SUM(cr.hours * c.price), 0) AS amount,
+                    MIN(DATE(cr.created_at)) AS mn, MAX(DATE(cr.created_at)) AS mx
+             FROM course_records cr
+             LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
+             LEFT JOIN users s ON s.id = cr.student_id
+             {$baseWhere}",
+            $baseParams
+        )[0] ?? ['lessons' => 0, 'amount' => 0, 'mn' => null, 'mx' => null];
+        $spanStart = $startDate !== '' ? $startDate : ($rankTotal['mn'] ?? null);
+        $spanEnd = $endDate !== '' ? $endDate : ($rankTotal['mx'] ?? null);
+        $spanMonths = 1;
+        if ($spanStart && $spanEnd) {
+            $ts1 = strtotime(substr((string)$spanStart, 0, 7) . '-01');
+            $ts2 = strtotime(substr((string)$spanEnd, 0, 7) . '-01');
+            if ($ts1 && $ts2) {
+                $spanMonths = max(1, (int)date('Y', $ts2) * 12 + (int)date('n', $ts2) - ((int)date('Y', $ts1) * 12 + (int)date('n', $ts1)) + 1);
+            }
+        }
+        $rankSummary = [
+            'lessons' => (float)$rankTotal['lessons'],
+            'amount' => (float)$rankTotal['amount'],
+            'months' => $spanMonths,
+            'monthly_avg' => round((float)$rankTotal['lessons'] / $spanMonths, 1),
+        ];
 
         // ---- AJAX：撤销一笔消课（旧 POST ajax_undo_deduct） ----
         if ($req->isPost() && $req->input('ajax_undo_deduct')) {
@@ -522,6 +550,7 @@ final class CourseRecordController
             'attendance' => $attendance,
             'rankCourses' => $rankCourses,
             'rankTeachers' => $rankTeachers,
+            'rankSummary' => $rankSummary,
             'teacherId' => $teacherId,
             'filterStudentId' => $filterStudentId,
             'filterStudentName' => $filterStudentName,

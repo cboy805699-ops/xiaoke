@@ -220,6 +220,16 @@ test('收支趋势：月度/年度对比口径（incomeTrends）', function (): 
         [date('Y-m')]
     );
     assert_same($dbCur, (float)$t['months'][11]['recharge'], '当月实收应与直查一致');
+    // 当月课耗金额应与直查一致（有效消课×课程价目价，2026-12-16 运营总监调整）
+    $dbCon = (float)Db::scalar(
+        "SELECT COALESCE(SUM(cr.hours * c.price), 0) FROM course_records cr
+         LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
+         WHERE cr.record_type = 1 AND cr.course_id > 0
+           AND (cr.remark IS NULL OR (cr.remark NOT LIKE '取消赠课 #%' AND cr.remark NOT LIKE '%退费%'))
+           AND DATE_FORMAT(cr.created_at, '%Y-%m') = ?" . S::tenantAnd('cr'),
+        [date('Y-m')]
+    );
+    assert_same($dbCon, (float)$t['months'][11]['consume'], '当月课耗金额应与直查一致');
     foreach (array_merge($t['months'], $t['years']) as $row) {
         assert_same(
             round((float)$row['recharge'] - (float)$row['refund'] - (float)$row['commission'], 2),

@@ -193,25 +193,32 @@ admin_layout_flash($flash);
         foreach ($rankCourses as $r) { $rankMaxCourse = max($rankMaxCourse, (float)$r['lessons']); }
         $rankMaxTeacher = 0.0;
         foreach ($rankTeachers as $r) { $rankMaxTeacher = max($rankMaxTeacher, (float)$r['lessons']); }
-        $rankRow = static function (array $rows, float $max, bool $showTeacherCol) use ($e): string {
+        $rankMoney = static fn($v): string => '¥' . number_format((float)$v, 0, '.', '');
+        $rankRow = static function (array $rows, float $max, bool $showTeacherCol) use ($e, $rankMoney): string {
             if ($rows === []) {
                 return '<div class="cr-rate-empty">当前筛选下暂无消课数据</div>';
             }
-            $html = '<table class="xk-table"><thead><tr><th style="width:34px">#</th><th>' . ($showTeacherCol ? '老师' : '课程') . '</th><th class="num">节数</th><th class="num">笔数</th><th style="width:32%">占比</th></tr></thead><tbody>';
+            $html = '<table class="xk-table"><thead><tr><th style="width:34px">#</th><th>' . ($showTeacherCol ? '老师' : '课程') . '</th><th class="num">节数</th><th class="num">金额</th><th class="num">笔数</th><th style="width:26%">占比</th></tr></thead><tbody>';
             $i = 0;
             foreach ($rows as $r) {
                 $i++;
                 $pct = $max > 0 ? round((float)$r['lessons'] / $max * 100, 1) : 0;
                 $medal = $i <= 3 ? '<i class="fa-solid fa-medal" style="color:' . ['#f59e0b', '#94a3b8', '#d97706'][$i - 1] . '"></i>' : (string)$i;
                 $html .= '<tr><td>' . $medal . '</td>'
-                    . '<td style="font-weight:600;color:var(--xk-text);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' . $e((string)$r['name']) . '</td>'
+                    . '<td style="font-weight:600;color:var(--xk-text);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' . $e((string)$r['name']) . '</td>'
                     . '<td class="num">' . $e((string)R::hours((float)$r['lessons'])) . '</td>'
+                    . '<td class="num">' . $e($rankMoney($r['amount'])) . '</td>'
                     . '<td class="num">' . (int)$r['cnt'] . '</td>'
                     . '<td><div style="background:#eef2f7;border-radius:6px;height:12px;overflow:hidden"><div style="height:12px;border-radius:6px;width:' . $pct . '%;background:linear-gradient(90deg,var(--xk-primary-hover),var(--xk-primary))"></div></div></td></tr>';
             }
             return $html . '</tbody></table>';
         };
         ?>
+        <div class="cr-rate-sum" style="margin:8px 0 10px">
+            <span>合计 <strong><?= e((string)R::hours($rankSummary['lessons'])) ?></strong> 节</span>
+            <span>金额 <strong><?= $e($rankMoney($rankSummary['amount'])) ?></strong></span>
+            <span>月均课耗 <strong><?= e((string)$rankSummary['monthly_avg']) ?></strong> 节/月（近 <?= (int)$rankSummary['months'] ?> 个月）</span>
+        </div>
         <div id="crRankCourse"><?= $rankRow($rankCourses, $rankMaxCourse, false) ?></div>
         <div id="crRankTeacher" style="display:none"><?= $rankRow($rankTeachers, $rankMaxTeacher, true) ?></div>
     </div>

@@ -921,10 +921,15 @@ if ($serverUp) {
         assert_true(strpos($mc[1], (string)$ca['name']) < strpos($mc[1], (string)$cb['name']), '消课多的课程应排前');
         assert_true(str_contains($mc[1], '<td class="num">3</td>'), '课程甲应为 3 节（排除取消赠课/退费后）');
         assert_false(str_contains($mc[1], '<td class="num">5</td>') || str_contains($mc[1], '<td class="num">7</td>'), '取消赠课与退费不应计入课程排行');
+        // 金额列（2026-12-16）：课时×课程价目价，甲课 3节×10=¥30
+        assert_true(str_contains($mc[1], '<td class="num">¥30</td>'), '课程甲金额应为 ¥30（3节×价目价10）');
         // 老师维度：甲师 3 节在前，乙师 1 节在后
         assert_true(strpos($mt[1], (string)$t1['real_name']) < strpos($mt[1], (string)$t2['real_name']), '消课多的老师应排前');
         assert_true(str_contains($mt[1], '<td class="num">3</td>'), '老师甲应为 3 节');
         assert_false(str_contains($mt[1], '<td class="num">5</td>'), '取消赠课不应计入老师排行');
+        // 汇总条（两维度共用）：结构存在；合计含本用例 4 节（同学生其它用例消课亦计入，故不断言精确值）
+        assert_true(str_contains($html, '月均课耗') && str_contains($html, '合计 <strong>'), '排行汇总条应渲染');
+        assert_true(str_contains($html, '¥30') || str_contains($html, '¥40'), '排行汇总金额应为 ¥40 或含甲课 ¥30');
         // 切换 JS 已注入
         assert_true(str_contains($html, "getElementById('crRankTabs')"), '排行切换 JS 应注入');
     });

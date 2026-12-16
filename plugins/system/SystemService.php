@@ -562,6 +562,18 @@ final class SystemService
              GROUP BY ym, y',
             [$today]
         );
+        // 课耗金额（2026-12-16 运营总监调整）：有效消课 × 课程价目价（估算口径，非负债加权单价）
+        $con = Db::select(
+            "SELECT DATE_FORMAT(cr.created_at, '%Y-%m') AS ym, DATE_FORMAT(cr.created_at, '%Y') AS y,
+                    COALESCE(SUM(cr.hours * c.price), 0) AS total
+             FROM course_records cr
+             LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
+             WHERE cr.record_type = ? AND cr.course_id > 0 AND DATE(cr.created_at) <= ?
+               AND (cr.remark IS NULL OR (cr.remark NOT LIKE '取消赠课 #%' AND cr.remark NOT LIKE '%退费%'))"
+            . self::tenantAnd('cr') . $courseAnd . '
+             GROUP BY ym, y',
+            [\Plugin\course\CourseRecordService::RECORD_TYPE_DEDUCT, $today]
+        );
         $pick = static function (array $rows): array {
             $m = [];
             $y = [];
@@ -574,6 +586,7 @@ final class SystemService
         [$recM, $recY] = $pick($rec);
         [$refM, $refY] = $pick($ref);
         [$comM, $comY] = $pick($com);
+        [$conM, $conY] = $pick($con);
 
         $months = [];
         for ($i = 11; $i >= 0; $i--) {
@@ -586,6 +599,7 @@ final class SystemService
                 'recharge' => $recharge,
                 'refund' => $refund,
                 'commission' => $commission,
+                'consume' => $conM[$ym] ?? 0.0,
                 'net' => $recharge - $refund - $commission,
             ];
         }
@@ -596,11 +610,12 @@ final class SystemService
             $ym = date('Y-m', strtotime("-{$i} months"));
             $qk = substr($ym, 0, 4) . 'Q' . (int)ceil((int)substr($ym, 5, 2) / 3);
             if (!isset($qAgg[$qk])) {
-                $qAgg[$qk] = ['recharge' => 0.0, 'refund' => 0.0, 'commission' => 0.0];
+                $qAgg[$qk] = ['recharge' => 0.0, 'refund' => 0.0, 'commission' => 0.0, 'consume' => 0.0];
             }
             $qAgg[$qk]['recharge'] += $recM[$ym] ?? 0.0;
             $qAgg[$qk]['refund'] += $refM[$ym] ?? 0.0;
             $qAgg[$qk]['commission'] += $comM[$ym] ?? 0.0;
+            $qAgg[$qk]['consume'] += $conM[$ym] ?? 0.0;
         }
         $qKeys = array_slice(array_keys($qAgg), -8);
         $quarters = [];
@@ -613,13 +628,14 @@ final class SystemService
                 'recharge' => $recharge,
                 'refund' => $refund,
                 'commission' => $commission,
+                'consume' => $qAgg[$qk]['consume'],
                 'net' => $recharge - $refund - $commission,
             ];
         }
 
         // 年度：从最早记录年份到当前年（无记录时至少返回当年）
         $minY = (int)date('Y');
-        foreach ([$recY, $refY, $comY] as $map) {
+        foreach ([$recY, $refY, $comY, $conY] as $map) {
             foreach (array_keys($map) as $y) {
                 if (ctype_digit((string)$y) && (int)$y > 2000 && (int)$y < $minY) {
                     $minY = (int)$y;
@@ -637,6 +653,7 @@ final class SystemService
                 'recharge' => $recharge,
                 'refund' => $refund,
                 'commission' => $commission,
+                'consume' => $conY[$k] ?? 0.0,
                 'net' => $recharge - $refund - $commission,
             ];
         }

@@ -176,7 +176,7 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
             if (period === 'months') label = r.ym.slice(2).replace('-', '.') + '月';
             else if (period === 'quarters') label = r.qk.slice(2);   // 26Q1
             else label = r.y;
-            return { label: label, recharge: r.recharge, refund: r.refund, commission: r.commission, net: r.net };
+            return { label: label, recharge: r.recharge, refund: r.refund, commission: r.commission, consume: r.consume, net: r.net };
         });
     }
 
@@ -223,7 +223,9 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
                       areaStyle: { color: XkCharts.gradArea(t.primarySoft, 'rgba(120,140,220,0)') } },
                     { name: '净收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, data: rows.map(function (r) { return r.net; }),
                       lineStyle: { width: 3, color: t.success }, itemStyle: { color: t.success },
-                      areaStyle: { color: XkCharts.gradArea('rgba(46,214,168,0.30)', 'rgba(46,214,168,0)') } }
+                      areaStyle: { color: XkCharts.gradArea('rgba(46,214,168,0.30)', 'rgba(46,214,168,0)') } },
+                    { name: '课耗', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5, data: rows.map(function (r) { return r.consume; }),
+                      lineStyle: { width: 2.5, color: t.primarySoft, type: 'dashed' }, itemStyle: { color: t.primarySoft } }
                 ]
             };
         } else {
@@ -244,6 +246,9 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
                     { name: '佣金', type: 'bar', barMaxWidth: barMax, itemStyle: { borderRadius: [4, 4, 0, 0] },
                       data: rows.map(function (r) { return r.commission; }),
                       color: XkCharts.gradV(t.warnEnd, t.warn) },
+                    { name: '课耗', type: 'bar', barMaxWidth: barMax, itemStyle: { borderRadius: [4, 4, 0, 0] },
+                      data: rows.map(function (r) { return r.consume; }),
+                      color: XkCharts.gradV(t.primarySoft, 'rgba(120,140,220,0.45)') },
                     { name: '净收入', type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, z: 5,
                       data: rows.map(function (r) { return r.net; }),
                       lineStyle: { width: 3, color: t.success, shadowColor: t.success, shadowBlur: t.dark ? 12 : 0 },
