@@ -106,7 +106,9 @@ final class StudentController
      *  - 「来上课」= course_records.record_type = 1（消课）；充值/退费不算；
      *  - 取学员「最近任意一次消课」MAX(created_at)，报多门课不按课程拆分；
      *  - 报了名但从没上过课的学员纳入并单独标注，天数按最早报名时间算；
-     *  - 阈值 days 由页面输入框自选（默认 30），HAVING last < NOW()-days OR last IS NULL；
+     *  - 阈值 days 统一套用：上过课按最近消课、没上过课按最早报名，
+     *    均以 COALESCE(last, enrolled) < NOW()-days 判定（2026-12-16 修复：
+     *    旧口径 last IS NULL 无条件放行，致填 96 天时混入报名仅 41/91 天的学员）；
      *  - 范围沿用学员列表过滤：role=1、未删除、排除 wx_ 访客、老师只看关联学员。
      */
     public function idle(Request $req): never
@@ -142,7 +144,7 @@ final class StudentController
                   LEFT JOIN courses c ON c.id = sc.course_id AND c.tenant_id = ?
                   WHERE {$where}
                   GROUP BY u.id, u.real_name
-                  HAVING last_class_at IS NULL OR last_class_at < DATE_SUB(NOW(), INTERVAL {$days} DAY)";
+                  HAVING COALESCE(last_class_at, first_enrolled_at) < DATE_SUB(NOW(), INTERVAL {$days} DAY)";
         $innerArgs = [$tenantId, $tenantId, $tenantId, ...$args];
 
         $page = $req->page();
