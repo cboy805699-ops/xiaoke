@@ -95,6 +95,32 @@ final class CourseRecordController
         $baseWhere = 'WHERE ' . $where;
         $baseParams = $params;
 
+        // ---- 消课排行（2026-12-16 运营报表 P1-4）：课程/老师双维度，Top10，与列表同筛选同口径 ----
+        $rankCourses = Db::select(
+            "SELECT cr.course_id AS id, COALESCE(c.name, '已删课程') AS name,
+                    COALESCE(SUM(cr.hours), 0) AS lessons, COUNT(*) AS cnt
+             FROM course_records cr
+             LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
+             LEFT JOIN users s ON s.id = cr.student_id
+             {$baseWhere}
+             GROUP BY cr.course_id, c.name
+             ORDER BY lessons DESC, cnt DESC
+             LIMIT 10",
+            $baseParams
+        );
+        $rankTeachers = Db::select(
+            "SELECT cr.teacher_id AS id, COALESCE(u.real_name, '未指定老师') AS name,
+                    COALESCE(SUM(cr.hours), 0) AS lessons, COUNT(*) AS cnt
+             FROM course_records cr
+             LEFT JOIN users u ON u.id = cr.teacher_id
+             LEFT JOIN users s ON s.id = cr.student_id
+             {$baseWhere}
+             GROUP BY cr.teacher_id, u.real_name
+             ORDER BY lessons DESC, cnt DESC
+             LIMIT 10",
+            $baseParams
+        );
+
         // ---- AJAX：撤销一笔消课（旧 POST ajax_undo_deduct） ----
         if ($req->isPost() && $req->input('ajax_undo_deduct')) {
             if ($isStudent) {
@@ -494,6 +520,8 @@ final class CourseRecordController
             'uid' => $uid,
             'statUnit' => $statUnit,
             'attendance' => $attendance,
+            'rankCourses' => $rankCourses,
+            'rankTeachers' => $rankTeachers,
             'teacherId' => $teacherId,
             'filterStudentId' => $filterStudentId,
             'filterStudentName' => $filterStudentName,

@@ -71,6 +71,11 @@ admin_layout_flash($flash);
 .cr-rate-card.is-dark .cr-rate-title,
 .cr-rate-card.is-dark .cr-rate-sum strong { color: #e8edf7; }
 .cr-rate-card.is-dark .cr-rate-sum { color: #8b97ad; }
+/* 消课排行卡（2026-12-16）：独立 class，避免达成率图 is-dark 切换误抓 */
+.cr-rank-card { background: var(--xk-surface); border-radius: 12px; padding: 14px 16px 16px; box-shadow: var(--xk-shadow); border: 1px solid #eef0f3; margin: 0 0 12px; }
+.cr-rank-card .xk-table { margin: 10px 0 0; }
+.cr-rank-card .xk-table td { vertical-align: middle; }
+@media (max-width: 480px) { .cr-rank-card { padding: 12px 10px 14px; } }
 .cr-rate-empty { text-align: center; color: #94a3b8; font-size: 13px; padding: 26px 0 18px; }
 @media (max-width: 480px) { .cr-rate-chart-wrap .cr-canvas { height: 240px; } .cr-rate-sum { gap: 12px; } }
 </style>
@@ -173,6 +178,43 @@ admin_layout_flash($flash);
         <a class="cr-chip is-clear" href="<?= $e($listUrl) ?>">清除全部</a>
     </div>
     <?php endif; ?>
+
+    <?php /* 消课排行（2026-12-16 运营报表 P1-4）：课程/老师双维度 Top10，跟随当前筛选 */ ?>
+    <div class="cr-rank-card" id="crRankCard">
+        <div class="cr-rate-hd">
+            <div class="cr-rate-title"><i class="fa-solid fa-trophy" style="color:#f59e0b;"></i>消课排行（当前筛选 Top10）</div>
+            <div class="cr-rate-units" id="crRankTabs">
+                <button type="button" class="cr-rate-unit is-on" data-rank="course">按课程</button>
+                <button type="button" class="cr-rate-unit" data-rank="teacher">按老师</button>
+            </div>
+        </div>
+        <?php
+        $rankMaxCourse = 0.0;
+        foreach ($rankCourses as $r) { $rankMaxCourse = max($rankMaxCourse, (float)$r['lessons']); }
+        $rankMaxTeacher = 0.0;
+        foreach ($rankTeachers as $r) { $rankMaxTeacher = max($rankMaxTeacher, (float)$r['lessons']); }
+        $rankRow = static function (array $rows, float $max, bool $showTeacherCol) use ($e): string {
+            if ($rows === []) {
+                return '<div class="cr-rate-empty">当前筛选下暂无消课数据</div>';
+            }
+            $html = '<table class="xk-table"><thead><tr><th style="width:34px">#</th><th>' . ($showTeacherCol ? '老师' : '课程') . '</th><th class="num">节数</th><th class="num">笔数</th><th style="width:32%">占比</th></tr></thead><tbody>';
+            $i = 0;
+            foreach ($rows as $r) {
+                $i++;
+                $pct = $max > 0 ? round((float)$r['lessons'] / $max * 100, 1) : 0;
+                $medal = $i <= 3 ? '<i class="fa-solid fa-medal" style="color:' . ['#f59e0b', '#94a3b8', '#d97706'][$i - 1] . '"></i>' : (string)$i;
+                $html .= '<tr><td>' . $medal . '</td>'
+                    . '<td style="font-weight:600;color:var(--xk-text);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' . $e((string)$r['name']) . '</td>'
+                    . '<td class="num">' . $e((string)R::hours((float)$r['lessons'])) . '</td>'
+                    . '<td class="num">' . (int)$r['cnt'] . '</td>'
+                    . '<td><div style="background:#eef2f7;border-radius:6px;height:12px;overflow:hidden"><div style="height:12px;border-radius:6px;width:' . $pct . '%;background:linear-gradient(90deg,var(--xk-primary-hover),var(--xk-primary))"></div></div></td></tr>';
+            }
+            return $html . '</tbody></table>';
+        };
+        ?>
+        <div id="crRankCourse"><?= $rankRow($rankCourses, $rankMaxCourse, false) ?></div>
+        <div id="crRankTeacher" style="display:none"><?= $rankRow($rankTeachers, $rankMaxTeacher, true) ?></div>
+    </div>
 
     <?php /* 上课达成率（2026-12-16：按报课排期口径，周/月/年切换，跟随当前老师/学生筛选） */ ?>
     <div class="cr-rate-card">
@@ -852,5 +894,21 @@ admin_layout_flash($flash);
 })();
 </script>
 <?php endif; ?>
+
+<?php /* 消课排行：按课程/按老师 切换（前端纯展示切换，两份数据均随当前筛选下发） */ ?>
+<script>
+(function () {
+    var tabs = document.getElementById('crRankTabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-rank]');
+        if (!b) return;
+        var rank = b.getAttribute('data-rank');
+        tabs.querySelectorAll('button[data-rank]').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+        document.getElementById('crRankCourse').style.display = rank === 'course' ? '' : 'none';
+        document.getElementById('crRankTeacher').style.display = rank === 'teacher' ? '' : 'none';
+    });
+})();
+</script>
 
 <?php student_admin_footer(); ?>

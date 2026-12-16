@@ -892,6 +892,42 @@ if ($serverUp) {
         assert_same(403, $code, '学生访问管理端 records 应 403');
         $cookieFile = $saved;
     });
+
+    test('HTTP：消课排行 课程/老师双维度 + 排除口径 + 跟随学生筛选（2026-12-16 P1-4）', function () use ($ptStudent) {
+        $t1 = ptUser(2, ['real_name' => 'PT排师甲']);
+        $t2 = ptUser(2, ['real_name' => 'PT排师乙']);
+        $ca = ptCourse(['name' => 'PT排课甲_' . getmypid()]);
+        $cb = ptCourse(['name' => 'PT排课乙_' . getmypid()]);
+        ptGrant($ptStudent['id'], $ca['id'], 6.0);
+        ptGrant($ptStudent['id'], $cb['id'], 3.0);
+        ptLink((int)$ptStudent['id'], (int)$ca['id']);
+        ptLink((int)$ptStudent['id'], (int)$cb['id']);
+        // 正常消课：甲 3节2笔（课程A，首笔走服务层；同日同生同课有查重，第二笔直接落库 yesterday 绕开）
+        R::deduct((int)$ptStudent['id'], 2.0, (int)$ca['id'], (int)$t1['id'], 'PT排行消课');
+        Db::insert('course_records', ['student_id' => $ptStudent['id'], 'course_id' => $ca['id'], 'teacher_id' => $t1['id'], 'record_type' => 1, 'hours' => 1, 'amount' => 0, 'remark' => 'PT排行消课', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s', strtotime('-1 day'))]);
+        R::deduct((int)$ptStudent['id'], 1.0, (int)$cb['id'], (int)$t2['id'], 'PT排行消课');
+        // 排除口径：取消赠课 2（记甲名下）、退费销课 2（记乙名下）——不应计入排行
+        Db::insert('course_records', ['student_id' => $ptStudent['id'], 'course_id' => $ca['id'], 'teacher_id' => $t1['id'], 'record_type' => 1, 'hours' => 2, 'amount' => 0, 'remark' => '取消赠课 #999', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+        Db::insert('course_records', ['student_id' => $ptStudent['id'], 'course_id' => $cb['id'], 'teacher_id' => $t2['id'], 'record_type' => 1, 'hours' => 2, 'amount' => 0, 'remark' => '课程退费销课', 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s')]);
+
+        // 学生筛选隔离 demo 存量：排行只含 pt 学员的消课
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/records&student_id=' . $ptStudent['id'] . '&tenant=demo');
+        assert_same(200, $code, '排行页应 200');
+        assert_true(str_contains($html, 'id="crRankCourse"') && str_contains($html, 'id="crRankTeacher"') && str_contains($html, 'id="crRankTabs"'), '排行卡结构应齐全');
+        preg_match('/id="crRankCourse".*?<tbody>(.*?)<\/tbody>/s', $html, $mc);
+        preg_match('/id="crRankTeacher".*?<tbody>(.*?)<\/tbody>/s', $html, $mt);
+        assert_true(isset($mc[1]) && isset($mt[1]), '两维度排行都应有表体');
+        // 课程维度：甲课 3 节排第一，乙课 1 节其次；取消赠课/退费不计（否则甲 5 / 乙 3）
+        assert_true(strpos($mc[1], (string)$ca['name']) < strpos($mc[1], (string)$cb['name']), '消课多的课程应排前');
+        assert_true(str_contains($mc[1], '<td class="num">3</td>'), '课程甲应为 3 节（排除取消赠课/退费后）');
+        assert_false(str_contains($mc[1], '<td class="num">5</td>') || str_contains($mc[1], '<td class="num">7</td>'), '取消赠课与退费不应计入课程排行');
+        // 老师维度：甲师 3 节在前，乙师 1 节在后
+        assert_true(strpos($mt[1], (string)$t1['real_name']) < strpos($mt[1], (string)$t2['real_name']), '消课多的老师应排前');
+        assert_true(str_contains($mt[1], '<td class="num">3</td>'), '老师甲应为 3 节');
+        assert_false(str_contains($mt[1], '<td class="num">5</td>'), '取消赠课不应计入老师排行');
+        // 切换 JS 已注入
+        assert_true(str_contains($html, "getElementById('crRankTabs')"), '排行切换 JS 应注入');
+    });
 }
 
 exit(run());
