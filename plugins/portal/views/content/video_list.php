@@ -73,7 +73,7 @@ $listUrl = \App\Tenant\TenantResolver::url('portal/videos');
     <?php if ($pages > 1): ?>
         <div class="pagination">
             <?php for ($i = 1; $i <= $pages; $i++): ?>
-                <?php if ($i === $page): ?><b><?= $i ?></b><?php else: ?><a href="<?= $e($listUrl . '?page=' . $i) ?>"><?= $i ?></a><?php endif; ?>
+                <?php if ($i === $page): ?><b><?= $i ?></b><?php else: ?><a href="<?= $e($listUrl . '&page=' . $i) ?>"><?= $i ?></a><?php endif; ?>
             <?php endfor; ?>
         </div>
     <?php endif; ?>

@@ -89,7 +89,7 @@ $e = 'htmlspecialchars';
             </div>
             <div class="page-actions">
                 <a href="<?= $e($previewBase . '/' . rawurlencode((string)$page['page_key'])) ?>" target="_blank" class="pc-action-btn">预览</a>
-                <a href="<?= $e($listUrl . '?key=' . rawurlencode((string)$page['page_key'])) ?>" class="pc-action-btn primary">编辑</a>
+                <a href="<?= $e($listUrl . '&key=' . rawurlencode((string)$page['page_key'])) ?>" class="pc-action-btn primary">编辑</a>
             </div>
         </div>
     </div>
