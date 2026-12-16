@@ -450,6 +450,39 @@ test('可销课学生列表：今日分桶 / 已销过滤 / show_all 合并（�
     assert_false(isset($rAll['students'][0]['gbk_name']), 'gbk_name 应在输出前移除');
 });
 
+test('补录学生按所选日期报课匹配（2026-12-16 用户裁定，不再全部平铺）', function (): void {
+    $teacher = ptUser(2);
+    $course = ptCourse(['teacher_id' => $teacher['id']]);
+    // 选一个过去日期（昨天），取它的星期几
+    $pastDay = date('Y-m-d', strtotime('-1 day'));
+    $pastDow = (int)date('N', strtotime($pastDay));
+    $otherDow = $pastDow % 7 + 1;
+    $slotMatch = ptSlot($pastDow, '09:00:00', '10:00:00');
+    $slotOther = $otherDow === 1 ? $slotMatch : ptSlot($otherDow, '11:00:00', '12:00:00');
+
+    $a = ptUser(1, ['real_name' => 'PT补录匹配']);
+    $b = ptUser(1, ['real_name' => 'PT补录其他']);
+    ptGrant($a['id'], $course['id'], 5.0);
+    ptGrant($b['id'], $course['id'], 5.0);
+    ptLink((int)$a['id'], (int)$course['id'], ['teacher_id' => $teacher['id'], 'class_time' => json_encode([(int)$slotMatch['id']])]);
+    ptLink((int)$b['id'], (int)$course['id'], ['teacher_id' => $teacher['id'], 'class_time' => json_encode([(int)$slotOther['id']])]);
+
+    // 补录过去日：默认只返回那天有课的学生（甲），乙进 other；不再像旧逻辑全部平铺
+    $r = R::deductibleStudents((int)$course['id'], 0, (int)$teacher['id'], true, false, $pastDay);
+    assert_same(1, $r['today_count'], '补录日有课应 1 人（甲）');
+    assert_same(1, $r['other_count'], '补录日无课应 1 人（乙）');
+    assert_same([$a['real_name']], array_column($r['students'], 'real_name'), '默认只返回补录当天有课的学生');
+
+    // show_all=1 才合并全部
+    $rAll = R::deductibleStudents((int)$course['id'], 0, (int)$teacher['id'], true, true, $pastDay);
+    assert_same(2, count($rAll['students']), 'show_all 应合并补录日全部学生');
+
+    // 正常消课（无 classDate）行为不变：仍按真实今天星期几匹配
+    $rToday = R::deductibleStudents((int)$course['id'], 0, (int)$teacher['id'], true, false);
+    $todayNames = array_column($rToday['students'], 'real_name');
+    assert_true(!in_array($a['real_name'], $todayNames, true) || (int)date('N') === $pastDow, '正常消课不应把补录日匹配的学生算作今日（除非今天恰好同星期）');
+});
+
 test('今日销课查重 duplicateToday', function (): void {
     $student = ptUser(1);
     $course = ptCourse();

@@ -551,14 +551,14 @@ final class CourseRecordService
         }
 
         $today = date('Y-m-d');
-        $todayWeekday = (int)date('N');
-        // 补录模式（旧 ajax_get_students 口径）：管理员指定早于今天的日期 → "已销课"检查与分组都按所选日期，
-        // 补录模式下不分今日/其他，全部平铺（has_class_today=true）
+        // 补录模式：管理员指定早于今天的日期 → "已销课"检查与报课匹配都按所选日期；留空/今天 = 按今天
         $checkDay = $today;
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $classDate) && $classDate <= $today) {
             $checkDay = $classDate;
         }
-        $isBackfill = ($checkDay < $today);
+        // 2026-12-16 用户裁定：补录出现的学生也按当天的报课（class_time 星期几）匹配，
+        // 不再无条件平铺全部学生；正常消课仍按今天星期几。
+        $checkWeekday = (int)date('N', strtotime($checkDay));
 
         foreach ($studentsData as $s) {
             $sid = (int)$s['id'];
@@ -581,8 +581,8 @@ final class CourseRecordService
 
             $remaining = self::remainingHours($sid);
 
-            // ③ 今日是否有课（class_time JSON 含今日时段）；补录模式不分组，全部平铺
-            $hasClassToday = $isBackfill;
+            // ③ 所选日期是否有课（class_time JSON 含该日时段）：补录按补录日星期几，正常按今天
+            $hasClassToday = false;
             $timeLabels = [];
             if (!empty($s['class_time'])) {
                 $ctIds = json_decode((string)$s['class_time'], true);
@@ -593,7 +593,7 @@ final class CourseRecordService
                             continue;
                         }
                         $ct = $ctMap[$ctId];
-                        if ((int)$ct['day_of_week'] === $todayWeekday) {
+                        if ((int)$ct['day_of_week'] === $checkWeekday) {
                             $hasClassToday = true;
                         }
                         $timeLabels[] = (self::DAYS[(int)$ct['day_of_week']] ?? '') . ' ' . substr((string)$ct['start_time'], 0, 5);
