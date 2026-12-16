@@ -13,6 +13,7 @@
  * @var int $totalStudents
  */
 use App\Core\Csrf;
+use App\Tenant\TenantResolver;
 use Plugin\course\CourseRecordService as R;
 
 require_once __DIR__ . '/../../student/views/_layout.php';
@@ -64,7 +65,8 @@ admin_layout_flash(null);
     </div>
     <?php endif; ?>
 
-    <form method="GET" class="form" action="<?= $e($searchUrl) ?>">
+    <form method="GET" class="form" action="<?= $e(TenantResolver::formAction()) ?>">
+        <?= TenantResolver::formFields('course/recharge') ?>
         <div class="card">
             <div class="search-box-simple">
                 <input type="text" name="keyword" id="keyword" value="<?= $e($keyword) ?>" placeholder="姓名、首字母或手机号">

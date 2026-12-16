@@ -11,6 +11,7 @@
  * @var bool $isAdmin
  */
 use App\Core\Csrf;
+use App\Tenant\TenantResolver;
 use Plugin\course\CourseRecordService as R;
 
 require_once __DIR__ . '/../../student/views/_layout.php';
@@ -437,7 +438,8 @@ admin_layout_flash($flash);
             <h3 id="crFilterTitle">筛选条件</h3>
             <button type="button" class="cr-sheet-close" id="crFilterClose" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form method="GET" class="cr-sheet-form" action="<?= $e($listUrl) ?>">
+        <form method="GET" class="cr-sheet-form" action="<?= $e(TenantResolver::formAction()) ?>">
+            <?= TenantResolver::formFields('course/records') ?>
             <input type="hidden" name="month" value="<?= $e($calMonth) ?>">
             <?php if ($selectedDay !== ''): ?>
             <input type="hidden" name="day" value="<?= $e($selectedDay) ?>">

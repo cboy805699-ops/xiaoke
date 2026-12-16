@@ -63,7 +63,8 @@ $money = static fn(float|int|string $v): string => '¥' . number_format((float)$
       <?php endif; ?>
       <a class="ob-btn" href="<?= $e(\App\Tenant\TenantResolver::url('system/dashboard')) ?>">今天</a>
     </div>
-    <form method="get" action="<?= $e(\App\Tenant\TenantResolver::url('system/dashboard')) ?>" class="ob-date-nav">
+    <form method="get" action="<?= $e(\App\Tenant\TenantResolver::formAction()) ?>" class="ob-date-nav">
+      <?= \App\Tenant\TenantResolver::formFields('system/dashboard') ?>
       <input type="date" name="date" value="<?= $e($date) ?>" max="<?= $e(date('Y-m-d')) ?>">
       <button type="submit" class="ob-btn">查看</button>
     </form>
