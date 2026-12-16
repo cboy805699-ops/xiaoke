@@ -63,8 +63,8 @@ admin_layout_flash($flash);
 <div class="xk-page-head">
   <h1><i class="fa-solid fa-user-tie"></i>老师管理</h1>
   <div class="xk-page-actions">
-    <a class="xk-btn-add" href="<?= e(TenantResolver::url('system/categories')) ?>" title="类别管理"><i class="fa-solid fa-tags"></i></a>
-    <a class="xk-btn-add" href="<?= e(TenantResolver::url('system/teachers/edit')) ?>" title="添加老师"><i class="fa-solid fa-plus"></i></a>
+    <a class="xk-btn xk-btn-sm" href="<?= e(TenantResolver::url('system/categories')) ?>"><i class="fa-solid fa-tags"></i> 类别管理</a>
+    <a class="xk-btn xk-btn-success xk-btn-sm" href="<?= e(TenantResolver::url('system/teachers/edit')) ?>"><i class="fa-solid fa-plus"></i> 添加老师</a>
   </div>
 </div>
 

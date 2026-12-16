@@ -14,7 +14,7 @@ admin_layout_flash($flash);
 <div class="xk-page-head">
   <h1><i class="fa-solid fa-tags"></i>类别管理</h1>
   <div class="xk-page-actions">
-    <a class="xk-btn-add" href="<?= e(TenantResolver::url('system/categories/edit')) ?>" title="添加类别"><i class="fa-solid fa-plus"></i></a>
+    <a class="xk-btn xk-btn-success xk-btn-sm" href="<?= e(TenantResolver::url('system/categories/edit')) ?>"><i class="fa-solid fa-plus"></i> 添加类别</a>
   </div>
 </div>
 
@@ -23,7 +23,7 @@ admin_layout_flash($flash);
 
   <div class="tl-list">
     <?php if ($rows === []): ?>
-      <div class="tl-empty"><i class="fa-solid fa-tags"></i><p>暂无类别，点右上角 + 添加</p></div>
+      <div class="tl-empty"><i class="fa-solid fa-tags"></i><p>暂无类别，点右上角「添加类别」</p></div>
     <?php else: ?>
       <?php foreach ($rows as $c): ?>
       <?php $cid = (int)$c['id']; $u = $usage[$cid] ?? []; ?>
