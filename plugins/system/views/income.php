@@ -10,6 +10,8 @@ admin_layout_header('收入统计', '系统');
 admin_layout_flash($flash);
 $e = 'htmlspecialchars';
 use \Plugin\course\CourseRecordService as R;
+/* 金额整数显示（2026-12-16 用户要求）：千分位保留，不带小数 */
+$money = static function ($v): string { return number_format((float)$v, 0, '.', ''); };
 ?>
 <style>
 /* 旧 css/income_stats.css token 化等价实现 */
@@ -80,13 +82,13 @@ use \Plugin\course\CourseRecordService as R;
   </form>
 </div>
 <div class="is-stats-card">
-  <div class="is-stats-value">¥<?= $e(number_format($stats['net_income'], 2)) ?></div>
+  <div class="is-stats-value">¥<?= $e($money($stats['net_income'])) ?></div>
   <div class="is-stats-label">净收入 <?= $e($stats['start']) ?> 至 <?= $e($stats['end']) ?></div>
   <div class="is-stats-row">
     <div class="is-stat-item"><div class="is-stat-value"><?= count($stats['recharges']) ?>次</div><div class="is-stat-label">充值次数</div></div>
-    <div class="is-stat-item"><div class="is-stat-value">¥<?= $e(number_format($stats['total_amount'], 2)) ?></div><div class="is-stat-label">实收总额</div></div>
-    <div class="is-stat-item"><div class="is-stat-value">¥<?= $e(number_format($stats['total_refund'], 2)) ?></div><div class="is-stat-label">退费金额</div></div>
-    <div class="is-stat-item"><div class="is-stat-value">¥<?= $e(number_format($stats['total_commission'], 2)) ?></div><div class="is-stat-label">推荐佣金</div></div>
+    <div class="is-stat-item"><div class="is-stat-value">¥<?= $e($money($stats['total_amount'])) ?></div><div class="is-stat-label">实收总额</div></div>
+    <div class="is-stat-item"><div class="is-stat-value">¥<?= $e($money($stats['total_refund'])) ?></div><div class="is-stat-label">退费金额</div></div>
+    <div class="is-stat-item"><div class="is-stat-value">¥<?= $e($money($stats['total_commission'])) ?></div><div class="is-stat-label">推荐佣金</div></div>
   </div>
 </div>
 <div class="is-record-card is-chart-card" id="isMonthCard">
@@ -114,14 +116,14 @@ use \Plugin\course\CourseRecordService as R;
   <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th class="num">课时</th><th class="num">金额</th><th data-mhide>操作人</th></tr></thead><tbody>
   <?php foreach ($stats['recharges'] as $r): ?>
     <tr><td><?= $e($r['created_at']) ?></td><td><?= $e($r['student_name']) ?></td><td><?= $e($r['course_name']) ?></td>
-      <td class="num"><?= $e(R::hours((float)$r['hours'])) ?></td><td class="num"><?= $e($r['amount']) ?></td><td><?= $e($r['operator_name'] ?? '') ?></td></tr>
+      <td class="num"><?= $e(R::hours((float)$r['hours'])) ?></td><td class="num"><?= $e($money($r['amount'])) ?></td><td><?= $e($r['operator_name'] ?? '') ?></td></tr>
   <?php endforeach; ?></tbody></table>
 </div>
 <div class="is-record-card">
   <div class="is-card-title">退费记录（<?= count($stats['refunds']) ?>）</div>
   <table><thead><tr><th>日期</th><th>学员</th><th>课程</th><th class="num">金额</th></tr></thead><tbody>
   <?php foreach ($stats['refunds'] as $r): ?>
-    <tr><td><?= $e($r['created_at']) ?></td><td><?= $e($r['student_name']) ?></td><td><?= $e($r['course_name']) ?></td><td class="num"><?= $e($r['amount']) ?></td></tr>
+    <tr><td><?= $e($r['created_at']) ?></td><td><?= $e($r['student_name']) ?></td><td><?= $e($r['course_name']) ?></td><td class="num"><?= $e($money($r['amount'])) ?></td></tr>
   <?php endforeach; ?></tbody></table>
 </div>
 <div class="is-record-card">
@@ -129,7 +131,7 @@ use \Plugin\course\CourseRecordService as R;
   <p class="muted">注：旧版统计口径仅含推荐佣金，推广人佣金未单独统计。</p>
   <table><thead><tr><th>日期</th><th>推荐人</th><th>类型</th><th class="num">金额</th></tr></thead><tbody>
   <?php foreach ($stats['commissions'] as $c): ?>
-    <tr><td><?= $e($c['created_at']) ?></td><td><?= $e($c['referrer_name']) ?></td><td><?= $e($c['type_name']) ?></td><td class="num"><?= $e($c['amount']) ?></td></tr>
+    <tr><td><?= $e($c['created_at']) ?></td><td><?= $e($c['referrer_name']) ?></td><td><?= $e($c['type_name']) ?></td><td class="num"><?= $e($money($c['amount'])) ?></td></tr>
   <?php endforeach; ?></tbody></table>
 </div>
 <script src="/assets/portal/js/vendor/echarts.min.js"></script>
