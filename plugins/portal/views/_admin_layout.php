@@ -506,6 +506,8 @@ if (!function_exists('admin_layout_header')) {
         $e = 'htmlspecialchars';
         echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            // CSRF meta：页内 AJAX（如积分档位保存）读取 X-CSRF-Token 用（与学员端 _layout.php:62 同源）
+            . '<meta name="csrf-token" content="' . $e(\App\Core\Csrf::token(), ENT_QUOTES, 'UTF-8') . '">'
             . '<title>' . $e($title) . ' - ' . $e(\Plugin\portal\PortalService::siteName(), ENT_QUOTES, 'UTF-8') . '</title>'
             . '<link rel="stylesheet" href="' . admin_layout_css() . '">' . admin_layout_skin()
             . '<link rel="stylesheet" href="' . admin_layout_icon_css() . '">'

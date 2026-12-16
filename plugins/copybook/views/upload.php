@@ -16,11 +16,6 @@ use App\Core\Csrf;
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 
 admin_layout_header('上传字帖', '教务', '', false);
-
-// 票据 JS 读取 meta[name="csrf-token"]（与旧版一致；置于 body 顶部便于检索）
-if ($isMp) {
-    echo '<meta name="csrf-token" content="' . e(Csrf::token()) . '">';
-}
 ?>
 <style>
 .cbu-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:18px 16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}
