@@ -69,6 +69,11 @@ if (!function_exists('portal_layout_header')) {
     <?php if ($extraCssFile !== ''): ?>
     <link rel="stylesheet" href="<?= e($extraCssFile) ?>">
     <?php endif; ?>
+    <!-- 顶栏交互脚本（汉堡下拉/消息弹窗/头像弹窗）必须与 header 同在：
+         管理员访问门户页时 footer 走 admin_layout_footer_nav()，若脚本只在 portal_layout_footer()
+         引入则管理员端 app.js 缺失、toggleStudentDropdown 未定义、汉堡菜单点击无反应（2026-12-16）。 -->
+    <script>window.xkLoginUrl = <?= json_encode(Auth::loginUrl()) ?>;</script>
+    <script src="/assets/portal/js/app.js?v=flash-4"></script>
 </head>
 <body<?= $bodyClassAttr ?>>
     <div class="header student-header">
@@ -263,8 +268,6 @@ function confirmNotice() {
 </script>
 <?php endif; ?>
 
-<script>window.xkLoginUrl = <?= json_encode(Auth::loginUrl()) ?>;</script>
-<script src="/assets/portal/js/app.js?v=flash-3"></script>
 <script>
 (function () {
   var token = <?= json_encode($csrfToken) ?>;
