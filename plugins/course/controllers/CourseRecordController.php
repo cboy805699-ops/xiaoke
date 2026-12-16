@@ -459,49 +459,7 @@ final class CourseRecordController
             }
         }
 
-        // ---- CSV 导出（旧 GET export=1） ----
-        if ($req->query('export') === '1') {
-            $exportRecords = Db::select(
-                "SELECT cr.*, c.name as course_name, u.real_name as teacher_name, s.real_name as student_name, s.phone as student_phone
-                 FROM course_records cr
-                 LEFT JOIN courses c ON cr.course_id = c.id
-                 LEFT JOIN users u ON cr.teacher_id = u.id
-                 LEFT JOIN users s ON cr.student_id = s.id
-                 {$baseWhere}
-                 ORDER BY cr.created_at DESC",
-                $baseParams
-            );
-            // 下载兼容加固（2026-12-16）：filename 走 RFC 5987（filename*=UTF-8''…）+ ASCII 后备，
-            // 非 ASCII 裸文件名在部分浏览器/下载器会出现下载栏报错；Content-Length 显式给出，
-            // 避免 chunked/未知长度在某些代理下下载失败。
-            $filename = '消课记录_' . date('Y-m-d_His') . '.csv';
-            $asciiName = 'course_records_' . date('Y-m-d_His') . '.csv';
-            header('Content-Type: text/csv; charset=UTF-8');
-            header('Content-Disposition: attachment; filename="' . $asciiName . '"; filename*=UTF-8\'\'' . rawurlencode($filename));
-            header('Pragma: no-cache');
-            header('Expires: 0');
-            $tmp = fopen('php://temp', 'r+');
-            fwrite($tmp, "\xEF\xBB\xBF");
-            fputcsv($tmp, ['日期', '学生姓名', '手机号', '老师', '课程', '课时', '金额', '类型']);
-            foreach ($exportRecords as $r) {
-                fputcsv($tmp, [
-                    $r['created_at'],
-                    $r['student_name'],
-                    $r['student_phone'],
-                    $r['teacher_name'],
-                    $r['course_name'] ?: '课时充值',
-                    $r['hours'],
-                    $r['amount'],
-                    '消课',
-                ]);
-            }
-            rewind($tmp);
-            $csv = stream_get_contents($tmp);
-            fclose($tmp);
-            header('Content-Length: ' . strlen($csv));
-            echo $csv;
-            exit;
-        }
+        // ---- CSV 导出已删（2026-12-16 校长裁定：头部下载按钮与 export=1 分支一并移除） ----
 
         // ---- 日历格子 ----
         $calFirstWeekday = (int)date('w', $calMonthTs); // 0=周日

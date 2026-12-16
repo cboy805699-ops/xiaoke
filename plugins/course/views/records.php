@@ -2,7 +2,8 @@
 /**
  * 消课记录（R3-4k 视觉还原 · 旧 pages/course_record.php:496-1126 msg-bar + cr-stats + 日历 + 日卡 + 弹层结构）。
  * 功能契约不变：筛选走 GET 新链接（filterUrl）、当日明细 ajax_day_detail GET、
- * 撤销 ajax_undo_deduct POST+CSRF、导出 export=1 GET，与 CourseRecordController 逐字段等价。
+ * 撤销 ajax_undo_deduct POST+CSRF，与 CourseRecordController 逐字段等价。
+ * 差异备案：CSV 导出已删（2026-12-16 校长裁定，头部下载按钮及 export=1 分支一并移除）。
  * 差异备案：旧 renderPagination 依赖旧控制器分页口径，新控制器按月汇总不分页，故不渲染。
  *
  * @var string $pageTitle
@@ -98,9 +99,6 @@ admin_layout_flash($flash);
                     <i class="fa-solid fa-filter"></i>
                 </button>
                 <?php endif; ?>
-                <a class="lp-icon-btn" href="<?= $e($filterUrl(['export' => '1'])) ?>" title="导出">
-                    <i class="fa-solid fa-download"></i>
-                </a>
                 <?php if ($canAddRecord): ?>
                 <a class="lp-icon-btn is-primary" href="<?= $e($addUrl) ?>" title="销课录入">
                     <i class="fa-solid fa-plus"></i>

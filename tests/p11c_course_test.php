@@ -737,6 +737,8 @@ if ($serverUp) {
         assert_true(str_contains($html, '消课学生'), '应含消课学生卡');
         assert_true(!str_contains($html, '记录次数'), '记录次数卡应已删除');
         assert_true(!str_contains($html, 'msg-bar-sub'), '标题旁「消课 N 节 · N 次」小字应已删除');
+        // 导出按钮已删（2026-12-16 校长裁定：CSV 导出功能一并移除）
+        assert_true(!str_contains($html, 'title="导出"'), '导出（下载）按钮应已删除');
         // is-four/is-three 网格类存在（管理端）
         assert_true(str_contains($html, 'cr-stats is-'), '统计条网格类应存在');
     });
