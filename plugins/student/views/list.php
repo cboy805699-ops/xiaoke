@@ -111,7 +111,8 @@ $editReturnQuery = $listQuery($page);
 </div>
 
 <div class="sl-card">
-    <form method="get" class="sl-search-bar" action="<?= e(TenantResolver::url('student')) ?>">
+    <form method="get" class="sl-search-bar" action="<?= e(TenantResolver::formAction()) ?>">
+        <?= TenantResolver::formFields('student') ?>
         <select name="sort" class="sl-sort" onchange="this.form.submit()">
             <option value="" <?= $sort === '' ? 'selected' : '' ?>>入学</option>
             <option value="remaining_asc" <?= $sort === 'remaining_asc' ? 'selected' : '' ?>>课时↑</option>

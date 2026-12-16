@@ -19,8 +19,8 @@ $e = 'htmlspecialchars';
 </div>
 
 <div class="news-list">
-    <form method="get" action="<?= $e(TenantResolver::url('/news')) ?>" style="margin:0 0 12px;display:flex;gap:8px">
-        <input type="hidden" name="_r" value="news">
+    <form method="get" action="<?= $e(TenantResolver::formAction()) ?>" style="margin:0 0 12px;display:flex;gap:8px">
+        <?= TenantResolver::formFields('news') ?>
         <input type="text" name="q" value="<?= $e($q) ?>" placeholder="按标题搜索" style="flex:1;max-width:280px;height:40px;border:1px solid #e3e6ea;border-radius:8px;padding:0 12px;font-size:14px">
         <button type="submit" class="ml-btn primary" style="padding:9px 16px">搜索</button>
     </form>

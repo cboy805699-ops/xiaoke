@@ -17,7 +17,8 @@ student_admin_flash($flash);
 ?>
 <div class="container">
     <?php if ($search !== '' || $total > 0): ?>
-    <form method="get" action="<?= e(TenantResolver::url('student/trash')) ?>" style="display:flex;gap:8px;flex-wrap:wrap;padding:0 15px 10px;">
+    <form method="get" action="<?= e(TenantResolver::formAction()) ?>" style="display:flex;gap:8px;flex-wrap:wrap;padding:0 15px 10px;">
+        <?= TenantResolver::formFields('student/trash') ?>
         <input type="text" name="search" value="<?= e($search) ?>" placeholder="姓名 / 手机号 / 用户名"
                style="flex:1;min-width:180px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;">
         <button type="submit" class="action-btn"><i class="fa-solid fa-magnifying-glass"></i> 搜索</button>

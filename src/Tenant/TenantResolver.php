@@ -149,6 +149,34 @@ class TenantResolver
         return '/v2.php?' . http_build_query($query);
     }
 
+    /**
+     * GET 表单专用 action（2026-12-16 手机端「查询」404 修复）：
+     * 浏览器提交 GET 表单时会丢弃 action 自带的 query，只提交表单字段——
+     * 因此 action 只能留脚本路径，_r 路由与租户上下文必须经 formFields() 隐藏字段提交。
+     */
+    public static function formAction(): string
+    {
+        return '/v2.php';
+    }
+
+    /** GET 表单隐藏字段（_r + 当前租户 slug）；返回可直接输出的 HTML 片段 */
+    public static function formFields(string $pluginPath, array $params = []): string
+    {
+        $fields = array_merge(['_r' => ltrim($pluginPath, '/')], $params);
+        if (!isset($fields['tenant']) && self::isTenant()) {
+            $slug = self::slug();
+            if ($slug !== '') {
+                $fields['tenant'] = $slug;
+            }
+        }
+        $html = '';
+        foreach ($fields as $key => $value) {
+            $html .= '<input type="hidden" name="' . htmlspecialchars((string)$key, ENT_QUOTES, 'UTF-8')
+                . '" value="' . htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8') . '">';
+        }
+        return $html;
+    }
+
     private static function shouldRestoreFromSession(Request $req): bool
     {
         $app = (string)($req->query('app', ''));

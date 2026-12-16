@@ -38,8 +38,8 @@ admin_layout_header('积分管理', '教务', '', false);
         <strong>学员积分</strong>
         <a class="xk-link-btn is-main" href="<?= e(TenantResolver::url('/points/products')) ?>">商品管理</a>
     </div>
-    <form class="xk-form-row" method="get" action="<?= e(TenantResolver::url('/points')) ?>">
-        <input type="hidden" name="_r" value="points">
+    <form class="xk-form-row" method="get" action="<?= e(TenantResolver::formAction()) ?>">
+        <?= TenantResolver::formFields('points') ?>
         <label class="xk-form-label" for="pointsQ">搜索</label>
         <input class="xk-input" id="pointsQ" type="text" name="q" value="<?= e($q) ?>" placeholder="按姓名/用户名/手机号搜索">
         <button class="xk-btn xk-btn-primary" type="submit">搜索</button>

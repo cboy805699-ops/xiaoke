@@ -38,7 +38,8 @@ $buildUrl = static fn (int $p): string => TenantResolver::url('student/idle', $l
 </div>
 
 <div class="sl-card">
-    <form method="get" class="sl-search-bar" action="<?= e(TenantResolver::url('student/idle')) ?>">
+    <form method="get" class="sl-search-bar" action="<?= e(TenantResolver::formAction()) ?>">
+        <?= TenantResolver::formFields('student/idle') ?>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--xk-text-2);flex:0 0 auto">
             超过
             <input type="number" name="days" min="1" max="3650" value="<?= e((string)$days) ?>" class="sl-sort" style="flex:0 0 84px">
