@@ -38,7 +38,6 @@ $filterUrl = static function (array $extra = []) use ($teacherId, $startDate, $e
 $e = 'htmlspecialchars';
 $canAddRecord = !$isStudent;
 $canEditRecords = !$isStudent;
-$pageSubText = '消课 ' . e((string)R::hours((float)$totalStats['total_hours'])) . ' 节 · ' . (int)$totalStats['total_records'] . ' 次';
 $today = date('Y-m-d');
 
 /* 页级 CSS：旧 css/list-pages.css（msg-bar + cr-* 段）拷贝至 pages/（品牌色 token 化）；自带 cr-* 页头，关内置页头 */
@@ -57,6 +56,9 @@ admin_layout_flash($flash);
 .cr-rate-unit.is-on { background: var(--xk-primary); color: #fff; box-shadow: 0 1px 4px rgba(78,115,223,.35); }
 .cr-rate-sum { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 12px; font-size: 12px; color: #64748b; }
 .cr-rate-range { margin: -4px 0 10px; font-size: 12px; color: #94a3b8; }
+/* 头部概览：节数/金额/学生三卡 + 课程明细按钮（4 项）网格；窄屏 2 列 */
+.cr-stats.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 480px) { .cr-stats.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cr-rate-sum strong { font-size: 16px; color: var(--xk-text); margin-left: 2px; }
 .cr-rate-sum .cr-rate-pct { color: var(--xk-success); }
 .cr-rate-chart-wrap { position: relative; width: 100%; max-width: 900px; margin: 0 auto; }
@@ -89,7 +91,6 @@ admin_layout_flash($flash);
         <div class="msg-bar-inner">
             <div class="msg-bar-left">
                 <h1 class="lp-title"><i class="fa-solid fa-chart-bar"></i><?= $e($pageTitle) ?></h1>
-                <span class="msg-bar-sub"><?= $e($pageSubText) ?></span>
             </div>
             <div class="lp-tools">
                 <?php if (!$isStudent): ?>
@@ -109,15 +110,28 @@ admin_layout_flash($flash);
         </div>
     </div>
 
-    <div class="cr-stats<?= (!$isStudent && $courseStats !== []) ? ' is-three' : ((($role === 2 || ($isAdmin && $teacherId > 0)) && $totalCommission > 0) ? ' is-three' : ' is-two') ?>">
+    <?php
+    /* 头部概览三卡（2026-12-16 校长裁定）：节数/金额/学生数，替代节数/次数；标题旁重复小字已删。
+       学生端只放节数/金额两卡；管理端带课程明细按钮或提成卡时 4 项走 is-four。 */
+    $hasDetailBtn = !$isStudent && $courseStats !== [];
+    $hasCommission = ($role === 2 || ($isAdmin && $teacherId > 0)) && $totalCommission > 0;
+    $crStatsCls = $isStudent ? 'is-two' : (($hasDetailBtn || $hasCommission) ? 'is-four' : 'is-three');
+    ?>
+    <div class="cr-stats <?= $crStatsCls ?>">
         <div class="cr-stat">
             <div class="cr-stat-n"><?= e((string)R::hours((float)$totalStats['total_hours'])) ?></div>
             <div class="cr-stat-l">消课节数</div>
         </div>
-        <div class="cr-stat">
-            <div class="cr-stat-n"><?= (int)$totalStats['total_records'] ?></div>
-            <div class="cr-stat-l">记录次数</div>
+        <div class="cr-stat is-money">
+            <div class="cr-stat-n">¥<?= number_format((float)($totalStats['total_cost_amount'] ?? 0), 0, '.', '') ?></div>
+            <div class="cr-stat-l">消课金额</div>
         </div>
+        <?php if (!$isStudent): ?>
+        <div class="cr-stat">
+            <div class="cr-stat-n"><?= (int)($totalStats['total_students'] ?? 0) ?></div>
+            <div class="cr-stat-l">消课学生</div>
+        </div>
+        <?php endif; ?>
         <?php if (!$isStudent && $courseStats !== []): ?>
         <button type="button" class="cr-stat is-btn" id="crStatsToggle" aria-expanded="false">
             <div class="cr-stat-n"><?= count($courseStats) ?></div>

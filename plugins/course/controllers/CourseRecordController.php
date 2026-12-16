@@ -423,14 +423,17 @@ final class CourseRecordController
             );
         }
 
-        // ---- 总统计 ----
+        // ---- 总统计（2026-12-16 校长裁定：头部三卡=节数/金额/学生数）----
+        // 金额口径与消课排行/趋势课耗一致：节数 × courses.price（价目价估算）
         $totalStats = Db::first(
-            "SELECT COUNT(*) as total_records, COALESCE(SUM(cr.hours), 0) as total_hours, COALESCE(SUM(cr.amount), 0) as total_amount
+            "SELECT COUNT(*) as total_records, COALESCE(SUM(cr.hours), 0) as total_hours, COALESCE(SUM(cr.amount), 0) as total_amount,
+                COALESCE(SUM(cr.hours * c.price), 0) as total_cost_amount, COUNT(DISTINCT cr.student_id) as total_students
              FROM course_records cr
              LEFT JOIN users s ON cr.student_id = s.id
+             LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
              {$baseWhere}",
             $baseParams
-        ) ?? ['total_records' => 0, 'total_hours' => 0, 'total_amount' => 0];
+        ) ?? ['total_records' => 0, 'total_hours' => 0, 'total_amount' => 0, 'total_cost_amount' => 0, 'total_students' => 0];
 
         // ---- 课程统计 / 提成（非学生） ----
         $courseStats = [];

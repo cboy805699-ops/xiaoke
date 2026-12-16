@@ -729,6 +729,18 @@ if ($serverUp) {
         assert_same(302, $code, '管理员访问 my-records 应 302');
     });
 
+    test('HTTP：头部概览三卡=节数/金额/学生数，标题旁小字与记录次数卡已删（2026-12-16 校长裁定）', function () {
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/records&tenant=demo');
+        assert_same(200, $code);
+        assert_true(str_contains($html, '消课节数'), '应含消课节数卡');
+        assert_true(str_contains($html, '消课金额'), '应含消课金额卡');
+        assert_true(str_contains($html, '消课学生'), '应含消课学生卡');
+        assert_true(!str_contains($html, '记录次数'), '记录次数卡应已删除');
+        assert_true(!str_contains($html, 'msg-bar-sub'), '标题旁「消课 N 节 · N 次」小字应已删除');
+        // is-four/is-three 网格类存在（管理端）
+        assert_true(str_contains($html, 'cr-stats is-'), '统计条网格类应存在');
+    });
+
     test('HTTP：消课记录「补录该日」按钮仅过去日期显示（2026-12-16 用户裁定）', function () {
         $today = date('Y-m-d');
         $yesterday = date('Y-m-d', strtotime('-1 day'));
