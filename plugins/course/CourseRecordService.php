@@ -1005,9 +1005,10 @@ final class CourseRecordService
             $mondayTs = strtotime('monday this week');
             for ($i = 11; $i >= 0; $i--) {
                 $start = date('Y-m-d', strtotime("-{$i} week", $mondayTs));
+                // 周 label 显示起止范围（2026-12-16 校长反馈）：如 12.8~12.14
                 $periods[] = [
                     'key' => $start,
-                    'label' => date('n.j', strtotime($start)),
+                    'label' => date('n.j', strtotime($start)) . '~' . date('n.j', strtotime('+6 days', strtotime($start))),
                     'start' => $start,
                     'end' => date('Y-m-d', strtotime('+6 days', strtotime($start))),
                 ];

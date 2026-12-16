@@ -60,6 +60,7 @@ admin_layout_flash($flash);
 .cr-rate-chart-wrap { position: relative; width: 100%; max-width: 900px; margin: 0 auto; }
 .cr-canvas { width: 100%; height: 300px; }
 .cr-rate-tools { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; }
+.cr-rate-tip { margin-right: auto; font-size: 12px; color: #94a3b8; }
 .cr-type-tabs { display: inline-flex; background: #f2f4f8; border-radius: 999px; padding: 3px; gap: 2px; }
 .cr-type-tab { border: none; background: transparent; padding: 4px 13px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #64748b; cursor: pointer; }
 .cr-type-tab.is-on { background: var(--xk-primary); color: #fff; box-shadow: 0 1px 4px rgba(78,115,223,.35); }
@@ -243,6 +244,7 @@ admin_layout_flash($flash);
         <div class="cr-rate-empty">当前筛选下暂无排课与消课数据</div>
         <?php else: ?>
         <div class="cr-rate-tools">
+            <span class="cr-rate-tip">点击上方图例名称显示 / 隐藏对应数据</span>
             <div class="cr-type-tabs" id="crRateTypeTabs">
                 <button type="button" class="cr-type-tab is-on" data-type="barline">柱线</button>
                 <button type="button" class="cr-type-tab" data-type="area">面积</button>
@@ -786,7 +788,8 @@ admin_layout_flash($flash);
     var card = document.querySelector('.cr-rate-card');
     var chart = echarts.init(el);
     var chartType = 'barline';
-    var legendSel = null; // 图例点选状态跨图型保留（2026-12-16 校长反馈：数据元素选择性显示）
+    // 默认全不显示，点图例逐个显示/隐藏（2026-12-16 校长反馈）；切图型保留勾选状态
+    var legendSel = {'应上': false, '实际上': false, '达成率': false};
 
     function legendOpt(t) {
         return Object.assign(XkCharts.legend(t), {
