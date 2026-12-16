@@ -221,6 +221,52 @@ test('销课自定义积分档位：custom 优先 / 0 不写积分', function ()
     assert_true($p2 === null, '积分为 0 不应写记录');
 });
 
+test('代课模式（2026-12-16 复刻旧版）：列表放开老师限制 + 记录记代课老师 + 学生归属不变 + 通知显示代课老师', function (): void {
+    $ownerTeacher = ptUser(2);   // 课程/学生归属老师
+    $subTeacher   = ptUser(2);   // 实际代课老师
+    $studentA     = ptUser(1);   // 归属 ownerTeacher
+    $studentB     = ptUser(1);   // 归属另一老师（列表默认看不到，代课模式应可见）
+    $otherTeacher = ptUser(2);
+    $course       = ptCourse(['teacher_id' => (int)$ownerTeacher['id'], 'course_points' => 0]);
+    ptGrant($studentA['id'], $course['id'], 5.0);
+    ptLink((int)$studentA['id'], (int)$course['id'], ['teacher_id' => (int)$ownerTeacher['id']]);
+    ptGrant($studentB['id'], $course['id'], 5.0);
+    ptLink((int)$studentB['id'], (int)$course['id'], ['teacher_id' => (int)$otherTeacher['id']]);
+
+    // 1) 默认（按 ownerTeacher 过滤 + 全部时段 show_all）：只看到 studentA
+    $normal = R::deductibleStudents((int)$course['id'], (int)$ownerTeacher['id'], (int)$ownerTeacher['id'], false, true);
+    $normalIds = array_column($normal['students'], 'id');
+    assert_true(in_array((int)$studentA['id'], $normalIds, true), '默认模式应含归属老师的学员');
+    assert_false(in_array((int)$studentB['id'], $normalIds, true), '默认模式不应含其他老师学员');
+
+    // 2) 代课模式（substitute=true）：放开老师限制，两个学员都应可见
+    $sub = R::deductibleStudents((int)$course['id'], (int)$ownerTeacher['id'], (int)$subTeacher['id'], true, true, '', true);
+    $subIds = array_column($sub['students'], 'id');
+    assert_true(in_array((int)$studentA['id'], $subIds, true), '代课模式应含归属老师的学员');
+    assert_true(in_array((int)$studentB['id'], $subIds, true), '代课模式应含其他老师学员（放开限制）');
+
+    // 3) 代课消课：传 teacherName=代课老师名，记录 teacher_id=代课老师
+    $r = R::deduct((int)$studentB['id'], 1.0, (int)$course['id'], (int)$subTeacher['id'], '代课', 0, '', $subTeacher['real_name']);
+    assert_true($r['success'], '代课消课应成功：' . $r['message']);
+    $rec = Db::first('SELECT * FROM course_records WHERE id = ?', [$r['record_id']]);
+    assert_same((int)$subTeacher['id'], (int)$rec['teacher_id'], '消课记录 teacher_id 应为代课老师');
+
+    // 4) 学生归属不变：sc.teacher_id 仍是 otherTeacher
+    $sc = Db::first('SELECT teacher_id FROM student_courses WHERE student_id = ? AND course_id = ?', [$studentB['id'], $course['id']]);
+    assert_same((int)$otherTeacher['id'], (int)$sc['teacher_id'], '学生归属 sc.teacher_id 不应被代课改变');
+
+    // 5) 站内通知的授课老师显示代课老师（不是课程绑定老师）
+    $msg = Db::first('SELECT * FROM messages WHERE receiver_id = ? AND msg_type = 1 ORDER BY id DESC LIMIT 1', [$studentB['id']]);
+    assert_true($msg !== null, '应有消课通知');
+    assert_true(str_contains((string)$msg['content'], '授课老师：' . $subTeacher['real_name']), '通知应显示代课老师姓名');
+    assert_false(str_contains((string)$msg['content'], '授课老师：' . $ownerTeacher['real_name']), '通知不应显示课程绑定老师');
+
+    // 6) 未传 teacherName（普通消课）→ 回退课程绑定老师
+    $r2 = R::deduct((int)$studentA['id'], 1.0, (int)$course['id'], (int)$ownerTeacher['id'], '', 0);
+    $msg2 = Db::first('SELECT * FROM messages WHERE receiver_id = ? AND msg_type = 1 ORDER BY id DESC LIMIT 1', [$studentA['id']]);
+    assert_true(str_contains((string)$msg2['content'], '授课老师：' . $ownerTeacher['real_name']), '普通消课通知应回退课程绑定老师');
+});
+
 test('撤销消课闭环：记录/积分删除 + used 回退 + SYSTEM 消息 + 拦截链', function (): void {
     $student = ptUser(1);
     $course = ptCourse();
@@ -571,6 +617,45 @@ if ($serverUp) {
         $undo = json_decode($body, true);
         assert_true(is_array($undo) && $undo['ok'] === true, '撤销应 ok：' . ($undo['message'] ?? ''));
         assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM course_records WHERE id = ?', [$r['record_id']]), '撤销后记录应删除');
+    });
+
+    test('HTTP：代课模式端到端 —— 复选框渲染 + AJAX substitute 放开 + POST 记录代课老师', function () use ($ptStudent, $ptCourse, $ptTeacher) {
+        // 1) 表单应渲染代课复选框（旧版同款文案）
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/record-add&tenant=demo');
+        assert_same(200, $code, '消课录入页应 200');
+        assert_true(str_contains($html, 'name="substitute"') && str_contains($html, 'id="substitute_mode"'), '应渲染代课复选框');
+        assert_true(str_contains($html, '代课模式（显示本课程全部学生，不改变学生归属）'), '复选框文案应与旧版一致');
+
+        // 2) AJAX 带 substitute=1：列表应含该学员（即使归属其他老师也放开）
+        $otherTeacher = ptUser(2);
+        ptGrant($ptStudent['id'], $ptCourse['id'], 5.0);
+        ptLink((int)$ptStudent['id'], (int)$ptCourse['id'], ['teacher_id' => $otherTeacher['id']]);
+        [, $body] = http('GET', BASE . '/v2.php?_r=course/record-add&ajax_get_students=1&show_all=1&substitute=1&course_id=' . $ptCourse['id'] . '&teacher_id=' . $ptTeacher['id'] . '&tenant=demo');
+        $data = json_decode($body, true);
+        assert_true(is_array($data) && isset($data['students']), '代课 AJAX 应返回学生列表');
+        $subIds = array_column($data['students'], 'id');
+        assert_true(in_array((int)$ptStudent['id'], $subIds, true), '代课 AJAX 应放开老师限制，含归属其他老师的学员');
+
+        // 3) POST 代课消课：记录 teacher_id=选中老师（代课者），学生归属不变
+        [, $html] = http('GET', BASE . '/v2.php?_r=course/record-add&tenant=demo');
+        preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m);
+        [$code] = http('POST', BASE . '/v2.php?_r=course/record-add&tenant=demo', [
+            '_csrf' => $m[1],
+            'course_id' => $ptCourse['id'],
+            'hours' => 1,
+            'remark' => 'HTTP代课',
+            'selected_teacher_id' => $ptTeacher['id'],
+            'substitute' => '1',
+            'student_ids' => [$ptStudent['id']],
+        ]);
+        assert_same(302, $code, '代课消课 POST 应成功跳转');
+        $rec = Db::first('SELECT * FROM course_records WHERE remark = ? ORDER BY id DESC LIMIT 1', ['HTTP代课']);
+        assert_true($rec !== null, '应有代课消课记录');
+        assert_same((int)$ptTeacher['id'], (int)$rec['teacher_id'], '代课记录 teacher_id 应为选中老师');
+        $sc = Db::first('SELECT teacher_id FROM student_courses WHERE student_id = ? AND course_id = ?', [$ptStudent['id'], $ptCourse['id']]);
+        assert_same((int)$otherTeacher['id'], (int)$sc['teacher_id'], '学生归属不应被代课改变');
+        $msg = Db::first('SELECT * FROM messages WHERE receiver_id = ? AND msg_type = 1 ORDER BY id DESC LIMIT 1', [$ptStudent['id']]);
+        assert_true(str_contains((string)($msg['content'] ?? ''), '授课老师：' . $ptTeacher['real_name']), '通知应显示代课老师姓名');
     });
 
     test('HTTP：充值 POST 闭环（后端重算 remark + 充值记录）', function () use ($ptStudent, $ptCourse, $ptTeacher) {

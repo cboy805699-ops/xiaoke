@@ -138,7 +138,7 @@ final class CourseRecordService
      * 补录超过 3 天的课程不推送微信订阅消息（仍写站内信），避免学员隔多日收到"今天上课"的困惑。
      * @return array{success:bool,message:string,record_id?:int}
      */
-    public static function deduct(int $studentId, float $hours, int $courseId, int $operatorId, string $remark = '', ?int $customPoints = null, string $classDate = ''): array
+    public static function deduct(int $studentId, float $hours, int $courseId, int $operatorId, string $remark = '', ?int $customPoints = null, string $classDate = '', string $teacherName = ''): array
     {
         $ts = self::tenantAnd();
         // 补录日期口径（旧 deductHours 原样移植）
@@ -176,10 +176,14 @@ final class CourseRecordService
             'SELECT real_name FROM users WHERE id = ?' . $ts,
             [(int)($course['teacher_id'] ?? 0)]
         );
+        // 代课模式（2026-12-16 用户要求复刻旧程序 deductHours）：站内消课通知的
+        // 「授课老师」优先用调用方传入的实际代课老师姓名；学生归属不变、课程绑定老师不变。
+        // 微信订阅消息仍按旧版用课程绑定老师（旧 functions.php:2546 同款，不改）。
+        $teacherLabel = trim($teacherName) !== '' ? trim($teacherName) : (string)($teacher['real_name'] ?? '');
 
         $newRemaining = $remaining - $hours;
 
-        $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $newRemaining, $customPoints, $ts, $recordCreatedAt, $msgTime, $checkDay) {
+        $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $teacherLabel, $newRemaining, $customPoints, $ts, $recordCreatedAt, $msgTime, $checkDay) {
             // 同步更新 users 表（保持向后兼容，旧版同款写法）
             $student = Db::first('SELECT used_lessons FROM users WHERE id = ?' . $ts . ' FOR UPDATE', [$studentId]);
             // 2026-12-14 PM 裁定黑B（批次2）：服务端幂等防重——行锁后检查同生同课同日（补录按所选日期）已消课则拒绝，
@@ -215,7 +219,7 @@ final class CourseRecordService
                 'sender_id' => 0,
                 'receiver_id' => $studentId,
                 'title' => '销课通知',
-                'content' => $msgTime . ' 上了一节 ' . (($course['name'] ?? '') ?: '课') . '，授课老师：' . (($teacher['real_name'] ?? '') ?: '未知') . '。剩余 ' . $newRemaining . ' 节课。',
+                'content' => $msgTime . ' 上了一节 ' . (($course['name'] ?? '') ?: '课') . '，授课老师：' . ($teacherLabel !== '' ? $teacherLabel : '未知') . '。剩余 ' . $newRemaining . ' 节课。',
                 'msg_type' => self::MSG_TYPE_CLASS,
                 'is_read' => 0,
                 'tenant_id' => self::tid(),
@@ -485,7 +489,7 @@ final class CourseRecordService
      * AJAX 学生列表（旧 ajax_get_students）：
      * @return array{students:list<array>,today_count:int,other_count:int}
      */
-    public static function deductibleStudents(int $courseId, int $filterTeacherId, int $operatorId, bool $operatorIsTeacher, bool $showAll, string $classDate = ''): array
+    public static function deductibleStudents(int $courseId, int $filterTeacherId, int $operatorId, bool $operatorIsTeacher, bool $showAll, string $classDate = '', bool $substitute = false): array
     {
         $ts = self::tenantAnd();
         $classTimes = Db::select('SELECT id, day_of_week, start_time, end_time FROM class_times WHERE status = 1' . $ts);
@@ -502,7 +506,19 @@ final class CourseRecordService
             return ['students' => [], 'today_count' => 0, 'other_count' => 0];
         }
 
-        if ($operatorIsTeacher) {
+        // 代课模式（旧 course_record_add.php:222-232）：放开老师限制，显示本课程全部学生；
+        // 仅查列表放开，sc.teacher_id（学生归属）不修改——消课记录 teacher_id 另由调用方记实际代课老师。
+        if ($substitute) {
+            $studentsData = Db::select(
+                'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
+                 FROM users u
+                 INNER JOIN student_courses sc ON u.id = sc.student_id
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ?' . self::tenantAnd('u') .
+                " AND LEFT(u.username, 3) <> 'wx_'
+                 ORDER BY u.real_name",
+                [self::ROLE_STUDENT, $courseId]
+            );
+        } elseif ($operatorIsTeacher) {
             $studentsData = Db::select(
                 'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
                  FROM users u

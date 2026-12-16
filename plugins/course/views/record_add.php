@@ -3,6 +3,9 @@
  * 消课录入（R3-4k 视觉还原 · 旧 pages/course_record_add.php:406-752 cra-* 三卡表单 + 拼音分组索引条）。
  * 功能契约不变：AJAX 契约逐字段等价（ajax_get_students / ajax_check_duplicate）、
  * POST 字段（student_ids[]/course_id/hours/remark/selected_teacher_id/student_points[]/class_date）+ CSRF 不变。
+ * 代课模式（2026-12-16 用户要求复刻旧版）：复选框 substitute + 课程下拉后同款文案；勾选后 AJAX
+ * 带 substitute=1 放开老师限制显示全部学生，POST 带 substitute=1 把消课记录/站内通知记为实际代课老师，
+ * 学生归属 sc.teacher_id 不变。
  * 补录（2026-12-11）：管理员「上课日期 class_date」字段按旧版原样渲染；留空=现在，选过去日期=补录
  * （记录挂到该日 23:59、备注自动加【补录MM-DD】前缀、>3天不推微信）。
  *
@@ -60,6 +63,12 @@ $e = 'htmlspecialchars';
                     </option>
                     <?php endforeach; ?>
                 </select>
+            </div>
+            <div class="cra-field">
+                <label for="substitute_mode" style="font-weight:normal;display:flex;align-items:center;gap:8px;">
+                    <input type="checkbox" name="substitute" id="substitute_mode" value="1" style="width:auto;">
+                    代课模式（显示本课程全部学生，不改变学生归属）
+                </label>
             </div>
         </div>
 
@@ -134,6 +143,10 @@ function loadStudents() {
     if (teacherId) {
         url += '&teacher_id=' + encodeURIComponent(teacherId);
     }
+    var subEl = document.getElementById('substitute_mode');
+    if (subEl && subEl.checked) {
+        url += '&substitute=1';
+    }
     var classDateEl = document.getElementById('class_date');
     if (classDateEl && classDateEl.value) {
         url += '&class_date=' + encodeURIComponent(classDateEl.value);
@@ -148,6 +161,9 @@ function loadStudents() {
 
 document.getElementById('course_id').addEventListener('change', function () { loadStudents(); });
 document.getElementById('filter_teacher_id').addEventListener('change', function () {
+    if (document.getElementById('course_id').value) { loadStudents(); }
+});
+document.getElementById('substitute_mode').addEventListener('change', function () {
     if (document.getElementById('course_id').value) { loadStudents(); }
 });
 <?php if ($isAdmin): ?>

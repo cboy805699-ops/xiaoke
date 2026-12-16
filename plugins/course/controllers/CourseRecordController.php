@@ -579,6 +579,28 @@ final class CourseRecordController
 
             $operatorId = $selectedTeacherId > 0 ? $selectedTeacherId : $uid;
 
+            // 代课模式（旧 course_record_add.php:80-88）：消课记录 teacher_id 记实际代课老师
+            // （operatorId 已按选中授课老师取值），学生归属 sc.teacher_id 不动；
+            // 站内通知的授课老师显示代课老师姓名：
+            //  - 管理员选了别的老师当代课 → 取该老师姓名；
+            //  - 老师本人代课（选中老师=自己，或老师未选走隐藏字段）→ 取当前登录老师姓名；
+            //  - 未勾代课 → 传空串，沿用课程绑定老师（CourseRecordService::deduct 内回退）。
+            $substitute = !empty($req->input('substitute'));
+            $teacherName = '';
+            if ($substitute && $operatorId > 0 && $operatorId !== $uid) {
+                $t = Db::first(
+                    'SELECT real_name FROM users WHERE id = ?' . R::tenantAnd(),
+                    [$operatorId]
+                );
+                $teacherName = (string)($t['real_name'] ?? '');
+            } elseif ($substitute && $isTeacher) {
+                $t = Db::first(
+                    'SELECT real_name FROM users WHERE id = ?' . R::tenantAnd(),
+                    [$uid]
+                );
+                $teacherName = (string)($t['real_name'] ?? '');
+            }
+
             if ($error !== '') {
                 // 补录日期校验未通过，直接落到页面显示错误（旧 course_record_add.php:80 口径）
             } elseif ($studentIds === []) {
@@ -591,7 +613,7 @@ final class CourseRecordController
                 $successCount = 0;
                 $failCount = 0;
                 foreach ($studentIds as $sid) {
-                    $result = R::deduct($sid, $hours, $courseId, $operatorId, $remark, $resolveStudentPoints($sid), $classDate);
+                    $result = R::deduct($sid, $hours, $courseId, $operatorId, $remark, $resolveStudentPoints($sid), $classDate, $teacherName);
                     $result['success'] ? $successCount++ : $failCount++;
                 }
                 $message = "操作完成：成功 {$successCount} 个";
@@ -611,7 +633,8 @@ final class CourseRecordController
                 $uid,
                 $isTeacher,
                 (bool)(int)$req->query('show_all', 0),
-                trim((string)$req->query('class_date', ''))
+                trim((string)$req->query('class_date', '')),
+                (bool)(int)$req->query('substitute', 0)
             ));
         }
 
