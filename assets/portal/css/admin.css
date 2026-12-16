@@ -1808,10 +1808,11 @@ body.admin-backend .sl-list { display: none; }
   table.xk-mfit th, table.xk-mfit td {
     white-space: nowrap;
     font-size: 16px;
-    padding: 12px 10px;
+    padding: 12px 14px;
     vertical-align: middle;
   }
   table.xk-mfit th { font-size: 14px; color: var(--xk-text-2); }
+  table.xk-mfit thead th:first-child, table.xk-mfit tbody td:first-child { padding-left: 10px; }
   table.xk-mfit td.num, table.xk-mfit th.num { text-align: right; font-variant-numeric: tabular-nums; }
   table.xk-mfit .xk-mhide-col { display: none !important; }
   /* 兜底：内容仍超宽时表体自身横滑，行不折断 */

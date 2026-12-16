@@ -10,7 +10,7 @@
 /** 设计系统样式表地址（带时间戳防缓存） */
 function admin_layout_css(): string
 {
-    return '/assets/portal/css/admin.css?v=20261216c';
+    return '/assets/portal/css/admin.css?v=20261216d';
 }
 
 /** 皮肤注入（skin 插件）：当前租户 ui_skin 非 default 时返回 <style id="xk-skin">，
