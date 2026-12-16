@@ -90,8 +90,6 @@ class PortalPlugin implements PluginInterface
         'student_send_reminder' => 'student/send-reminder',
         'student_gift_hours'  => 'student/gift-hours',
         'student_refund'      => 'student/refund',
-        'student_wx_bind'     => 'student/wx-bind',
-        'student_wx_guests'   => 'student/wx-guests',
         'assign_teachers'     => 'student/assign-teachers',
         'class_time_list'     => 'course/class-times',
         'course_record'       => 'course/records',
@@ -229,8 +227,6 @@ class PortalPlugin implements PluginInterface
         //      宫格+菜单两层同源生效，映射表见 docs/PARITY-R1.md §6.1 建议补登 diff） ----
         // b1 宫格项（18 项）
         'student_list' => ['student.manage'],
-        'student_wx_guests' => ['student.manage'],
-        'student_wx_bind' => ['student.manage'],
         'class_time_list' => ['course.manage'],
         'course_record' => ['course.record'],
         'course_record_add' => ['course.record'],
@@ -542,8 +538,6 @@ class PortalPlugin implements PluginInterface
             'student_gift_hours' => 'students',
             'student_refund' => 'students',
             'student_points_manage' => 'students',
-            'student_wx_bind' => 'students',
-            'student_wx_guests' => 'students',
             'assign_teachers' => 'students',
             'course_list' => 'courses',
             'course_edit' => 'courses',

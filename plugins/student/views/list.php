@@ -2,7 +2,7 @@
 /**
  * 学生列表（旧 pages/student_list.php:128-259 + css/student_list.css v6 视觉回退 · R3-1）。
  * 功能契约不变：排序 / 搜索 / 批量删除 / 新生标 / 课时预警 / 提醒 / 更多菜单（赠课·退费·删除）/
- * 会员管理下拉（微信访客·绑定审核·回收站）；老师角色仅可见自己关联学员且操作收敛为「详情+提醒」。
+ * 会员管理下拉（回收站；微信访客·绑定审核按用户决策 2026-12-16 已移除）；老师角色仅可见自己关联学员且操作收敛为「详情+提醒」。
  * 视觉：旧 .page-title-box/.sl-* 结构与样式（admin.css body.admin-backend 作用域原值移植），
  * 列表行无圆形头像，分页回退旧 renderPagination 形态（首页/尾页+页码下拉）。
  *
@@ -88,12 +88,6 @@ $editReturnQuery = $listQuery($page);
                     <i class="fa-solid fa-id-card"></i>
                 </button>
                 <div class="sl-member-menu" id="slMemberMenu">
-                    <a href="<?= e(TenantResolver::url('student/wx-guests')) ?>">
-                        <i class="fa-brands fa-weixin"></i>微信访客
-                    </a>
-                    <a href="<?= e(TenantResolver::url('student/wx-bind')) ?>">
-                        <i class="fa-solid fa-link"></i>绑定审核
-                    </a>
                     <a href="<?= e(TenantResolver::url('student/trash')) ?>">
                         <i class="fa-solid fa-trash-can"></i>回收站
                     </a>

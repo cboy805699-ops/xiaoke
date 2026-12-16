@@ -116,8 +116,6 @@ final class P10dService
         $tones = ['a2', 'a1', 'a3', 'a4', 'a5', 'a8', 'a7', 'a6'];
         $items = [
             ['key' => 'student_list', 'name' => '学生列表', 'icon' => 'fa-solid fa-users', 'action' => 'student_list'],
-            ['key' => 'student_wx_guests', 'name' => '微信访客', 'icon' => 'fa-solid fa-user-clock', 'action' => 'student_wx_guests', 'admin_only' => true],
-            ['key' => 'student_wx_bind', 'name' => '微信绑定', 'icon' => 'fa-brands fa-weixin', 'action' => 'student_wx_bind', 'admin_only' => true],
             ['key' => 'course_list', 'name' => '课程管理', 'icon' => 'fa-solid fa-book', 'action' => 'course_list'],
             ['key' => 'class_time_list', 'name' => '上课时间', 'icon' => 'fa-solid fa-clock', 'action' => 'class_time_list'],
             ['key' => 'course_record_add', 'name' => '消课录入', 'icon' => 'fa-solid fa-edit', 'action' => 'course_record_add'],

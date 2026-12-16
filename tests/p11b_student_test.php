@@ -404,8 +404,6 @@ if ($serverUp) {
             '/student/course-time&student_id=' . $ptStudent['id'] => '上课时间',
             '/student/set-validity&student_id=' . $ptStudent['id'] => '时效',
             '/student/assign-teachers'                    => '分配',
-            '/student/wx-bind'                            => '微信绑定',
-            '/student/wx-guests'                          => '微信访客',
         ];
         foreach ($pages as $path => $needle) {
             [$code, $html] = http('GET', BASE . '/v2.php?_r=' . ltrim($path, '/') . '&tenant=demo');
@@ -458,8 +456,8 @@ if ($serverUp) {
         ]);
         [$code] = http('GET', BASE . '/v2.php?_r=student/refund&id=1&tenant=demo');
         assert_same(403, $code, '老师访问退费页（student.finance）应 403');
-        [$code] = http('GET', BASE . '/v2.php?_r=student/wx-bind&tenant=demo');
-        assert_same(403, $code, '老师访问微信绑定页（admin-only）应 403');
+        [$code] = http('GET', BASE . '/v2.php?_r=student/set-validity&tenant=demo');
+        assert_same(403, $code, '老师访问学员时效页（admin-only）应 403');
         $cookieFile = $adminJar;
     });
 
@@ -470,6 +468,13 @@ if ($serverUp) {
         [$code] = http('GET', BASE . '/v2.php?_r=student/trash&tenant=demo');
         assert_same(302, $code, '未登录应 302');
         $cookieFile = $saved;
+    });
+
+    test('微信访客/绑定功能已移除：路由 404（2026-12-16 用户决策）', function () {
+        foreach (['student/wx-bind', 'student/wx-guests'] as $path) {
+            [$code] = http('GET', BASE . '/v2.php?_r=' . $path . '&tenant=demo');
+            assert_same(404, $code, "GET {$path} 应 404（功能已移除）");
+        }
     });
 }
 

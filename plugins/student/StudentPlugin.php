@@ -62,11 +62,6 @@ final class StudentPlugin implements PluginInterface
         $router->post('/set-validity', [controllers\StudentScheduleController::class, 'setValidity'], [...$adminOnly, $csrf]);
         $router->get('/assign-teachers', [controllers\StudentScheduleController::class, 'assignTeachers'], $guard);
         $router->post('/assign-teachers', [controllers\StudentScheduleController::class, 'assignTeachers'], [...$guard, $csrf]);
-
-        $router->get('/wx-bind', [controllers\StudentWxController::class, 'wxBind'], $adminOnly);
-        $router->post('/wx-bind', [controllers\StudentWxController::class, 'wxBind'], [...$adminOnly, $csrf]);
-        $router->get('/wx-guests', [controllers\StudentWxController::class, 'wxGuests'], $adminOnly);
-        $router->post('/wx-guests', [controllers\StudentWxController::class, 'wxGuests'], [...$adminOnly, $csrf]);
     }
 
     public function menu(): array

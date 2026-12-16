@@ -19,7 +19,7 @@ final class AdminHomeController
 {
     /** 旧版：仅管理员可见的入口 */
     private const ADMIN_ONLY = [
-        'student_wx_guests', 'student_wx_bind', 'copybook_list', 'points_list',
+        'copybook_list', 'points_list',
         'point_product_list', 'teacher_list', 'income_stats', 'hour_backup',
         'banner_list', 'news_list', 'public_video_list', 'page_content_manage',
         'menu_list', 'system_settings',
@@ -36,8 +36,6 @@ final class AdminHomeController
     private const GROUPS = [
         '基础功能' => [
             ['student_list', 'fa-users', '学生列表'],
-            ['student_wx_guests', 'fa-user-clock', '微信访客'],
-            ['student_wx_bind', 'fa-weixin', '微信绑定'],
             ['course_list', 'fa-book', '课程管理'],
             ['class_time_list', 'fa-clock', '上课时间', '可选时段管理'],
             ['course_record_add', 'fa-edit', '消课录入'],
