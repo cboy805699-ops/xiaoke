@@ -96,6 +96,13 @@
 > - **测试**：p12 追加 3 用例（对比服务分组正确性 + income 页 HTTP 双视角 + 人效页 HTTP 双视角）并强化阶段3 人效用例的 campus_totals 断言——19/19 全绿；全量 13 套通过。
 > - **过程要点**：① demo 套餐未开通 `stats.income`，income 页被 FeatureGate 拦为「功能未开通」页——测试临时开通并在 shutdown 清理；② 新增报名查询曾用裸 `sc.created_at BETWEEN 日期 AND 日期` 导致当日 00:00 后记录全部漏计，改为 `DATE(sc.created_at)`（其余统计本就用 DATE() 口径，未受影响）；③ 调试脚本在 demo 库的残留数据已全部清理。
 
+> **阶段5 完工记录（2026-12-17）**：
+> - **接入范围**：预约（booking 列表/最近记录卡/提交落库/状态/删除）、打卡（checkin 列表/保存落库/学生下拉 + `guardTask()` 包裹 edit/update/delete/endTask/toggleMakeup/records/studentRecords/detail/notifyUnchecked 共 10 处）、作业（homework 列表/统计/课程下拉 + review/reviewForm/delete guard）、人工核销（mc tasks 列表/saveTask 落库 + guardTask 六入口 + 学生下拉）。
+> - **口径裁决三例**：① homework/checkin/mc 管理端为 role 2,3 共用 → 校区过滤统一以 `CampusScope::isAdminView()`（role=3）为前置，老师视角不参与校区模型；② messages（按收发件人天然隔离）、class_notices（租户级广播，无 campus_id，二期再加列）、commissions/referrals（市场域，跨校区推广保持租户级）均**不接入**，只登记不改；③ 课时备份导出（hourBackup）export/preview 共用阶段2 已过滤的 `$studentWhere`，无需重复接入。
+> - **基座扩展**：`CampusScope` 新增 `isAdminView()` / `whereStudentCol()` / `guardViaStudent()`；`guard()` 收紧为 `isAdminView() && !isAll() && !assertVisible()` 才拦截（老师不再被误拦，既有 role3 专属调用点行为不变）；`assertVisible` 白名单追加 `homework_submissions`、`mc_tasks`。
+> - **测试**：p12 追加 3 用例（mc 写入归属与双视角列表 / 作业 stats 与跨校拒绝 / 打卡 HTTP 双视角），22/22 全绿；全量 13 套通过（d1_acceptance C-1/C-3 为已知环境基线）；租户9 单校区冒烟 12 项全过（打卡/核销/作业/预约四模块列表 200 且含本校数据、无 403 拦截页），测试数据零残留。
+> - **过程要点**：① `Response::forbidden()` 为 `never`（渲染 403 并退出），CLI 内 guard 拒绝场景改用同语义的 `assertVisible()` 布尔断言；② shutdown 清理对空数组 `implode` 得 `''` 会拼出 `IN ()` 语法错误，空串判断已补；③ demo 库历史 homework_submissions 非零，总校视角统计断言改为基线+增量。
+
 ## 五、阶段4｜总校分校区对比视图（校长明确要求）
 
 **目标**：总校看横向对比、分校看不到，与身份层联动。

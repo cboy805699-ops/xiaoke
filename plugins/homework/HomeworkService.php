@@ -44,6 +44,10 @@ final class HomeworkService
                         WHERE c.id = hs.course_id AND c.teacher_id = ? AND c.tenant_id = hs.tenant_id)';
             $params[] = $teacherId;
         }
+        // 多校区（阶段5）：管理员统计与列表同口径（campus_id）；老师不参与校区模型
+        if (\Plugin\system\CampusScope::isAdminView()) {
+            $where .= \Plugin\system\CampusScope::and('hs');
+        }
         $row = Db::first(
             "SELECT COUNT(*) AS total,
                     SUM(CASE WHEN hs.status = 0 THEN 1 ELSE 0 END) AS pending,

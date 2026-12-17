@@ -102,7 +102,9 @@ final class McService
             'SELECT t.*,
                     (SELECT COUNT(*) FROM mc_members m WHERE m.task_id = t.id AND m.tenant_id = t.tenant_id) AS member_count,
                     (SELECT COUNT(*) FROM mc_records r WHERE r.task_id = t.id AND r.tenant_id = t.tenant_id) AS record_count
-             FROM mc_tasks t WHERE t.tenant_id = ? ORDER BY t.status ASC, t.id DESC',
+             FROM mc_tasks t WHERE t.tenant_id = ?'
+            . (\Plugin\system\CampusScope::isAdminView() ? \Plugin\system\CampusScope::and('t') : '')
+            . ' ORDER BY t.status ASC, t.id DESC',
             [self::tid()]
         );
     }
@@ -147,7 +149,10 @@ final class McService
         ];
         if ($id === null || $id <= 0) {
             $newId = Db::insert('mc_tasks', $data + [
-                'tenant_id' => self::tid(), 'campus_id' => 0, 'status' => self::STATUS_ACTIVE,
+                'tenant_id' => self::tid(),
+                // 多校区（阶段5 写入侧）：任务归属操作者校区（分校管理员→本校；总校/未绑→总校）
+                'campus_id' => \Plugin\system\CampusScope::writeCampus(),
+                'status' => self::STATUS_ACTIVE,
                 'created_by' => $operatorId,
             ]);
             return ['task_id' => $newId];

@@ -19,6 +19,25 @@ final class McController
         return TenantResolver::url('mc' . ($path === '' ? '' : '/' . $path), $params);
     }
 
+    /** 多校区（阶段5）：任务级守卫——仅管理员分校视角拦截，老师/总校放行 */
+    private function guardTask(int $taskId): void
+    {
+        if ($taskId > 0 && \Plugin\system\CampusScope::isAdminView()) {
+            \Plugin\system\CampusScope::guard('mc_tasks', $taskId);
+        }
+    }
+
+    /** 学生候选下拉：分校管理员仅见本校学生（老师不参与校区模型） */
+    private function studentOptions(): array
+    {
+        return Db::select(
+            'SELECT id, real_name, username FROM users WHERE role = 1 AND status = 1 AND tenant_id = ?'
+            . (\Plugin\system\CampusScope::isAdminView() ? \Plugin\system\CampusScope::and() : '')
+            . ' ORDER BY id',
+            [TenantResolver::id()]
+        );
+    }
+
     public function index(Request $req): never
     {
         S::ensureTables();
@@ -33,6 +52,7 @@ final class McController
         if ($taskId > 0 && $task === null) {
             Response::redirect($this->url());
         }
+        $this->guardTask($taskId);
         $values = $task ?? [
             'name' => '', 'start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d', strtotime('+6 days')),
             'day_score' => 1.0, 'remark' => '', 'rest_dates' => '[]', 'notify_student' => 1,
@@ -42,10 +62,7 @@ final class McController
             'task' => $task,
             'errors' => [],
             'values' => array_merge($values, ['rest_dates' => $rest]),
-            'students' => Db::select(
-                'SELECT id, real_name, username FROM users WHERE role = 1 AND status = 1 AND tenant_id = ? ORDER BY id',
-                [TenantResolver::id()]
-            ),
+            'students' => $this->studentOptions(),
             'members' => $taskId > 0 ? S::members($taskId) : [],
             'action' => $this->url($taskId > 0 ? 'edit/' . $taskId : 'edit'),
         ]));
@@ -59,6 +76,7 @@ final class McController
         if ($taskId > 0 && $task === null) {
             Response::redirect($this->url());
         }
+        $this->guardTask($taskId);
         $post = [
             'name' => (string)$req->input('name', ''),
             'start_date' => (string)$req->input('start_date', ''),
@@ -73,10 +91,7 @@ final class McController
             $values = $post + ['id' => $taskId, 'rest_dates' => $post['rest_dates']];
             Response::html(view('mc::edit', [
                 'task' => $task, 'errors' => $result['errors'], 'values' => $values,
-                'students' => Db::select(
-                    'SELECT id, real_name, username FROM users WHERE role = 1 AND status = 1 AND tenant_id = ? ORDER BY id',
-                    [TenantResolver::id()]
-                ),
+                'students' => $this->studentOptions(),
                 'members' => $taskId > 0 ? S::members($taskId) : [],
                 'action' => $this->url($taskId > 0 ? 'edit/' . $taskId : 'edit'),
             ]));
@@ -95,6 +110,7 @@ final class McController
         if ($sheet['task'] === null) {
             Response::redirect($this->url());
         }
+        $this->guardTask($taskId);
         Response::html(view('mc::view', $sheet + [
             'ajaxUrl' => $this->url('ajax'),
             'csrf' => Csrf::token(),
@@ -106,6 +122,7 @@ final class McController
     {
         S::ensureTables();
         if (S::task((int)$id) !== null) {
+            $this->guardTask((int)$id);
             S::endTask((int)$id);
         }
         Response::redirect($this->url());
@@ -117,6 +134,7 @@ final class McController
         S::ensureTables();
         $act = (string)$req->input('act', '');
         $taskId = (int)$req->input('task_id', 0);
+        $this->guardTask($taskId);
         $data = S::ajax($act, $taskId, [
             'member_id' => $req->input('member_id', 0),
             'date' => $req->input('date', ''),

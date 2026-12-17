@@ -29,6 +29,10 @@ final class CheckinController
             $where .= ' AND (t.creator_id = ? OR t.creator_id = 0)';
             $params[] = Auth::user()['id'];
         }
+        // 多校区（阶段5）：校区过滤仅对管理员生效，老师不参与校区模型
+        if (\Plugin\system\CampusScope::isAdminView()) {
+            $where .= \Plugin\system\CampusScope::and('t');
+        }
         $rows = Db::select(
             "SELECT t.*, (SELECT COUNT(*) FROM checkin_records r
                           WHERE r.task_id = t.id AND r.tenant_id = t.tenant_id) AS record_count
@@ -58,6 +62,7 @@ final class CheckinController
         if ($task === null) {
             Response::notFound('任务不存在');
         }
+        $this->guardTask($task);
         $this->form($task, $req, []);
     }
 
@@ -67,12 +72,17 @@ final class CheckinController
         if ($task === null) {
             Response::notFound('任务不存在');
         }
+        $this->guardTask($task);
         $this->save($task, $req);
     }
 
     public function delete(Request $req, string $id): never
     {
         $tenantId = TenantResolver::id();
+        $task = $this->find($id);
+        if ($task !== null) {
+            $this->guardTask($task);
+        }
         Db::execute('DELETE FROM checkin_records WHERE task_id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
         Db::execute('DELETE FROM checkin_tasks WHERE id = ? AND tenant_id = ?', [(int)$id, $tenantId]);
         Response::redirect($this->url());
@@ -80,6 +90,10 @@ final class CheckinController
 
     public function endTask(Request $req, string $id): never
     {
+        $task = $this->find($id);
+        if ($task !== null) {
+            $this->guardTask($task);
+        }
         Db::update('checkin_tasks', ['status' => 0], 'id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
         Response::redirect($this->url());
     }
@@ -91,6 +105,7 @@ final class CheckinController
     {
         $task = $this->find($id);
         if ($task !== null && (Auth::hasRole(3) || (int)$task['creator_id'] === (int)Auth::user()['id'])) {
+            $this->guardTask($task);
             $allow = !empty($req->input('allow_makeup')) ? 1 : 0;
             Db::update('checkin_tasks', ['allow_makeup' => $allow], 'id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
             CourseStudentService::flashSet('success', $allow ? '已允许学员补卡' : '已禁止学员补卡，学员端不再显示补卡入口');
@@ -105,6 +120,7 @@ final class CheckinController
         if ($task === null) {
             Response::notFound('任务不存在');
         }
+        $this->guardTask($task);
         $rows = Db::select(
             'SELECT r.*, u.real_name AS student_name FROM checkin_records r
              LEFT JOIN users u ON u.id = r.student_id
@@ -210,6 +226,14 @@ final class CheckinController
         return Db::first('SELECT * FROM checkin_tasks WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
     }
 
+    /** 多校区（阶段5）：管理端任务级守卫——仅管理员分校视角拦截，老师/总校放行 */
+    private function guardTask(array $task): void
+    {
+        if (\Plugin\system\CampusScope::isAdminView()) {
+            \Plugin\system\CampusScope::guard('checkin_tasks', (int)$task['id']);
+        }
+    }
+
     private function record(string $id): ?array
     {
         return Db::first(
@@ -251,7 +275,9 @@ final class CheckinController
                 'example_video' => (string)$req->input('example_video', $task['example_video'] ?? ''),
             ],
             'students' => Db::select(
-                'SELECT id, real_name, username FROM users WHERE role = 1 AND status = 1 AND tenant_id = ? ORDER BY id',
+                'SELECT id, real_name, username FROM users WHERE role = 1 AND status = 1 AND tenant_id = ?'
+                . (\Plugin\system\CampusScope::isAdminView() ? \Plugin\system\CampusScope::and() : '')
+                . ' ORDER BY id',
                 [TenantResolver::id()]
             ),
             'action' => $this->url($task === null ? 'create' : 'edit/' . $task['id']),
@@ -302,7 +328,8 @@ final class CheckinController
                 'status' => 1,
                 'rest_dates' => '[]',
                 'tenant_id' => $tenantId,
-                'campus_id' => 0,
+                // 多校区（阶段5 写入侧）：任务归属操作者校区（分校管理员→本校；总校/未绑→总校）
+                'campus_id' => \Plugin\system\CampusScope::writeCampus(),
             ]);
         } else {
             Db::update('checkin_tasks', $data, 'id = ? AND tenant_id = ?', [(int)$task['id'], $tenantId]);
@@ -324,6 +351,7 @@ final class CheckinController
             CourseStudentService::flashSet('error', '打卡任务不存在或已被删除');
             Response::redirect($this->url());
         }
+        $this->guardTask($task);
         if ($student === null) {
             CourseStudentService::flashSet('error', '学生不存在或已被删除');
             Response::redirect($this->url('detail/' . $taskId));
@@ -374,6 +402,7 @@ final class CheckinController
         if ($task === null) {
             Response::notFound('任务不存在');
         }
+        $this->guardTask($task);
         $teacherId = Auth::hasRole(3) ? 0 : (int)Auth::user()['id'];
         $statDate = CheckinService::statDate($task);
         $rows = CheckinService::reconciliation((int)$id, $teacherId, $statDate ?? date('Y-m-d'));
@@ -386,6 +415,10 @@ final class CheckinController
 
     public function notifyUnchecked(Request $req, string $id): never
     {
+        $task = $this->find($id);
+        if ($task !== null) {
+            $this->guardTask($task);
+        }
         $sent = CheckinService::notifyUnchecked((int)$id, (int)Auth::user()['id']);
         CourseStudentService::flashSet('success', "已发送 {$sent} 条打卡提醒");
         Response::redirect($this->url('detail/' . $id));

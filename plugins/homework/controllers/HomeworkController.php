@@ -42,6 +42,10 @@ final class HomeworkController
             $where .= ' AND c.teacher_id = ?';
             $params[] = Auth::user()['id'];
         }
+        // 多校区（阶段5）：管理员按校区过滤（homework_submissions 自带 campus_id）；老师不参与校区模型
+        if (\Plugin\system\CampusScope::isAdminView()) {
+            $where .= \Plugin\system\CampusScope::and('hs');
+        }
         $rows = Db::select(
             "SELECT hs.*, u.real_name AS student_name, c.name AS course_name,
                     (SELECT SUM(points) FROM student_points p
@@ -56,7 +60,9 @@ final class HomeworkController
         $stats = HomeworkService::stats($courseId, Auth::hasRole(2) ? (int)Auth::user()['id'] : 0);
         Response::html(view('homework::manage', [
             'rows' => $rows,
-            'courses' => Db::select('SELECT id, name FROM courses WHERE tenant_id = ? ORDER BY name', [$tenantId]),
+            'courses' => Db::select('SELECT id, name FROM courses WHERE tenant_id = ?'
+                . (\Plugin\system\CampusScope::isAdminView() ? \Plugin\system\CampusScope::and() : '')
+                . ' ORDER BY name', [$tenantId]),
             'courseId' => $courseId,
             'status' => $status,
             'stats' => $stats,
@@ -69,6 +75,8 @@ final class HomeworkController
         if ($sub === null) {
             Response::notFound('作业提交不存在');
         }
+        // 多校区（阶段5）：分校管理员仅可查看本校学生作业（老师/总校放行）
+        \Plugin\system\CampusScope::guard('homework_submissions', (int)$id);
         // 同白R2-3 口径：点评页与提交一致，教师仅可查看自己课程的作业
         if (Auth::hasRole(2)) {
             $own = (int)Db::scalar(
@@ -88,6 +96,8 @@ final class HomeworkController
         if ($sub === null) {
             Response::notFound('作业提交不存在');
         }
+        // 多校区（阶段5）：分校管理员仅可点评本校学生作业（老师/总校放行）
+        \Plugin\system\CampusScope::guard('homework_submissions', (int)$id);
         $tenantId = TenantResolver::id();
         // 2026-12-14 PM 裁定白R2-3：教师仅可点评自己课程的作业（对齐旧 homework_chat.php:30-38 的归属校验，管理员放行）
         if (Auth::hasRole(2)) {
@@ -133,6 +143,8 @@ final class HomeworkController
 
     public function delete(Request $req, string $id): never
     {
+        // 多校区（阶段5）：分校管理员仅可删除本校学生作业（老师/总校放行）
+        \Plugin\system\CampusScope::guard('homework_submissions', (int)$id);
         // 2026-12-14 PM 裁定白R2-2：委托 HomeworkService::deleteSubmission（教师归属校验，对齐旧 homework_manage.php:34；管理员 teacherId=0 全权）
         $teacherId = Auth::hasRole(3) ? 0 : (int)(Auth::user()['id'] ?? 0);
         if (!HomeworkService::deleteSubmission((int)$id, $teacherId)) {

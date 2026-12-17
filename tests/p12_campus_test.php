@@ -49,6 +49,9 @@ if (!TenantResolver::activateTenant('demo')) {
 $GLOBALS['__P12_USER_IDS'] = [];
 $GLOBALS['__P12_CAMPUS_IDS'] = [];
 $GLOBALS['__P12_TEACHER_IDS'] = [];
+$GLOBALS['__P12_SUB_IDS'] = [];
+$GLOBALS['__P12_MC_IDS'] = [];
+$GLOBALS['__P12_CHECKIN_IDS'] = [];
 $GLOBALS['__P12_SESSION_CAMPUS'] = $originalCampus = Session::get('campus_id', null);
 $GLOBALS['__P12_SESSION_USER'] = $originalUser = Session::get('user_id', null);
 $GLOBALS['__P12_SESSION_ROLE'] = $originalRole = Session::get('role', null);
@@ -60,6 +63,22 @@ register_shutdown_function(function () use ($originalCampus, $originalUser, $ori
     $tids = implode(',', $GLOBALS['__P12_TEACHER_IDS'] ?? [0]);
     if ($tids !== '0') {
         Db::execute("DELETE FROM teacher_costs WHERE teacher_id IN ({$tids})");
+    }
+    // 阶段5 长尾清理（先子表后主表，避免孤儿行；空数组 implode 为 ''，需一并排除）
+    $subIds = implode(',', $GLOBALS['__P12_SUB_IDS'] ?? [0]);
+    if ($subIds !== '0' && $subIds !== '') {
+        Db::execute("DELETE FROM homework_submissions WHERE id IN ({$subIds})");
+    }
+    $mcIds = implode(',', $GLOBALS['__P12_MC_IDS'] ?? [0]);
+    if ($mcIds !== '0' && $mcIds !== '') {
+        Db::execute("DELETE FROM mc_members WHERE task_id IN ({$mcIds})");
+        Db::execute("DELETE FROM mc_records WHERE task_id IN ({$mcIds})");
+        Db::execute("DELETE FROM mc_tasks WHERE id IN ({$mcIds})");
+    }
+    $ckIds = implode(',', $GLOBALS['__P12_CHECKIN_IDS'] ?? [0]);
+    if ($ckIds !== '0' && $ckIds !== '') {
+        Db::execute("DELETE FROM checkin_records WHERE task_id IN ({$ckIds})");
+        Db::execute("DELETE FROM checkin_tasks WHERE id IN ({$ckIds})");
     }
     $sids = implode(',', $GLOBALS['__P12_USER_IDS'] ?: [0]);
     if ($sids !== '0') {
@@ -191,7 +210,7 @@ test('campusSwitch：分校校长切 0（全部校区）/他校 → 拒绝', fun
 
 // ================= 4. 防越权守卫 =================
 
-test('CampusScope::guard：总校长放行、分校校长跨校区记录拒绝', function (): void {
+test('CampusScope::guard：总校长放行、分校校长跨校区记录拒绝（仅管理员视角拦截）', function (): void {
     $head = p12Campus('总校', 1);
     $branch = p12Campus('分校');
     // 建一门属于总校的课程（campus_id=head）和一门分校课程
@@ -207,6 +226,7 @@ test('CampusScope::guard：总校长放行、分校校长跨校区记录拒绝',
 
     // 总校长 campus=0：跨校区也放行
     Session::set('campus_id', 0);
+    Session::set('role', 3);
     assert_true(CS::assertVisible('courses', $courseHead), '总校应可见总校课');
     assert_true(CS::assertVisible('courses', $courseBranch), '总校应可见分校课');
 
@@ -661,6 +681,116 @@ if ($serverUp) {
         [, $htmlH] = $httpGet(BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo', $cookieHead);
         // demo 租户此时已有多个校区（含历史老师归属），总校长应渲染对比表
         assert_true(str_contains($htmlH, '分校区对比'), '总校长人效页应含对比区块');
+    });
+}
+
+// ================= 阶段5：P1/P2 长尾（预约/打卡/作业/核销 + 写入归属） =================
+
+/** 建测试作业提交（自带 campus_id） */
+function p12Submission(int $campusId, int $studentId): int
+{
+    $id = Db::insert('homework_submissions', [
+        'student_id' => $studentId, 'course_id' => 0, 'content' => 'P12作业',
+        'status' => 0, 'submitted_at' => date('Y-m-d H:i:s'), 'tenant_id' => PT_TENANT,
+        'campus_id' => $campusId,
+    ]);
+    $GLOBALS['__P12_SUB_IDS'][] = $id;
+    return $id;
+}
+
+test('阶段5 写入归属：打卡/核销任务落操作者校区；分校列表只含本校任务', function (): void {
+    $head = p12Campus('长尾总', 1);
+    $branch = p12Campus('长尾支');
+    Session::set('role', 3);
+
+    // 分校管理员建核销任务 → 落本校
+    Session::set('campus_id', $branch);
+    $r = \Plugin\mc\McService::saveTask(null, [
+        'name' => 'P12核销分校任务', 'start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d', strtotime('+6 days')),
+        'day_score' => 1, 'remark' => '', 'rest_dates' => [], 'notify_student' => 0,
+    ], 999);
+    assert_true(!isset($r['errors']), '核销任务应创建成功：' . implode(',', $r['errors'] ?? []));
+    $mcBranch = (int)$r['task_id'];
+    $GLOBALS['__P12_MC_IDS'][] = $mcBranch;
+    assert_same($branch, (int)Db::scalar('SELECT campus_id FROM mc_tasks WHERE id = ?', [$mcBranch]), '核销任务应落分校');
+
+    // 总校视图建核销任务 → 落总校（writeCampus=本租户总校）
+    Session::set('campus_id', 0);
+    $r2 = \Plugin\mc\McService::saveTask(null, [
+        'name' => 'P12核销总校任务', 'start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d', strtotime('+6 days')),
+        'day_score' => 1, 'remark' => '', 'rest_dates' => [], 'notify_student' => 0,
+    ], 999);
+    $mcHead = (int)$r2['task_id'];
+    $GLOBALS['__P12_MC_IDS'][] = $mcHead;
+
+    // 分校视角列表：只含本校任务
+    Session::set('campus_id', $branch);
+    $names = array_column(\Plugin\mc\McService::tasks(), 'name');
+    assert_true(in_array('P12核销分校任务', $names, true), '分校核销列表应含本校任务');
+    assert_false(in_array('P12核销总校任务', $names, true), '分校核销列表不应含总校任务');
+
+    // 总校视角：两任务都在
+    Session::set('campus_id', 0);
+    $namesH = array_column(\Plugin\mc\McService::tasks(), 'name');
+    assert_true(in_array('P12核销分校任务', $namesH, true) && in_array('P12核销总校任务', $namesH, true), '总校长核销列表应含两校区任务');
+});
+
+test('阶段5 作业隔离：分校管理员列表/统计只含本校提交，跨校详情拒绝', function (): void {
+    $head = p12Campus('作业总', 1);
+    $branch = p12Campus('作业支');
+    Session::set('role', 3);
+    Session::set('campus_id', 0);
+    // 基线：demo 库历史提交数（总校视角含全部校区，取基线做增量断言）
+    $baseHead = (int)\Plugin\homework\HomeworkService::stats(0, 0)['total'];
+    $sHead = p12Student($head, 'P12作业总校生');
+    $sBranch = p12Student($branch, 'P12作业分校生');
+    $subHead = p12Submission($head, (int)$sHead['id']);
+    $subBranch = p12Submission($branch, (int)$sBranch['id']);
+
+    // 分校视角：统计只含本校
+    Session::set('campus_id', $branch);
+    $stats = \Plugin\homework\HomeworkService::stats(0, 0);
+    assert_same(1, (int)$stats['total'], '分校作业统计只应含本校提交');
+
+    // 跨校详情：拒绝（分校管理员视角下总校学生作业不可见；guard 内部即走 assertVisible+forbidden(never)，
+    // CLI 内 forbidden 会渲染 403 并退出脚本，故这里用同语义的 assertVisible 布尔断言）
+    assert_false(CS::assertVisible('homework_submissions', $subHead), '分校管理员跨校作业详情应被拒');
+    assert_true(CS::assertVisible('homework_submissions', $subBranch), '分校管理员本校作业应可见');
+
+    // 总校视角：统计含两校（基线 + 本用例 2 条）
+    Session::set('campus_id', 0);
+    $statsH = \Plugin\homework\HomeworkService::stats(0, 0);
+    assert_same($baseHead + 2, (int)$statsH['total'], '总校长作业统计应含两校区新增提交');
+    // 总校守卫放行（同语义 assertVisible 断言）
+    assert_true(CS::assertVisible('homework_submissions', $subHead), '总校长跨校作业应放行');
+});
+
+if ($serverUp) {
+    test('阶段5 HTTP：分校校长打卡任务列表只含本校，总校长含全部', function () use ($httpGet, $cookieBranch, $cookieHead): void {
+        // 直插两校区任务（分属 E2P 总校/分校）
+        $e = $GLOBALS['__P12_E2P'];
+        $tBranch = Db::insert('checkin_tasks', [
+            'title' => 'P12打卡分校任务', 'description' => '', 'days' => 7,
+            'start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d', strtotime('+6 days')),
+            'creator_id' => 999, 'status' => 1, 'rest_dates' => '[]', 'allow_makeup' => 1,
+            'participant_students' => '[]', 'tenant_id' => PT_TENANT, 'campus_id' => $e['branch'],
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $tHead = Db::insert('checkin_tasks', [
+            'title' => 'P12打卡总校任务', 'description' => '', 'days' => 7,
+            'start_date' => date('Y-m-d'), 'end_date' => date('Y-m-d', strtotime('+6 days')),
+            'creator_id' => 999, 'status' => 1, 'rest_dates' => '[]', 'allow_makeup' => 1,
+            'participant_students' => '[]', 'tenant_id' => PT_TENANT, 'campus_id' => $e['head'],
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $GLOBALS['__P12_CHECKIN_IDS'] = [$tBranch, $tHead];
+
+        [, $htmlB] = $httpGet(BASE . '/v2.php?_r=checkin&tenant=demo', $cookieBranch);
+        assert_true(str_contains($htmlB, 'P12打卡分校任务'), '分校打卡列表应含本校任务');
+        assert_false(str_contains($htmlB, 'P12打卡总校任务'), '分校打卡列表不应含总校任务');
+
+        [, $htmlH] = $httpGet(BASE . '/v2.php?_r=checkin&tenant=demo', $cookieHead);
+        assert_true(str_contains($htmlH, 'P12打卡分校任务') && str_contains($htmlH, 'P12打卡总校任务'), '总校长打卡列表应含两校区任务');
     });
 }
 

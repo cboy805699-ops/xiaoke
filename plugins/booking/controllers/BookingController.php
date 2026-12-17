@@ -39,9 +39,9 @@ final class BookingController
             'SELECT * FROM booking_form_fields WHERE tenant_id = ? ORDER BY sort_order ASC, id ASC',
             [$tenantId]
         );
-        // 最近预约记录卡（旧 booking_form_list.php:126-128：最近 5 条）
+        // 最近预约记录卡（旧 booking_form_list.php:126-128：最近 5 条；多校区按校区过滤）
         $recent = Db::select(
-            'SELECT * FROM booking_records WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 5',
+            'SELECT * FROM booking_records WHERE tenant_id = ?' . \Plugin\system\CampusScope::and() . ' ORDER BY created_at DESC LIMIT 5',
             [$tenantId]
         );
         Response::html(view('booking::fields', ['rows' => $rows, 'recent' => $recent]));
@@ -134,7 +134,7 @@ final class BookingController
         Db::execute('UPDATE booking_records SET is_viewed = 1 WHERE tenant_id = ? AND is_viewed = 0', [$tenantId]);
 
         $status = (int)$req->query('status', 0);
-        $where = 'tenant_id = ?';
+        $where = 'tenant_id = ?' . \Plugin\system\CampusScope::and();
         $params = [$tenantId];
         if (isset(self::STATUSES[$status])) {
             $where .= ' AND status = ?';
@@ -169,6 +169,8 @@ final class BookingController
         if (!isset(self::STATUSES[$newStatus])) {
             Response::redirect($back);
         }
+        // 多校区（阶段5）：分校校长仅可跟进本校预约记录
+        \Plugin\system\CampusScope::guard('booking_records', (int)$id);
         Db::update(
             'booking_records',
             ['status' => $newStatus, 'remark' => trim((string)$req->input('remark', ''))],
@@ -182,6 +184,8 @@ final class BookingController
 
     public function recordDelete(Request $req, string $id): never
     {
+        // 多校区（阶段5）：分校校长仅可删除本校预约记录
+        \Plugin\system\CampusScope::guard('booking_records', (int)$id);
         Db::execute('DELETE FROM booking_records WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
         Response::redirect($this->url('records'));
     }
@@ -225,6 +229,8 @@ final class BookingController
             'status' => 1,
             'is_viewed' => 0,
             'tenant_id' => $tenantId,
+            // 多校区（阶段5 写入侧）：公开提交页无登录态，统一落本租户总校（分校专属表单属二期）
+            'campus_id' => \Plugin\system\CampusScope::writeCampus(),
         ]);
         Response::html(view('booking::success', []));
     }

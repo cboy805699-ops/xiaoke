@@ -40,6 +40,30 @@ final class CampusScope
     }
 
     /**
+     * 当前会话是否为管理员视角（role=3）。
+     * 多校区过滤只对管理员生效：老师（role=2）/学生（role=1）不参与校区模型，
+     * homework/checkin/mc 等管理端为 role 2,3 共用，接入时须先经此判断。
+     */
+    public static function isAdminView(): bool
+    {
+        return (int)Session::get('role', 0) === 3;
+    }
+
+    /**
+     * 追加校区条件（经指定学生列关联 users.campus_id，EXISTS 内联）。
+     * 适用于无 campus_id 但带 student_id 列的表（homework_submissions 等）。
+     */
+    public static function whereStudentCol(string $alias, string $studentCol = 'student_id'): string
+    {
+        $cid = self::current();
+        if ($cid <= 0) {
+            return '';
+        }
+        return ' AND EXISTS (SELECT 1 FROM users cu WHERE cu.id = ' . $alias . '.' . $studentCol
+            . ' AND cu.campus_id = ' . $cid . ')';
+    }
+
+    /**
      * 追加校区条件：总校返回空串；否则返回带前导 AND 的片段。
      * 用法：'SELECT ... FROM students WHERE 1=1' . CampusScope::and('s')
      */
@@ -97,13 +121,38 @@ final class CampusScope
     }
 
     /**
-     * 防越权守卫：分校校长(campus>0)访问跨校区记录时直接输出 403。
-     * 总校长(campus=0)直接放行——保证单校区现状与现有测试零行为变化。
+     * 防越权守卫：分校管理员(campus>0)访问跨校区记录时直接输出 403。
+     * 总校(campus=0)与非管理员视角（老师/学生不参与校区模型）直接放行。
      * 在 edit/update/delete/export 入口开头调用：CampusScope::guard('users', $id)。
      */
     public static function guard(string $table, int $id, string $message = '无权访问其他校区的数据'): void
     {
-        if (!self::isAll() && !self::assertVisible($table, $id)) {
+        if (self::isAdminView() && !self::isAll() && !self::assertVisible($table, $id)) {
+            \App\Core\Response::forbidden($message);
+        }
+    }
+
+    /**
+     * 防越权守卫（经学生列关联 users.campus_id 的表，如 homework_submissions）。
+     * 仅管理员分校视角拦截；总校与老师/学生视角放行。
+     */
+    public static function guardViaStudent(string $table, int $id, string $studentCol = 'student_id', string $message = '无权访问其他校区的数据'): void
+    {
+        if (!self::isAdminView() || self::isAll() || $id <= 0) {
+            return;
+        }
+        $allowed = ['homework_submissions', 'mc_records', 'student_points'];
+        if (!in_array($table, $allowed, true)) {
+            \App\Core\Response::forbidden($message);
+        }
+        $tid = TenantResolver::id();
+        $tenantCond = $tid > 0 ? ' AND t.tenant_id = ' . $tid : '';
+        $cid = self::current();
+        $ok = Db::first(
+            "SELECT t.id FROM {$table} t JOIN users cu ON cu.id = t.{$studentCol}"
+            . " WHERE t.id = {$id} AND cu.campus_id = {$cid}{$tenantCond} LIMIT 1"
+        ) !== null;
+        if (!$ok) {
             \App\Core\Response::forbidden($message);
         }
     }
@@ -120,6 +169,7 @@ final class CampusScope
         $allowed = [
             'users', 'courses', 'course_records', 'student_courses',
             'booking_records', 'homeworks', 'checkin_tasks', 'checkin_records',
+            'homework_submissions', 'mc_tasks',
         ];
         if (!in_array($table, $allowed, true) || $id <= 0) {
             return false;
