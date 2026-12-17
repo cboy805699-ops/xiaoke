@@ -138,7 +138,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
                 </div>
                 <div id="ceTeacherEmpty" class="ce-hint" hidden><i class="fa-solid fa-circle-exclamation"></i> 该类别暂无授课老师：请先到「老师管理」给老师设置所属类别，或把课程归属改为「未分类」后再选老师</div>
                 <?php endif; ?>
-                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 勾选所有上这门课的老师；排最前的授课老师默认为主讲（消课时默认选中），每节课可单独更换老师，老师休息时可由其他授课老师代上</span>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 勾选所有上这门课的老师；消课时默认选中排最前的老师，每节课可单独更换老师，老师休息时可由其他授课老师代上</span>
             </div>
 
             <div class="ce-field">
@@ -204,11 +204,6 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
     color: var(--xk-success-deep, #047857); font-weight: 600;
 }
 .ce-teacher-item input[type="checkbox"] { accent-color: var(--xk-success, #059669); margin: 0; }
-.ce-primary-tag {
-    display: inline-block; margin-left: 2px; padding: 1px 7px;
-    font-size: 11px; font-weight: 600; line-height: 1.5;
-    border-radius: 999px; color: #fff; background: var(--xk-success, #059669);
-}
 .ce-rate-list { display: flex; flex-direction: column; gap: 6px; }
 .ce-rate-row { display: flex; align-items: center; gap: 8px; }
 .ce-rate-name { min-width: 72px; font-size: 13px; color: var(--xk-text, #334155); }
@@ -261,7 +256,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
         if (pkgLessons) pkgLessons.disabled = !isActivity;
     });
 
-    // 2026-12-17 一课多师 v2：主讲徽标跟随「显示序第一个勾选的老师」（与服务端推导规则一致）
+    // 2026-12-17 一课多师 v2：老师勾选组联动（主讲徽标已按校长要求移除，主讲由服务端静默推导）
     var tItems = Array.prototype.slice.call(document.querySelectorAll('.ce-teacher-item'));
     var rateRows = {};
     Array.prototype.slice.call(document.querySelectorAll('.ce-rate-row')).forEach(function (row) {
@@ -288,21 +283,11 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
         if (emptyTip) emptyTip.hidden = visibleCount > 0;
     }
     if (catSelect) catSelect.addEventListener('change', function () { syncTeacherFilter(true); });
-    window.addEventListener('pageshow', function () { syncTeacherFilter(false); syncPrimary(); });
-    function syncPrimary() {
-        var marked = false;
+    window.addEventListener('pageshow', function () { syncTeacherFilter(false); syncRateRows(); });
+    // 2026-12-17 主讲徽标按校长要求移除；主讲仍由服务端按勾选序静默推导（消课默认选中），页面不再展示
+    function syncRateRows() {
         tItems.forEach(function (item) {
             var box = item.querySelector('input[type="checkbox"]');
-            var tag = item.querySelector('.ce-primary-tag');
-            var isPrimary = !marked && box && box.checked;
-            if (tag) tag.remove();
-            if (isPrimary) {
-                var s = document.createElement('span');
-                s.className = 'ce-primary-tag';
-                s.textContent = '主讲';
-                item.appendChild(s);
-                marked = true;
-            }
             // 老师单独提成行随勾选显隐
             var row = box ? rateRows[box.value] : null;
             if (row) row.hidden = !box.checked;
@@ -310,10 +295,10 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
     }
     tItems.forEach(function (item) {
         var box = item.querySelector('input[type="checkbox"]');
-        if (box) box.addEventListener('change', syncPrimary);
+        if (box) box.addEventListener('change', syncRateRows);
     });
     syncTeacherFilter(false);
-    syncPrimary();
+    syncRateRows();
 })();
 </script>
 
