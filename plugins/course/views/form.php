@@ -187,6 +187,8 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
 
 <style>
 /* 2026-12-17 一课多师 v2：授课老师勾选组 */
+/* 页内 hidden 总规则：防止 .ce-row/.ce-teacher-item 等类的 display 声明覆盖 hidden（§3.84/§3.85c 同源坑） */
+[hidden] { display: none !important; }
 .ce-teachers { display: flex; flex-wrap: wrap; gap: 8px; }
 .ce-teacher-item {
     display: inline-flex; align-items: center; gap: 6px;
