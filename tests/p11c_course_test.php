@@ -929,6 +929,34 @@ if ($serverUp) {
         assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM renewal_packages WHERE id = ?', [$pkg['id']]), '删除后应无记录');
     });
 
+    test('HTTP：课程列表续费包跟随主课程类别（2026-12-17 校长反馈）', function () use ($ptCourse): void {
+        // 造数：A=ptCourse(未分类0)；B=挂到不存在的类别 777；C=未关联课程包
+        $courseB = (int)Db::insert('courses', [
+            'name' => 'PT类别B课', 'category_id' => 777, 'price' => 100, 'duration' => 60,
+            'total_lessons' => 10, 'status' => 1, 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $pkgA = (int)Db::insert('renewal_packages', ['name' => 'PT包A未分类', 'course_id' => $ptCourse['id'], 'lessons' => 5, 'price' => 50, 'status' => 1, 'tenant_id' => PT_TENANT]);
+        $pkgB = (int)Db::insert('renewal_packages', ['name' => 'PT包B类别777', 'course_id' => $courseB, 'lessons' => 6, 'price' => 60, 'status' => 1, 'tenant_id' => PT_TENANT]);
+        $pkgC = (int)Db::insert('renewal_packages', ['name' => 'PT包C未关联', 'course_id' => 0, 'lessons' => 7, 'price' => 70, 'status' => 1, 'tenant_id' => PT_TENANT]);
+        try {
+            // 未分类(0)：应含 A（主课未分类）与 C（未关联归未分类），不含 B
+            [, $h0] = http('GET', BASE . '/v2.php?_r=course&category_id=0&tenant=demo');
+            assert_true(str_contains($h0, 'PT包A未分类'), '未分类应含主课未分类的包');
+            assert_true(str_contains($h0, 'PT包C未关联'), '未关联课程的包应归未分类');
+            assert_false(str_contains($h0, 'PT包B类别777'), '未分类不应含类别777的包');
+            // 类别777：只含 B
+            [, $h7] = http('GET', BASE . '/v2.php?_r=course&category_id=777&tenant=demo');
+            assert_true(str_contains($h7, 'PT包B类别777'), '类别777应含其主课的包');
+            assert_false(str_contains($h7, 'PT包A未分类') && str_contains($h7, 'PT包C未关联'), '类别777不应含未分类包');
+            // 全部：三个都显示
+            [, $ha] = http('GET', BASE . '/v2.php?_r=course&tenant=demo');
+            assert_true(str_contains($ha, 'PT包A未分类') && str_contains($ha, 'PT包B类别777') && str_contains($ha, 'PT包C未关联'), '全部应显示所有续费包');
+        } finally {
+            Db::execute('DELETE FROM renewal_packages WHERE id IN (?,?,?)', [$pkgA, $pkgB, $pkgC]);
+            Db::execute('DELETE FROM courses WHERE id = ?', [$courseB]);
+        }
+    });
+
     test('HTTP：课时备份导出签名旁路（无会话 403 / 带签名 200 xlsx）', function () use ($ptStudent, $ptCourse) {
         // 页面应含签名导出链接
         [, $html] = http('GET', BASE . '/v2.php?_r=course/hour-backup&tenant=demo');

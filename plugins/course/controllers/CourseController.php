@@ -36,11 +36,20 @@ final class CourseController
             [$tenantId, $tenantId]
         );
         // P11c：续费包管理（旧 course_list 页内嵌）
+        // 2026-12-17 校长反馈：续费包应跟随主课程类别 —— 类别筛选时按主课程 category_id 过滤；
+        // 未关联课程（course_id=0/悬空）的续费包归「未分类」。COALESCE 兼容 LEFT JOIN 未命中。
+        $pkgWhere = '';
+        $pkgParams = [$tenantId];
+        if ($categoryId >= 0) {
+            $pkgWhere = ' AND COALESCE(c.category_id, 0) = ?';
+            $pkgParams[] = $categoryId;
+        }
         $packages = Db::select(
             'SELECT rp.*, c.name AS course_name FROM renewal_packages rp
              LEFT JOIN courses c ON rp.course_id = c.id
-             WHERE rp.tenant_id = ? ORDER BY rp.id DESC',
-            [$tenantId]
+             WHERE rp.tenant_id = ?' . $pkgWhere . '
+             ORDER BY rp.id DESC',
+            $pkgParams
         );
         Response::html(view('course::list', [
             'rows' => $rows,
