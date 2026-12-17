@@ -1118,6 +1118,29 @@ if ($serverUp) {
         );
     });
 
+    test('HTTP：消课录入授课老师按课程类别过滤（2026-12-17 校长反馈初楷现朱老师）', function () use ($ptCourse) {
+        Db::execute("DELETE FROM categories WHERE tenant_id = ? AND name LIKE 'PT消课类别%'", [PT_TENANT]);
+        $catCalli = (int)Db::insert('categories', ['tenant_id' => PT_TENANT, 'name' => 'PT消课类别书法', 'status' => 1]);
+        $tCalli = ptUser(2, ['real_name' => 'PT消课书法师']);
+        $tEnglish = ptUser(2, ['real_name' => 'PT消课英语师']);
+        Db::execute('UPDATE users SET category_id = ? WHERE id = ?', [$catCalli, $tCalli['id']]);
+        Db::execute('UPDATE users SET category_id = ? WHERE id = ?', [$catCalli + 1000, $tEnglish['id']]); // 异类别
+        $course = ptCourse(['category_id' => $catCalli, 'name' => 'PT消课初楷']);
+
+        // 管理员进消课录入页：老师 option 带 data-cat、课程 option 带 data-category-id
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/record-add&tenant=demo');
+        assert_same(200, $code, '消课录入页应 200');
+        assert_true((bool)preg_match('/data-cat="' . $catCalli . '"/', $html), '老师选项应带 data-cat');
+        assert_true((bool)preg_match('/data-category-id="' . $catCalli . '"/', $html), '课程选项应带 data-category-id');
+        // 服务端全量渲染（显隐由前端 JS 按所选课程类别联动），类别外老师保留在 HTML 但被 JS 隐藏
+        assert_true(str_contains($html, 'PT消课书法师') && str_contains($html, 'PT消课英语师'), '两套类别老师均应全量渲染供 JS 联动');
+        // 联动 JS 存在：按课程类别筛 + 选中老师不在可见集合自动切换 + option[hidden] 防御样式
+        assert_true(str_contains($html, 'syncTeacherByCourse'), '应含按课程类别筛选老师的联动函数');
+        assert_true(str_contains($html, 'data-category-id') && str_contains($html, "copt.getAttribute('data-category-id')"), '联动应读取课程类别');
+        assert_true(str_contains($html, 'curVisible') && str_contains($html, 'firstVisible'), '类别外选中老师应自动切到可见项');
+        assert_true(str_contains($html, 'option[hidden]{display:none!important;}'), '应有 option hidden 防御样式（防 §3.85d 覆盖坑）');
+    });
+
     test('HTTP：课时备份导出签名旁路（无会话 403 / 带签名 200 xlsx）', function () use ($ptStudent, $ptCourse) {
         // 页面应含签名导出链接
         [, $html] = http('GET', BASE . '/v2.php?_r=course/hour-backup&tenant=demo');

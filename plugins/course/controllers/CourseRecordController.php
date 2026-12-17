@@ -695,8 +695,9 @@ final class CourseRecordController
                 [$uid]
             );
         } else {
+            // 2026-12-17 老师下拉按课程类别过滤（同课程管理页 §3.85 口径）：带出 category_id 供前端实时筛选
             $teachers = Db::select(
-                'SELECT id, real_name FROM users WHERE role = ? AND status = 1' . R::tenantAnd() . ' ORDER BY real_name',
+                'SELECT id, real_name, category_id FROM users WHERE role = ? AND status = 1' . R::tenantAnd() . ' ORDER BY real_name',
                 [R::ROLE_TEACHER]
             );
         }

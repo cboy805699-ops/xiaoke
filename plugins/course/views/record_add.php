@@ -21,6 +21,8 @@ require_once __DIR__ . '/../../student/views/_layout.php';
 /* 页级 CSS：旧 css/course_record_add.css 拷贝至 pages/（品牌色 token 化）；自带 cra-* 页头，关内置页头 */
 admin_layout_header('消课录入', '教务', '', false, '/assets/portal/css/pages/course_record_add.css?v=pages-1');
 student_admin_flash(\Plugin\course\CourseStudentService::flashGet());
+// 2026-12-17 防御：option[hidden] 必须真正隐藏（防样式覆盖导致类别外老师仍出现在下拉）
+echo '<style>#filter_teacher_id option[hidden]{display:none!important;}</style>';
 $e = 'htmlspecialchars';
 ?>
 <div class="page-title-box">
@@ -45,7 +47,7 @@ $e = 'htmlspecialchars';
                 <label for="filter_teacher_id">授课老师</label>
                 <select name="selected_teacher_id" id="filter_teacher_id">
                     <?php foreach ($teachers as $t): ?>
-                    <option value="<?= (int)$t['id'] ?>" <?= $selectedTeacherId === (int)$t['id'] ? 'selected' : '' ?>><?= $e($t['real_name']) ?></option>
+                    <option value="<?= (int)$t['id'] ?>" data-cat="<?= (int)($t['category_id'] ?? 0) ?>" <?= $selectedTeacherId === (int)$t['id'] ? 'selected' : '' ?>><?= $e($t['real_name']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -57,7 +59,7 @@ $e = 'htmlspecialchars';
                 <select name="course_id" id="course_id" required>
                     <option value="">请选择课程</option>
                     <?php foreach ($courses as $c): ?>
-                    <option value="<?= (int)$c['id'] ?>" data-teacher-id="<?= (int)($c['teacher_id'] ?? 0) ?>" <?= $selectedCourseId === (int)$c['id'] ? 'selected' : '' ?>>
+                    <option value="<?= (int)$c['id'] ?>" data-teacher-id="<?= (int)($c['teacher_id'] ?? 0) ?>" data-category-id="<?= (int)($c['category_id'] ?? 0) ?>" <?= $selectedCourseId === (int)$c['id'] ? 'selected' : '' ?>>
                         <?= $e($c['name']) ?> · ¥<?= $e(number_format((float)$c['price'])) ?>/节<?= !empty($c['teacher_name']) ? ' · ' . $e($c['teacher_name']) : '' ?>
                     </option>
                     <?php endforeach; ?>
@@ -158,18 +160,45 @@ function loadStudents() {
         });
 }
 
+// 2026-12-17 老师下拉按课程类别实时过滤（同课程管理页口径）：
+// 初楷(书法52)只显示书法老师，英语类朱老师(215)不出现；未分类课程(category 0)显示全部。
+// 代课仍可用：同课程的授课老师同类别，切换后在可见集合内手改即可。
+function syncTeacherByCourse() {
+    var tsel = document.getElementById('filter_teacher_id');
+    if (!tsel || tsel.tagName !== 'SELECT') { return; }
+    var csel = document.getElementById('course_id');
+    var copt = csel && csel.options[csel.selectedIndex];
+    var cat = copt ? (copt.getAttribute('data-category-id') || '0') : '0';
+    var firstVisible = '';
+    var curVal = String(tsel.value || '');
+    var curVisible = false;
+    for (var i = 0; i < tsel.options.length; i++) {
+        var o = tsel.options[i];
+        var tcat = o.getAttribute('data-cat') || '0';
+        var show = (cat === '0') || (tcat === cat);
+        o.hidden = !show;
+        o.disabled = !show;
+        if (show && !firstVisible) { firstVisible = o.value; }
+        if (show && o.value === curVal) { curVisible = true; }
+    }
+    // 当前选中老师不在可见集合，自动切到第一位可见老师（防隐藏老师被提交）
+    if (curVal && !curVisible && firstVisible) { tsel.value = firstVisible; }
+}
 document.getElementById('course_id').addEventListener('change', function () {
-    // 切换课程时，授课老师自动带出该课程的归属老师（可手改或勾代课覆盖）
+    // 切换课程时先按类别筛老师，再带出该课程的归属老师（须在可见集合内，可手改或勾代课覆盖）
+    syncTeacherByCourse();
     var opt = this.options[this.selectedIndex];
     var tid = opt ? opt.getAttribute('data-teacher-id') : '';
     var tsel = document.getElementById('filter_teacher_id');
     if (tsel && tsel.tagName === 'SELECT' && tid) {
         for (var i = 0; i < tsel.options.length; i++) {
-            if (tsel.options[i].value === String(tid)) { tsel.value = String(tid); break; }
+            if (tsel.options[i].value === String(tid) && !tsel.options[i].hidden) { tsel.value = String(tid); break; }
         }
     }
     if (this.value) { loadStudents(); }
 });
+// 初始加载/浏览器返回时按初始选中课程过滤（URL 带 course_id 进入的场景）
+window.addEventListener('pageshow', syncTeacherByCourse);
 document.getElementById('filter_teacher_id').addEventListener('change', function () {
     if (document.getElementById('course_id').value) { loadStudents(); }
 });
