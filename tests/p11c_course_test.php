@@ -690,6 +690,23 @@ test('一课多师：saveCoTeachers 剔主讲/去重/非法 + 读回 + 覆盖减
     assert_same([['PT协讲乙']], array_values($map), 'map 应按课程分组返回协讲名');
 });
 
+test('老师级提成：saveRates 全量覆盖/剔非法 + ratesMap + rateFor 回退（2026-12-17）', function (): void {
+    $svc = \Plugin\course\CourseTeacherService::class;
+    $t1 = ptUser(2, ['real_name' => 'PT提成甲']);
+    $t2 = ptUser(2, ['real_name' => 'PT提成乙']);
+    $course = ptCourse();
+
+    // 只存勾选集合内的合法数值：非法值/未勾选老师剔除
+    $svc::saveRates((int)$course['id'], [$t1['id'] => '12.5', $t2['id'] => -1, 999999 => '9', 0 => 'abc'], [$t1['id'], $t2['id']]);
+    assert_same([12.5], array_values($svc::ratesMap((int)$course['id'])), '非法/未勾选项应被剔除');
+    assert_same(12.5, $svc::rateFor((int)$course['id'], (int)$t1['id']), '已设老师应返回其提成');
+    assert_same(null, $svc::rateFor((int)$course['id'], (int)$t2['id']), '未单独设应回退 null');
+
+    // 全量覆盖清空
+    $svc::saveRates((int)$course['id'], [], [$t1['id'], $t2['id']]);
+    assert_same([], $svc::ratesMap((int)$course['id']), '空数组应清空老师级提成');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = tempnam(sys_get_temp_dir(), 'p11ccookie');
@@ -1026,6 +1043,46 @@ if ($serverUp) {
         [, $htmlList2] = http('GET', BASE . '/v2.php?_r=course&tenant=demo');
         assert_true(str_contains($htmlList2, 'PT协讲丁'), '减员后列表仍应显示丁');
         assert_false(str_contains($htmlList2, 'PT协讲戊'), '减员后列表不应再显示戊');
+    });
+
+    test('HTTP：老师级提成 保存 + 回显 + 统计按实际上课老师结算（2026-12-17）', function () use ($ptCourse, $ptStudent) {
+        $co1 = ptUser(2, ['real_name' => 'PT提成丁']);
+        $co2 = ptUser(2, ['real_name' => 'PT提成戊']);
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo');
+        assert_same(200, $code, '编辑页应 200');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '编辑页应含 csrf');
+
+        // 统一提成 10；丁单独 15；戊留空
+        [$code] = http('POST', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo', [
+            '_csrf' => $m[1], 'name' => $ptCourse['name'], 'price' => 10, 'commission_per_lesson' => 10,
+            'teacher_ids' => [$co1['id'], $co2['id']],
+            'rate' => [$co1['id'] => '15'],
+        ]);
+        assert_same(302, $code, '保存应 302');
+        assert_same(15.0, \Plugin\course\CourseTeacherService::rateFor((int)$ptCourse['id'], (int)$co1['id']), '丁应存老师级提成 15');
+        assert_same(null, \Plugin\course\CourseTeacherService::rateFor((int)$ptCourse['id'], (int)$co2['id']), '戊留空应无老师级提成');
+
+        // 编辑页回显
+        [, $html2] = http('GET', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo');
+        assert_true((bool)preg_match('/name="rate\[' . $co1['id'] . '\]"[^>]*value="15"/', $html2), '丁提成应回显 15');
+        assert_true((bool)preg_match('/name="rate\[' . $co2['id'] . '\]"[^>]*value=""/', $html2), '戊提成应回显为空');
+
+        // 统计：丁消 2 节 → 15×2=30；戊消 1 节 → 统一 10×1=10（独立学生，避开当日查重）
+        $stu = ptUser(1, ['real_name' => 'PT提成学员']);
+        ptGrant($stu['id'], $ptCourse['id'], 5.0);
+        ptLink((int)$stu['id'], (int)$ptCourse['id']);
+        $r1 = R::deduct((int)$stu['id'], 2.0, (int)$ptCourse['id'], (int)$co1['id'], 'PT提成验证');
+        assert_true($r1['success'], '丁销课应成功');
+        [, $html3] = http('GET', BASE . '/v2.php?_r=course/records&teacher_id=' . $co1['id'] . '&tenant=demo');
+        assert_true(str_contains($html3, '¥15/节'), '丁的提成单价应显示 15/节');
+        assert_true(str_contains($html3, '¥30'), '丁的提成合计应显示 30');
+        $stu2 = ptUser(1, ['real_name' => 'PT提成学员2']);
+        ptGrant($stu2['id'], $ptCourse['id'], 5.0);
+        ptLink((int)$stu2['id'], (int)$ptCourse['id']);
+        $r2 = R::deduct((int)$stu2['id'], 1.0, (int)$ptCourse['id'], (int)$co2['id'], 'PT提成验证2');
+        assert_true($r2['success'], '戊销课应成功');
+        [, $html4] = http('GET', BASE . '/v2.php?_r=course/records&teacher_id=' . $co2['id'] . '&tenant=demo');
+        assert_true(str_contains($html4, '¥10/节'), '戊应按统一提成 10/节');
     });
 
     test('HTTP：课时备份导出签名旁路（无会话 403 / 带签名 200 xlsx）', function () use ($ptStudent, $ptCourse) {

@@ -39,6 +39,21 @@ final class CourseTeacherService
         } catch (\Throwable $e) {
             // 表已存在等场景忽略（同 CategoryService 容错）
         }
+        try {
+            Db::pdo()->exec(
+                "CREATE TABLE IF NOT EXISTS `teacher_course_rates` (
+                  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+                  `tenant_id` int UNSIGNED NOT NULL COMMENT '租户',
+                  `course_id` int UNSIGNED NOT NULL COMMENT '课程 courses.id',
+                  `teacher_id` int UNSIGNED NOT NULL COMMENT '老师 users.id',
+                  `commission_per_lesson` decimal(10,2) NOT NULL DEFAULT 0.00 COMMENT '该老师此课程每节课提成',
+                  PRIMARY KEY (`id`),
+                  UNIQUE KEY `uk_course_teacher_rate` (`tenant_id`,`course_id`,`teacher_id`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='老师课程级提成'"
+            );
+        } catch (\Throwable $e) {
+            // 同上容错
+        }
     }
 
     /** 某课程的协讲老师（id+姓名，按写入顺序） */
@@ -107,5 +122,67 @@ final class CourseTeacherService
                 ]);
             }
         });
+    }
+
+    // ================= 老师课程级提成（2026-12-17 校长反馈：每位老师提成可不同） =================
+
+    /** 某课程的老师级提成：teacher_id => commission（未单独设的老师不在 map 中） */
+    public static function ratesMap(int $courseId): array
+    {
+        self::ensureSchema();
+        $map = [];
+        foreach (
+            Db::select(
+                'SELECT teacher_id, commission_per_lesson FROM teacher_course_rates WHERE tenant_id = ? AND course_id = ?',
+                [\Plugin\system\SystemService::tid(), $courseId]
+            ) as $r
+        ) {
+            $map[(int)$r['teacher_id']] = (float)$r['commission_per_lesson'];
+        }
+        return $map;
+    }
+
+    /**
+     * 保存老师级提成（全量覆盖，仅保留 $validTeacherIds 内、数值合法的项）。
+     * 空数组 = 全部清空（回退课程统一提成）。
+     */
+    public static function saveRates(int $courseId, array $rates, array $validTeacherIds): void
+    {
+        self::ensureSchema();
+        $tid = \Plugin\system\SystemService::tid();
+        $valid = array_fill_keys(array_map('intval', $validTeacherIds), true);
+        $keep = [];
+        foreach ($rates as $teacherId => $commission) {
+            $teacherId = (int)$teacherId;
+            if (!isset($valid[$teacherId])) {
+                continue;
+            }
+            if (!is_numeric($commission) || (float)$commission < 0) {
+                continue;
+            }
+            $keep[$teacherId] = round((float)$commission, 2);
+        }
+        Db::transaction(function () use ($tid, $courseId, $keep) {
+            Db::execute('DELETE FROM teacher_course_rates WHERE tenant_id = ? AND course_id = ?', [$tid, $courseId]);
+            foreach ($keep as $teacherId => $commission) {
+                Db::insert('teacher_course_rates', [
+                    'tenant_id' => $tid,
+                    'course_id' => $courseId,
+                    'teacher_id' => $teacherId,
+                    'commission_per_lesson' => $commission,
+                ]);
+            }
+        });
+    }
+
+    /** 某老师在某课程的提成；未单独设返回 null（调用方回退课程统一提成） */
+    public static function rateFor(int $courseId, int $teacherId): ?float
+    {
+        self::ensureSchema();
+        $row = Db::first(
+            'SELECT commission_per_lesson FROM teacher_course_rates WHERE tenant_id = ? AND course_id = ? AND teacher_id = ?',
+            [\Plugin\system\SystemService::tid(), $courseId, $teacherId]
+        );
+        return $row === null ? null : (float)$row['commission_per_lesson'];
     }
 }

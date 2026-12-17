@@ -143,8 +143,26 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
             <div class="ce-field">
                 <label class="ce-label">每节课提成（元）</label>
                 <input type="number" name="commission_per_lesson" class="ce-input" step="0.01" min="0" value="<?= $e($values['commission_per_lesson']) ?>" placeholder="老师每销一节课的提成">
-                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 设置老师每销一节课可获得的提成金额</span>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 统一提成金额；如每位老师提成不同，在下方单独设置</span>
             </div>
+
+            <?php if (($teachers ?? []) !== []): ?>
+            <div class="ce-field">
+                <label class="ce-label">老师单独提成（可选）</label>
+                <div class="ce-rate-list">
+                    <?php foreach ($teachers as $teacher): $tid = (int)$teacher['id'];
+                        $rateVal = ($teacherRates ?? [])[$tid] ?? null; ?>
+                    <div class="ce-rate-row" data-teacher="<?= $tid ?>" <?= in_array($tid, $teacherAllIds ?? [], true) ? '' : 'hidden' ?>>
+                        <span class="ce-rate-name"><?= $e((string)$teacher['real_name']) ?></span>
+                        <input type="number" name="rate[<?= $tid ?>]" class="ce-input ce-rate-input" step="0.01" min="0"
+                               value="<?= $rateVal !== null ? $e((string)$rateVal) : '' ?>" placeholder="按统一提成">
+                        <span class="ce-rate-unit">元/节</span>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 留空 = 按上方统一提成计；消课时按实际上课老师的提成自动结算</span>
+            </div>
+            <?php endif; ?>
 
             <div class="ce-field ce-field-last">
                 <label class="ce-label">状态</label>
@@ -188,6 +206,11 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
     font-size: 11px; font-weight: 600; line-height: 1.5;
     border-radius: 999px; color: #fff; background: var(--xk-success, #059669);
 }
+.ce-rate-list { display: flex; flex-direction: column; gap: 6px; }
+.ce-rate-row { display: flex; align-items: center; gap: 8px; }
+.ce-rate-name { min-width: 72px; font-size: 13px; color: var(--xk-text, #334155); }
+.ce-rate-input { width: 110px; }
+.ce-rate-unit { font-size: 12px; color: var(--xk-muted, #94a3b8); }
 </style>
 
 <script>
@@ -236,6 +259,10 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
 
     // 2026-12-17 一课多师 v2：主讲徽标跟随「显示序第一个勾选的老师」（与服务端推导规则一致）
     var tItems = Array.prototype.slice.call(document.querySelectorAll('.ce-teacher-item'));
+    var rateRows = {};
+    Array.prototype.slice.call(document.querySelectorAll('.ce-rate-row')).forEach(function (row) {
+        rateRows[row.getAttribute('data-teacher')] = row;
+    });
     function syncPrimary() {
         var marked = false;
         tItems.forEach(function (item) {
@@ -250,6 +277,9 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
                 item.appendChild(s);
                 marked = true;
             }
+            // 老师单独提成行随勾选显隐
+            var row = box ? rateRows[box.value] : null;
+            if (row) row.hidden = !box.checked;
         });
     }
     tItems.forEach(function (item) {

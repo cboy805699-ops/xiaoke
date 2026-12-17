@@ -440,15 +440,18 @@ final class CourseRecordController
         $totalCommission = 0.0;
         if (!$isStudent) {
             $courseStats = Db::select(
-                "SELECT c.name as course_name, c.id as course_id, COALESCE(c.commission_per_lesson, 0) as commission_per_lesson,
+                "SELECT c.name as course_name, c.id as course_id,
+                        COALESCE(tcr.commission_per_lesson, c.commission_per_lesson, 0) as commission_per_lesson,
                         COUNT(cr.id) as record_count,
                         COALESCE(SUM(cr.hours), 0) as total_hours,
                         COALESCE(SUM(cr.amount), 0) as total_amount
                  FROM course_records cr
                  LEFT JOIN courses c ON cr.course_id = c.id
+                 LEFT JOIN teacher_course_rates tcr
+                        ON tcr.tenant_id = cr.tenant_id AND tcr.course_id = cr.course_id AND tcr.teacher_id = cr.teacher_id
                  LEFT JOIN users s ON cr.student_id = s.id
                  {$baseWhere}
-                 GROUP BY c.id, c.name, c.commission_per_lesson
+                 GROUP BY c.id, c.name, c.commission_per_lesson, tcr.commission_per_lesson
                  ORDER BY total_hours DESC",
                 $baseParams
             );

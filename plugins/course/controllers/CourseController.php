@@ -228,6 +228,10 @@ final class CourseController
                     array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
                 ))
                 : array_map('intval', (array)$req->input('teacher_ids', [])),
+            // 2026-12-17 老师级提成：编辑时已设名单回显；校验失败回显本次提交
+            'teacherRates' => $course !== null && $errors === []
+                ? \Plugin\course\CourseTeacherService::ratesMap((int)$course['id'])
+                : array_map('floatval', (array)$req->input('rate', [])),
             'categoryOptions' => \Plugin\system\CategoryService::active(),
             'action' => $this->url($course === null ? 'create' : 'edit/' . $course['id']),
         ]));
@@ -308,9 +312,12 @@ final class CourseController
             $newId = (int)Db::insert('courses', $values + ['tenant_id' => $tenantId]);
             // 2026-12-17 一课多师 v2：协讲 = 勾选组 − 主讲（服务层自动剔除主讲/去重）
             \Plugin\course\CourseTeacherService::saveCoTeachers($newId, $teacherIds, $primaryId);
+            // 2026-12-17 老师级提成：仅勾选老师生效，留空/非法项自动忽略
+            \Plugin\course\CourseTeacherService::saveRates($newId, (array)$req->input('rate', []), $teacherIds);
         } else {
             Db::update('courses', $values, 'id = ? AND tenant_id = ?', [(int)$course['id'], $tenantId]);
             \Plugin\course\CourseTeacherService::saveCoTeachers((int)$course['id'], $teacherIds, $primaryId);
+            \Plugin\course\CourseTeacherService::saveRates((int)$course['id'], (array)$req->input('rate', []), $teacherIds);
         }
         Response::redirect($this->url());
     }
