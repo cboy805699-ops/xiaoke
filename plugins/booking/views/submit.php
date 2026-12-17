@@ -46,6 +46,9 @@ portal_layout_header('预约试听');
     </div>
     <form method="post" action="<?= e(TenantResolver::url('/booking/submit')) ?>">
       <?= Csrf::field() ?>
+      <?php if (!empty($campus)): ?>
+      <input type="hidden" name="campus" value="<?= (int)$campus ?>">
+      <?php endif; ?>
       <?php foreach ($fields as $f): ?>
       <?php
       // 旧版仅渲染 text/number/textarea/select/date 四类控件（booking_submit.php:71-119）

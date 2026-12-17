@@ -75,6 +75,12 @@ admin_layout_header('预约表单管理', '教务', '', false);
         <div class="bkf-meta">
           <span class="bkf-type-badge"><i class="fa-solid fa-font"></i> <?= e((string)$f['field_type']) ?></span>
           <span class="bkf-name"><?= e((string)$f['field_name']) ?></span>
+          <?php $bid = (int)($f['campus_id'] ?? 0); ?>
+          <?php if ($bid === 0): ?>
+          <span class="xk-tag xk-tag-muted">通用</span>
+          <?php else: ?>
+          <span class="xk-tag xk-tag-info"><?= e((string)($campusNames[$bid] ?? ('校区#' . $bid))) ?></span>
+          <?php endif; ?>
           <?php if ((int)$f['is_required'] === 1): ?>
           <span class="bkf-required"><i class="fa-solid fa-star"></i> 必填</span>
           <?php endif; ?>

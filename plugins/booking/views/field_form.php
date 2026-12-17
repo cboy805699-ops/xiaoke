@@ -60,6 +60,10 @@ admin_layout_header($isEdit ? '编辑预约表单' : '新建预约表单', '教�
   <form method="post" action="<?= e($action) ?>" id="fieldForm">
     <?= Csrf::field() ?>
     <div class="bke-field">
+      <label class="bke-label">归属校区</label>
+      <div class="bke-hint" style="margin-top:0"><i class="fa-solid fa-location-dot"></i> <?= e($campusLabel) ?><?= $isEdit ? '（归属创建时确定，不可更改）' : '（新建字段落当前操作校区）' ?></div>
+    </div>
+    <div class="bke-field">
       <label class="bke-label" for="fieldNameInput">字段名称 <span class="req">*</span></label>
       <input type="text" class="bke-input" name="field_name" id="fieldNameInput"
              value="<?= e($values['field_name']) ?>" placeholder="英文字母，如 name, phone" required>

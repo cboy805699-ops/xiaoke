@@ -169,7 +169,7 @@ final class CampusScope
         $allowed = [
             'users', 'courses', 'course_records', 'student_courses',
             'booking_records', 'homeworks', 'checkin_tasks', 'checkin_records',
-            'homework_submissions', 'mc_tasks', 'class_notices',
+            'homework_submissions', 'mc_tasks', 'class_notices', 'booking_form_fields',
         ];
         if (!in_array($table, $allowed, true) || $id <= 0) {
             return false;

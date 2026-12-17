@@ -96,6 +96,9 @@ register_shutdown_function(function () use ($originalCampus, $originalUser, $ori
         Db::execute("DELETE FROM notice_reads WHERE notice_id IN ({$nIds})");
         Db::execute("DELETE FROM class_notices WHERE id IN ({$nIds})");
     }
+    // 二期B 预约表单测试数据（按前缀/标记清理，覆盖服务层与 HTTP 用例）
+    Db::execute("DELETE FROM booking_records WHERE form_data LIKE '%__P12BOOKING__%'");
+    Db::execute("DELETE FROM booking_form_fields WHERE field_name LIKE 'p12bf%'");
     if ($cids !== '0') {
         Db::execute("DELETE FROM tenant_campuses WHERE id IN ({$cids})");
     }
@@ -799,6 +802,99 @@ if ($serverUp) {
         [, $htmlH] = $httpGet(BASE . '/v2.php?_r=checkin&tenant=demo', $cookieHead);
         assert_true(str_contains($htmlH, 'P12打卡分校任务') && str_contains($htmlH, 'P12打卡总校任务'), '总校长打卡列表应含两校区任务');
     });
+
+    // 带 CSRF 的 POST（先 GET 页面取 token 再提交；公开页匿名会话传独立 cookie）
+    $csrfPost = static function (string $pageUrl, string $postUrl, array $data, ?string $cookie) use ($httpGet): array {
+        [, $html] = $httpGet($pageUrl, $cookie);
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '页面应含 csrf');
+        $ch = curl_init($postUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_COOKIEFILE => $cookie,
+            CURLOPT_COOKIEJAR => $cookie, CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_POSTFIELDS => http_build_query($data + ['_csrf' => $m[1]]),
+        ]);
+        $body = (string)curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        return [$code, $body];
+    };
+
+    test('二期B HTTP：预约表单分校专属（管理隔离+公开页参数化+提交归属+跨校守卫）', function () use ($login, $httpGet, $csrfPost, $cookieBranch, $cookieHead): void {
+        $e = $GLOBALS['__P12_E2P'];
+        $branch = $e['branch'];
+        $suffix = bin2hex(random_bytes(3));
+        $mark = '__P12BOOKING__' . $suffix;
+
+        // 1. 分校校长建字段 → 落分校 campus_id
+        $login($e['admBranch'], $cookieBranch);
+        $create = BASE . '/v2.php?_r=booking/fields/create&tenant=demo';
+        [$code] = $csrfPost($create, $create, [
+            'field_name' => 'p12bf' . $suffix, 'field_label' => 'P12B分校字段',
+            'field_type' => 'text', 'is_required' => '0', 'sort_order' => '0', 'status' => '1',
+        ], $cookieBranch);
+        assert_same(302, $code, '建字段应 302 回列表');
+        $fB = (int)Db::scalar('SELECT id FROM booking_form_fields WHERE field_name = ?', ['p12bf' . $suffix]);
+        assert_true($fB > 0, '分校字段应落库');
+        assert_same($branch, (int)Db::scalar('SELECT campus_id FROM booking_form_fields WHERE id = ?', [$fB]), '分校建字段应落分校 campus_id');
+
+        // 2. 分校管理列表只含本校字段（通用字段归总校长管，不出现在分校列表）
+        [, $htmlB] = $httpGet(BASE . '/v2.php?_r=booking&tenant=demo', $cookieBranch);
+        assert_true(str_contains($htmlB, 'P12B分校字段'), '分校管理列表应含本校字段');
+
+        // 3. 通用字段（campus_id=0，模拟总校长建）→ 公开页口径验证
+        Db::insert('booking_form_fields', ['field_name' => 'p12bfz' . $suffix, 'field_label' => 'P12B通用字段',
+            'field_type' => 'text', 'options' => null, 'is_required' => 0, 'sort_order' => 0, 'status' => 1,
+            'tenant_id' => PT_TENANT, 'campus_id' => 0]);
+        [, $pubB] = $httpGet(BASE . '/v2.php?_r=booking/submit&tenant=demo&campus=' . $branch, null);
+        assert_true(str_contains($pubB, 'P12B分校字段'), '分校公开页应显示分校专属字段');
+        assert_true(str_contains($pubB, 'P12B通用字段'), '分校公开页应显示通用字段');
+        assert_true(str_contains($pubB, 'name="campus" value="' . $branch . '"'), '分校公开页应回传 campus 隐藏域');
+        [, $pubZ] = $httpGet(BASE . '/v2.php?_r=booking/submit&tenant=demo', null);
+        assert_false(str_contains($pubZ, 'P12B分校字段'), '无参公开页不应显示分校专属字段');
+        assert_true(str_contains($pubZ, 'P12B通用字段'), '无参公开页应显示通用字段');
+        [, $pubBad] = $httpGet(BASE . '/v2.php?_r=booking/submit&tenant=demo&campus=99999999', null);
+        assert_false(str_contains($pubBad, 'P12B分校字段'), '非法 campus 公开页应回退仅通用字段');
+
+        // 4. 公开提交（带 campus）→ booking_records 落分校
+        // 注：demo 库原始通用字段 name/phone 必填，POST 须一并携带，否则必填校验拦截不落库
+        $pubCookie = tempnam(sys_get_temp_dir(), 'p12ck_pub');
+        [$codeSub] = $csrfPost(
+            BASE . '/v2.php?_r=booking/submit&tenant=demo&campus=' . $branch,
+            BASE . '/v2.php?_r=booking/submit&tenant=demo',
+            ['campus' => (string)$branch, 'name' => 'P12B测试', 'phone' => '13800000000',
+                'p12bf' . $suffix => '分校提交', 'p12bfz' . $suffix => $mark],
+            $pubCookie
+        );
+        assert_same(200, $codeSub, '公开提交应 200 成功页');
+        $recCampus = (int)Db::scalar('SELECT campus_id FROM booking_records WHERE form_data LIKE ?', ['%' . $mark . '%']);
+        assert_same($branch, $recCampus, '带 campus 提交应落分校 campus_id');
+
+        // 5. 无 campus 提交 → 落本租户总校（writeCampus 兜底）
+        $mark2 = '__P12BOOKING__' . bin2hex(random_bytes(3));
+        $pubCookie2 = tempnam(sys_get_temp_dir(), 'p12ck_pub');
+        [$codeSub2] = $csrfPost(
+            BASE . '/v2.php?_r=booking/submit&tenant=demo',
+            BASE . '/v2.php?_r=booking/submit&tenant=demo',
+            ['name' => 'P12B测试', 'phone' => '13800000000', 'p12bfz' . $suffix => $mark2],
+            $pubCookie2
+        );
+        assert_same(200, $codeSub2, '无参公开提交应 200 成功页');
+        $headId = (int)Db::scalar('SELECT id FROM tenant_campuses WHERE tenant_id = ? AND is_head = 1 AND status = 1 LIMIT 1', [PT_TENANT]);
+        $recHead = (int)Db::scalar('SELECT campus_id FROM booking_records WHERE form_data LIKE ?', ['%' . $mark2 . '%']);
+        assert_same($headId, $recHead, '无参提交应落总校 campus_id');
+
+        // 6. 跨校守卫：分校删除通用字段 → 403 且数据完好
+        $fZ = (int)Db::scalar('SELECT id FROM booking_form_fields WHERE field_name = ?', ['p12bfz' . $suffix]);
+        $delUrl = BASE . '/v2.php?_r=booking/fields/delete/' . $fZ . '&tenant=demo';
+        [$codeDel] = $csrfPost(BASE . '/v2.php?_r=booking&tenant=demo', $delUrl, [], $cookieBranch);
+        assert_same(403, $codeDel, '分校删除通用字段应 403');
+        assert_same(1, (int)Db::scalar('SELECT COUNT(*) FROM booking_form_fields WHERE id = ?', [$fZ]), '通用字段不应被删除');
+
+        // 7. 总校长管理列表含分校与通用字段
+        $login($e['admHead'], $cookieHead);
+        [, $htmlH] = $httpGet(BASE . '/v2.php?_r=booking&tenant=demo', $cookieHead);
+        assert_true(str_contains($htmlH, 'P12B分校字段') && str_contains($htmlH, 'P12B通用字段'), '总校长管理列表应含分校与通用字段');
+    });
 }
 
 // ================= 二期A：班级通知分校化（class_notices + campus_id） =================
@@ -887,6 +983,35 @@ test('二期A 班级通知：学生只看本校+总校广播，不见他校定�
     assert_true(in_array('P12支定向', $uB, true), '分校未读应含本校定向');
     assert_true(in_array('P12总定向', $uB, true), '分校未读应含总校广播');
     assert_false(in_array('P12支定向', array_column($MS::unreadNotices((int)$sHead['id']), 'title'), true), '总校未读不应含分校定向');
+});
+
+// ================= 二期B：预约表单分校专属（booking_form_fields + campus_id） =================
+
+test('二期B 预约表单（服务层）：同名字段跨校区共存，管理可见性按校区隔离', function (): void {
+    $branch = p12Campus('预约支');
+    $branch2 = p12Campus('预约支2');
+    // 复合唯一键 (field_name, campus_id)：同名「name」字段各校区/通用可共存
+    $row = ['field_name' => 'p12bfA_name', 'field_label' => 'P12B姓名', 'field_type' => 'text',
+        'options' => null, 'is_required' => 0, 'sort_order' => 0, 'status' => 1, 'tenant_id' => PT_TENANT];
+    $fB = Db::insert('booking_form_fields', $row + ['campus_id' => $branch]);
+    $fZ = Db::insert('booking_form_fields', $row + ['campus_id' => 0]);
+    assert_true($fB > 0 && $fZ > 0, '跨校区同名字段应共存');
+    $dup = false;
+    try {
+        Db::insert('booking_form_fields', $row + ['campus_id' => $branch]);
+    } catch (\Throwable) {
+        $dup = true;
+    }
+    assert_true($dup, '同校区同名字段应被唯一键拦截');
+    // 管理可见性（严格隔离）：分校只管本校；通用字段归总校长；他校互不可管
+    Session::set('role', 3);
+    Session::set('campus_id', $branch);
+    assert_true(CS::assertVisible('booking_form_fields', $fB), '分校应可管理本校字段');
+    assert_false(CS::assertVisible('booking_form_fields', $fZ), '分校不应可管理通用字段（归总校长）');
+    Session::set('campus_id', $branch2);
+    assert_false(CS::assertVisible('booking_form_fields', $fB), '他校不应可管理他校字段');
+    Session::set('campus_id', 0);
+    assert_true(CS::assertVisible('booking_form_fields', $fZ), '总校长应可管理通用字段');
 });
 
 exit(run());

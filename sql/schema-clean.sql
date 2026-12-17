@@ -27,7 +27,8 @@ CREATE TABLE `booking_form_fields` (
   `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序',
   `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '状态',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `tenant_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '租户ID'
+  `tenant_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '租户ID',
+  `campus_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '归属校区(0=全校通用)'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='预约表单配置表';
 
 CREATE TABLE `booking_records` (
@@ -888,8 +889,9 @@ ALTER TABLE `banners`
 
 ALTER TABLE `booking_form_fields`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `field_name` (`field_name`),
-  ADD KEY `idx_tenant_id` (`tenant_id`);
+  ADD UNIQUE KEY `field_name` (`field_name`, `campus_id`),
+  ADD KEY `idx_tenant_id` (`tenant_id`),
+  ADD KEY `idx_campus_id` (`campus_id`);
 
 ALTER TABLE `booking_form_fields`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;

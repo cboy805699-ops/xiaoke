@@ -35,16 +35,28 @@ final class BookingController
     public function fields(Request $req): never
     {
         $tenantId = TenantResolver::id();
+        // 二期B：表单字段按校区隔离（分校只管理本校字段；campus_id=0 通用字段仅总校长可见/管理）
         $rows = Db::select(
-            'SELECT * FROM booking_form_fields WHERE tenant_id = ? ORDER BY sort_order ASC, id ASC',
+            'SELECT * FROM booking_form_fields WHERE tenant_id = ?' . \Plugin\system\CampusScope::and() . ' ORDER BY sort_order ASC, id ASC',
             [$tenantId]
         );
+        // 归属校区名映射（列表徽标展示）
+        $campusNames = [];
+        $campusIds = array_values(array_filter(array_unique(array_column($rows, 'campus_id'))));
+        if ($campusIds !== []) {
+            foreach (Db::select(
+                'SELECT id, name FROM tenant_campuses WHERE tenant_id = ? AND id IN (' . implode(',', array_map('intval', $campusIds)) . ')',
+                [$tenantId]
+            ) as $c) {
+                $campusNames[(int)$c['id']] = (string)$c['name'];
+            }
+        }
         // 最近预约记录卡（旧 booking_form_list.php:126-128：最近 5 条；多校区按校区过滤）
         $recent = Db::select(
             'SELECT * FROM booking_records WHERE tenant_id = ?' . \Plugin\system\CampusScope::and() . ' ORDER BY created_at DESC LIMIT 5',
             [$tenantId]
         );
-        Response::html(view('booking::fields', ['rows' => $rows, 'recent' => $recent]));
+        Response::html(view('booking::fields', ['rows' => $rows, 'recent' => $recent, 'campusNames' => $campusNames]));
     }
 
     public function fieldCreate(Request $req): never
@@ -81,6 +93,8 @@ final class BookingController
     public function fieldToggle(Request $req, string $id): never
     {
         $tenantId = TenantResolver::id();
+        // 二期B：分校校长仅可启停本校字段
+        \Plugin\system\CampusScope::guard('booking_form_fields', (int)$id);
         $row = Db::first(
             'SELECT status FROM booking_form_fields WHERE id = ? AND tenant_id = ?',
             [(int)$id, $tenantId]
@@ -105,6 +119,10 @@ final class BookingController
             if ($fieldId <= 0) {
                 continue;
             }
+            // 二期B：批量排序仅作用于本校可见字段（手改 POST 跨校 id 静默忽略，不中断整批）
+            if (!\Plugin\system\CampusScope::assertVisible('booking_form_fields', $fieldId)) {
+                continue;
+            }
             Db::update(
                 'booking_form_fields',
                 ['sort_order' => max(0, (int)$sort)],
@@ -119,6 +137,8 @@ final class BookingController
 
     public function fieldDelete(Request $req, string $id): never
     {
+        // 二期B：分校校长仅可删除本校字段
+        \Plugin\system\CampusScope::guard('booking_form_fields', (int)$id);
         Db::execute('DELETE FROM booking_form_fields WHERE id = ? AND tenant_id = ?', [(int)$id, TenantResolver::id()]);
         // 旧版 delete 走 POST + setFlashMessage('success', '删除成功')
         Session::set('flash', ['type' => 'success', 'message' => '删除成功']);
@@ -194,14 +214,18 @@ final class BookingController
 
     public function submitForm(Request $req): never
     {
-        $this->renderSubmit(null, [], []);
+        // 二期B：GET 渲染同样解析 ?campus= 参数（分校专属表单）
+        $this->renderSubmit(null, [], [], $this->resolvePublicCampus($req));
     }
 
     public function submit(Request $req): never
     {
         $tenantId = TenantResolver::id();
+        // 二期B：?campus=/hidden campus 指定分校表单（仅本租户启用校区生效，非法值回退通用）
+        $campus = $this->resolvePublicCampus($req);
         $fields = Db::select(
-            'SELECT * FROM booking_form_fields WHERE tenant_id = ? AND status = 1 ORDER BY sort_order ASC, id ASC',
+            'SELECT * FROM booking_form_fields WHERE tenant_id = ? AND status = 1' . $this->publicCampusCond($campus)
+            . ' ORDER BY sort_order ASC, id ASC',
             [$tenantId]
         );
         // 旧版 POST：无字段时循环为空 → 照常插入空 form_data 记录并显示成功页（booking_submit.php:31-35）
@@ -222,20 +246,45 @@ final class BookingController
             $formData[$field['field_name']] = $value;
         }
         if ($errors !== []) {
-            $this->renderSubmit($fields, $formData, $errors);
+            $this->renderSubmit($fields, $formData, $errors, $campus);
         }
         Db::insert('booking_records', [
             'form_data' => json_encode($formData, JSON_UNESCAPED_UNICODE),
             'status' => 1,
             'is_viewed' => 0,
             'tenant_id' => $tenantId,
-            // 多校区（阶段5 写入侧）：公开提交页无登录态，统一落本租户总校（分校专属表单属二期）
-            'campus_id' => \Plugin\system\CampusScope::writeCampus(),
+            // 多校区（阶段5 写入侧 + 二期B）：公开提交带合法 campus 参数 → 落该校区；否则落本租户总校
+            'campus_id' => $campus > 0 ? $campus : \Plugin\system\CampusScope::writeCampus(),
         ]);
         Response::html(view('booking::success', []));
     }
 
     // ---------- 私有方法 ----------
+
+    /**
+     * 二期B：公开提交页校区解析。
+     * 仅接受本租户启用校区的 id（含总校），非法/缺省返回 0（= 通用表单）。
+     */
+    private function resolvePublicCampus(Request $req): int
+    {
+        $cid = (int)$req->input('campus', (int)$req->query('campus', 0));
+        if ($cid <= 0) {
+            return 0;
+        }
+        $row = Db::first(
+            'SELECT id FROM tenant_campuses WHERE id = ? AND tenant_id = ? AND status = 1 LIMIT 1',
+            [$cid, TenantResolver::id()]
+        );
+        return $row !== null ? $cid : 0;
+    }
+
+    /** 二期B：公开页字段可见条件（0=仅通用；>0=通用 + 该校区专属） */
+    private function publicCampusCond(int $campus): string
+    {
+        return $campus > 0
+            ? " AND (campus_id = 0 OR campus_id = {$campus})"
+            : ' AND campus_id = 0';
+    }
 
     private function findField(string $id): ?array
     {
@@ -244,11 +293,17 @@ final class BookingController
 
     private function fieldForm(?array $field, Request $req, array $errors): never
     {
+        // 二期B：归属校区提示（编辑=字段现归属；新建=操作者将落校区）
+        $campusId = $field !== null ? (int)$field['campus_id'] : \Plugin\system\CampusScope::writeCampus();
+        $campusLabel = $campusId > 0
+            ? (string)(Db::scalar('SELECT name FROM tenant_campuses WHERE id = ?', [$campusId]) ?: ('校区#' . $campusId))
+            : '通用（全部校区可见）';
         Response::html(view('booking::field_form', [
             'field' => $field,
             'errors' => $errors,
             'types' => self::FIELD_TYPES,
             'optionTypes' => self::OPTION_TYPES,
+            'campusLabel' => $campusLabel,
             'values' => [
                 'field_name' => (string)$req->input('field_name', $field['field_name'] ?? ''),
                 'field_label' => (string)$req->input('field_label', $field['field_label'] ?? ''),
@@ -304,21 +359,26 @@ final class BookingController
         ];
         if ($field === null) {
             $data['tenant_id'] = TenantResolver::id();
+            // 二期B：新建字段落操作者校区（分校视图=本校；总校视图=本租户总校）
+            $data['campus_id'] = \Plugin\system\CampusScope::writeCampus();
             Db::insert('booking_form_fields', $data);
             Session::set('flash', ['type' => 'success', 'message' => '添加成功']);
         } else {
+            // 二期B：分校校长仅可编辑本校字段（归属不变）
+            \Plugin\system\CampusScope::guard('booking_form_fields', (int)$field['id']);
             Db::update('booking_form_fields', $data, 'id = ? AND tenant_id = ?', [(int)$field['id'], TenantResolver::id()]);
             Session::set('flash', ['type' => 'success', 'message' => '更新成功']);
         }
         Response::redirect($this->url());
     }
 
-    private function renderSubmit(?array $fields, array $formData, array $errors): never
+    private function renderSubmit(?array $fields, array $formData, array $errors, int $campus = 0): never
     {
         $tenantId = TenantResolver::id();
         if ($fields === null) {
             $fields = Db::select(
-                'SELECT * FROM booking_form_fields WHERE tenant_id = ? AND status = 1 ORDER BY sort_order ASC, id ASC',
+                'SELECT * FROM booking_form_fields WHERE tenant_id = ? AND status = 1' . $this->publicCampusCond($campus)
+                . ' ORDER BY sort_order ASC, id ASC',
                 [$tenantId]
             );
         }
@@ -333,6 +393,7 @@ final class BookingController
             'formData' => $formData,
             'errors' => $errors,
             'courses' => array_column($courses, 'name'),
+            'campus' => $campus,
         ]));
     }
 

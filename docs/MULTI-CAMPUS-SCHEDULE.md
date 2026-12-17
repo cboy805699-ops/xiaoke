@@ -146,6 +146,14 @@
 > - **测试中发现并修复的真 bug**：`noticeCampusAnd` 初版 SQL 漏总校 ID 分支（`campus_id = 0 OR campus_id = 本校`），总校广播无法送达分校学生，与设计口径不符——p12 新用例抓出后已补 `OR campus_id = {总校ID}`。
 > - **验收**：p12 校区专项 **24/24 全绿**（新增 2 条二期A 用例：管理端写入归属/列表隔离/assertVisible 三向守卫 + 学生端广播口径/notices/unreadNotices）；13 套全量回归全绿（`d1_acceptance` C-1/C-3 仍为 demo 库缺支付凭证既有基线）；shutdown 清理零残留（P12 通知 0、notice_reads 无孤儿）。测试引导补载 `src/helpers.php`（全局 `e()` 此前缺失）。
 
+> **二期B 完工记录（2026-12-17）——预约表单分校专属**：
+> - **DDL（demo 库 + `sql/schema-clean.sql` 同步）**：`booking_form_fields` 加 `campus_id int unsigned DEFAULT 0`（0=全校通用，历史行自动归通用）；唯一键 `field_name` → `(field_name, campus_id)` 复合（各校区可共存同名「姓名」字段）+ `idx_campus_id`。
+> - **管理端**：字段列表加 `CampusScope::and()` 严格隔离（分校只管本校字段，通用字段归总校长）；新建字段落 `writeCampus()`；edit/toggle/delete 加 `guard('booking_form_fields', …)`，批量 sort 按 `assertVisible` 逐行过滤（跨校 id 静默忽略不中断）；列表加归属徽标（通用/校区名）、编辑页加归属提示。
+> - **公开提交页**：支持 `?campus={id}`（仅本租户启用校区生效，非法/缺省回退）；字段口径 `campus_id = 0 OR campus_id = {cid}`，无参仅通用字段（与改造前行为兼容）；表单回传 campus 隐藏域；提交记录：带合法 campus 落该校，否则落本租户总校（`writeCampus()` 兜底，阶段5 既有口径）。
+> - **测试中发现并修复的真 bug**：`submitForm`（GET 渲染入口）初版未解析 `?campus=` 参数导致分校专属字段不显示——p12 HTTP 用例抓出后补 `resolvePublicCampus()`；另注 demo 原始通用字段 `name/phone` 必填，公开提交测试须一并携带。
+> - **验收**：p12 校区专项 **26/26 全绿**（新增 2 条二期B 用例：服务层复合唯一键共存+可见性隔离；HTTP 管理隔离+公开页参数化+提交归属+跨校删除 403+总校长全见）；13 套全量回归全绿（`d1_acceptance` 仍为既有基线）；清理零残留（booking 字段/记录/校区按前缀与标记清空）。
+
+
 
 ## 八、风险登记（PM 持续跟踪）
 
