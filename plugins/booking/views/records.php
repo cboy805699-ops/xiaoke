@@ -38,6 +38,12 @@ admin_layout_header('预约记录', '教务', '', false);
 .bkr-empty{padding:28px 0;text-align:center;color:var(--xk-muted,#94a3b8);font-size:13px}
 .bkr-empty i{display:block;font-size:26px;margin-bottom:8px;color:#c7d2fe}
 .xk-tag-info{background:#eff6ff;color:#1d4ed8}
+/* 手机端跟进区：下拉/备注占满整行，更新+删除按钮独立成行，不再挤在一行 */
+@media (max-width:720px){
+  .bkr-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .bkr-form{flex:1 1 100%;gap:8px}
+  .bkr-form .bkr-select,.bkr-form .bkr-input{flex:1 1 140px;min-width:0}
+}
 </style>
 
 <div class="xk-page-head">
@@ -68,7 +74,10 @@ admin_layout_header('预约记录', '教务', '', false);
       <?= e(BookingController::STATUSES[(int)$r['status']] ?? '未知') ?>
     </span>
   </div>
-  <div class="bkr-meta">电话：<?= e((string)($data['phone'] ?? '-')) ?> | 提交时间：<?= e(date('Y-m-d H:i', strtotime((string)$r['created_at']))) ?></div>
+  <div class="bkr-meta">
+    <?php $bkrPhone = trim((string)($data['phone'] ?? '')); ?>
+    <?php if ($bkrPhone !== ''): ?>电话：<?= e($bkrPhone) ?> · <?php endif; ?>提交时间：<?= e(date('Y-m-d H:i', strtotime((string)$r['created_at']))) ?>
+  </div>
   <div class="bkr-content">
     <?php foreach ($data as $key => $value): ?>
     <?php if (is_scalar($value) && (string)$value !== '' && !in_array((string)$key, BookingController::EXCLUDED_KEYS, true)): ?>
