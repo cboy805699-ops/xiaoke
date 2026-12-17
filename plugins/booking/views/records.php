@@ -28,7 +28,7 @@ admin_layout_header('预约记录', '教务', '', false);
 .bkr-card{background:var(--xk-card-bg,#fff);border-radius:16px;padding:16px;margin-top:12px;border:1px solid var(--xk-border,#e5e7eb)}
 .bkr-head{display:flex;align-items:center;gap:10px}
 .bkr-name{font-size:15px;font-weight:600;color:var(--xk-text,#333);flex:1}
-.bkr-meta{margin-top:8px;font-size:12px;color:var(--xk-muted,#94a3b8)}
+.bkr-meta{margin-top:8px;font-size:11px;color:var(--xk-muted,#94a3b8);word-break:break-all}
 .bkr-content{margin-top:8px;font-size:13px;color:var(--xk-text-2,#64748b);line-height:1.8;word-break:break-all}
 .bkr-remark{margin-top:8px;font-size:12px;color:var(--xk-muted,#94a3b8)}
 .bkr-actions{margin-top:12px;padding-top:12px;border-top:1px solid var(--xk-border,#f0f2f7)}

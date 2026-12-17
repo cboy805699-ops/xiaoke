@@ -44,7 +44,7 @@ admin_layout_header('预约表单管理', '教务', '', false);
 .bkf-rinfo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bkf-rname{font-size:14px;color:var(--xk-text,#333)}
 .bkf-rphone{font-size:12px;color:var(--xk-muted,#94a3b8)}
-.bkf-rtime{flex-shrink:0;font-size:12px;color:var(--xk-muted,#94a3b8)}
+.bkf-rtime{flex-shrink:0;font-size:11px;color:var(--xk-muted,#94a3b8)}
 .bkf-empty{padding:28px 0;text-align:center;color:var(--xk-muted,#94a3b8);font-size:13px}
 .bkf-empty i{display:block;font-size:26px;margin-bottom:8px;color:#c7d2fe}
 .bkf-save{width:100%;justify-content:center;margin-top:14px}
