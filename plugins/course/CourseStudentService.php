@@ -217,7 +217,7 @@ final class CourseStudentService
         }
         $ph = implode(',', array_fill(0, count($ids), '?'));
         return Db::select(
-            "SELECT id, day_of_week, start_time, end_time FROM class_times WHERE id IN ({$ph})" . self::tenantAnd() . ' ORDER BY day_of_week, start_time',
+            "SELECT id, day_of_week, start_time, end_time, label FROM class_times WHERE id IN ({$ph})" . self::tenantAnd() . ' ORDER BY day_of_week, start_time',
             $ids
         );
     }
@@ -227,7 +227,9 @@ final class CourseStudentService
         $day = self::DAYS[(int)($ct['day_of_week'] ?? 0)] ?? '';
         $start = substr((string)($ct['start_time'] ?? ''), 0, 5);
         $end = substr((string)($ct['end_time'] ?? ''), 0, 5);
-        return trim($day . ' ' . $start . ($end !== '' ? '-' . $end : ''));
+        $base = trim($day . ' ' . $start . ($end !== '' ? '-' . $end : ''));
+        $label = trim((string)($ct['label'] ?? ''));
+        return $label !== '' ? $label . ' · ' . $base : $base;
     }
 
     /** 已占用人数：同一课程 + 老师 + 时段（可排除当前学生） */

@@ -35,6 +35,8 @@ student_admin_flash($flash);
   table td.ctl-time { font-size: 12px !important; }
   table .ctl-people-btn { font-size: 12px !important; padding: 5px 10px; }
 }
+/* 时段名称徽标（2026-12-17 区分同一时间的多个班） */
+.ctl-slot-tag { display: inline-block; background: #e0e7ff; color: #4338ca; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; vertical-align: 1px; }
 /* gray 按钮与背景太融合（2026-12-17 用户反馈）：页内加浅灰底+深边框，悬停加深 */
 .panel button.gray { background: #f1f5f9; border-color: #94a3b8; color: #475569; }
 .panel button.gray:hover { background: #e2e8f0; color: #1e293b; border-color: #64748b; }
@@ -122,9 +124,10 @@ student_admin_flash($flash);
     </label>
     <label>开始 <input type="time" name="start_time" required></label>
     <label>结束 <input type="time" name="end_time" required></label>
+    <label>名称 <input type="text" name="label" maxlength="50" placeholder="可选：如 美术" style="width:110px"></label>
     <button type="submit">添加</button>
   </form>
-  <p class="muted" style="font-size:12px">新建时段自动使用校区默认容纳人数（当前 <?= $campusDefaultMax > 0 ? ($campusDefaultMax . ' 人') : '不限' ?>）。</p>
+  <p class="muted" style="font-size:12px">新建时段自动使用校区默认容纳人数（当前 <?= $campusDefaultMax > 0 ? ($campusDefaultMax . ' 人') : '不限' ?>）。同一时间可添加多条并用名称区分（如 美术/音乐/书法 都用周一 09:00-10:00），各自独立统计人数。</p>
 </div>
 
 <?php
@@ -173,7 +176,7 @@ foreach ($groupedTimes as $daySlots) {
         $slotLabel = \Plugin\course\CourseRecordService::slotLabel($ct);
     ?>
     <tr<?= (int)$ct['status'] === 0 ? ' style="color:#aaa"' : '' ?>>
-      <td class="ctl-time"><i class="fa-solid fa-clock"></i> <?= e(substr((string)$ct['start_time'], 0, 5) . ' - ' . substr((string)$ct['end_time'], 0, 5)) ?></td>
+      <td class="ctl-time"><?= (trim((string)($ct['label'] ?? '')) !== '' ? '<span class="ctl-slot-tag">' . e(trim((string)$ct['label'])) . '</span> ' : '') ?><i class="fa-solid fa-clock"></i> <?= e(substr((string)$ct['start_time'], 0, 5) . ' - ' . substr((string)$ct['end_time'], 0, 5)) ?></td>
       <td>
         <?php /* 「人数/满数」形态（2026-12-17 用户裁定）：仅按钮展示（列内数字与按钮重复，已去除）；上限 0（不限）显示「不限」 */ ?>
         <button type="button" class="gray ctl-people-btn" data-slot-id="<?= $slotId ?>" data-slot-label="<?= e($slotLabel) ?>">人数 <?= $slotCount ?>/<?= $max > 0 ? $max : '不限' ?></button>

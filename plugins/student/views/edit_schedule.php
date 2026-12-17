@@ -91,7 +91,8 @@ foreach ($times as $t) {
                         <?php foreach ($groupedTimes[$dayNum] as $ct): ?>
                         <label class="time-slot-item-small">
                             <input type="checkbox" name="class_time[]" value="<?= (int)$ct['id'] ?>">
-                            <span><?= e(substr((string)$ct['start_time'], 0, 5)) ?>-<?= e(substr((string)$ct['end_time'], 0, 5)) ?><span class="slot-capacity" data-slot-id="<?= (int)$ct['id'] ?>"></span></span>
+<?php $slotText = trim((string)($ct['label'] ?? '')) . ' ' . substr((string)$ct['start_time'], 0, 5) . '-' . substr((string)$ct['end_time'], 0, 5); ?>
+                            <span><?= e(trim($slotText)) ?><span class="slot-capacity" data-slot-id="<?= (int)$ct['id'] ?>"></span></span>
                         </label>
                         <?php endforeach; ?>
                     </div>
@@ -135,7 +136,7 @@ foreach ($times as $t) {
             <?php if ($courseTimes !== []): ?>
             <div class="course-time-tags">
                 <?php foreach ($courseTimes as $ct): ?>
-                <span class="class-time-tag"><?= e((string)($days[(int)$ct['day_of_week']] ?? '')) ?> <?= e(substr((string)$ct['start_time'], 0, 5)) ?>-<?= e(substr((string)$ct['end_time'], 0, 5)) ?></span>
+                <span class="class-time-tag"><?= e(trim((trim((string)($ct['label'] ?? '')) !== '' ? trim((string)$ct['label']) . ' ' : '') . (string)($days[(int)$ct['day_of_week']] ?? '') . ' ' . substr((string)$ct['start_time'], 0, 5) . '-' . substr((string)$ct['end_time'], 0, 5))) ?></span>
                 <?php endforeach; ?>
             </div>
             <?php else: ?>

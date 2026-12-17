@@ -35,7 +35,7 @@ final class StudentScheduleController
     private function availableTimes(int $tid): array
     {
         return Db::select(
-            'SELECT id, day_of_week, start_time, end_time, max_students FROM class_times
+            'SELECT id, day_of_week, start_time, end_time, max_students, label FROM class_times
              WHERE status = 1 AND tenant_id = ? ORDER BY day_of_week, start_time',
             [$tid]
         );

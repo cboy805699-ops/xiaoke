@@ -103,6 +103,7 @@ CREATE TABLE `class_times` (
   `end_time` time NOT NULL COMMENT '结束时间',
   `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '状态：0-禁用 1-启用',
   `max_students` int NOT NULL DEFAULT '50' COMMENT '同一课程+老师下该时段可容纳学生数，0为不限',
+  `label` varchar(100) NOT NULL DEFAULT '' COMMENT '时段名称（可选，区分同一时间的多个班，如美术/音乐/书法）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `tenant_id` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '租户ID'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='上课时间配置表';

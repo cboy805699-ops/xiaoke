@@ -20,6 +20,7 @@ require dirname(__DIR__) . '/src/Core/Autoloader.php';
 use App\Core\Db;
 use App\Tenant\TenantResolver;
 use Plugin\course\CourseRecordService as R;
+use Plugin\course\CourseStudentService as CS;
 use Plugin\portal\MessageService;
 use function MiniT\assert_false;
 use function MiniT\assert_same;
@@ -517,6 +518,15 @@ test('时段辅助：slotLabel / slotMax / campusDefaultMax', function (): void 
     assert_true(R::campusDefaultMax() >= 0, '校区默认容纳人数应 ≥0');
 });
 
+test('上课时段名称（label，2026-12-17）：slotLabel 前缀 / 无名不变 / timeLabel 透传', function (): void {
+    assert_same('美术 · 周一 09:00-10:00', R::slotLabel(['day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'label' => '美术']), '有名应作前缀');
+    assert_same('周一 09:00-10:00', R::slotLabel(['day_of_week' => 1, 'start_time' => '09:00:00', 'end_time' => '10:00:00']), '无名应保持原样');
+    $slot = ptSlot(1, '07:07:00', '08:07:00');
+    Db::execute('UPDATE class_times SET label = ? WHERE id = ?', ['书法', $slot['id']]);
+    $label = CS::timeLabel(json_encode([(int)$slot['id']]));
+    assert_same('书法 · 周一 07:07-08:07', $label, 'timeLabel 应透传名称（学生端我的课程/调课通知共用）');
+});
+
 test('上课时间管理写操作：新增/启停/删除（LIKE 模糊占用判断）', function (): void {
     $slot = ptSlot(2, '05:05:00', '06:05:00');
     // 新增（模拟控制器逻辑同款插入）
@@ -931,13 +941,18 @@ if ($serverUp) {
         [, $html] = http('GET', BASE . '/v2.php?_r=course/class-times&tenant=demo');
         assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '应取到 csrf');
         [$code] = http('POST', BASE . '/v2.php?_r=course/class-times&tenant=demo', [
-            '_csrf' => $m[1], 'action' => 'add', 'day_of_week' => 1, 'start_time' => '03:03', 'end_time' => '04:03',
+            '_csrf' => $m[1], 'action' => 'add', 'day_of_week' => 1, 'start_time' => '03:03', 'end_time' => '04:03', 'label' => '美术',
         ]);
         assert_same(302, $code, '新增时段应 302');
         $slot = Db::first("SELECT * FROM class_times WHERE day_of_week = 1 AND start_time = '03:03:00' AND tenant_id = ?", [PT_TENANT]);
         assert_true($slot !== null, '时段应已写入');
         $GLOBALS['__PT_SLOT_IDS'][] = (int)$slot['id'];
         assert_same(R::campusDefaultMax(), (int)$slot['max_students'], '新建应沿用校区默认容纳人数');
+        assert_same('美术', (string)$slot['label'], '时段名称应落库（2026-12-17）');
+        // 列表页应显示名称徽标（区分同一时间的多个班）
+        [, $html2] = http('GET', BASE . '/v2.php?_r=course/class-times&tenant=demo');
+        assert_true(str_contains($html2, 'ctl-slot-tag'), '列表应含名称徽标元素');
+        assert_true(str_contains($html2, '美术'), '列表应显示时段名称');
 
         [$code] = http('POST', BASE . '/v2.php?_r=course/class-times&tenant=demo', [
             '_csrf' => $m[1], 'action' => 'toggle', 'id' => $slot['id'], 'status' => 0,

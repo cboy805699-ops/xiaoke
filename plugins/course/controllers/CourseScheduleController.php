@@ -33,6 +33,7 @@ final class CourseScheduleController
     public function index(Request $req): never
     {
         R::ensureMaxStudentsColumn();
+        R::ensureLabelColumn();
         R::ensurePendingColumns();
 
         $uid = (int)Session::get('user_id', 0);
@@ -46,6 +47,8 @@ final class CourseScheduleController
                 $dayOfWeek = (int)$req->input('day_of_week', 0);
                 $startTime = trim((string)$req->input('start_time', ''));
                 $endTime = trim((string)$req->input('end_time', ''));
+                // 时段名称（可选）：区分同一时间的多个班（如 美术/音乐/书法）
+                $label = mb_substr(trim((string)$req->input('label', '')), 0, 50);
                 // 新建时段沿用校区默认容纳人数（校区管理可改）
                 $maxStudents = R::campusDefaultMax();
 
@@ -61,6 +64,7 @@ final class CourseScheduleController
                         'start_time' => $startTime,
                         'end_time' => $endTime,
                         'max_students' => $maxStudents,
+                        'label' => $label,
                         'status' => 1,
                         'tenant_id' => R::tid(),
                     ]);

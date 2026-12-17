@@ -888,6 +888,18 @@ final class CourseRecordService
         }
     }
 
+    /** class_times.label 列兜底（2026-12-17 时段名称，幂等 SHOW COLUMNS 模式） */
+    public static function ensureLabelColumn(): void
+    {
+        try {
+            if (!Db::scalar("SHOW COLUMNS FROM `class_times` LIKE 'label'")) {
+                Db::execute("ALTER TABLE `class_times` ADD COLUMN `label` VARCHAR(100) NOT NULL DEFAULT '' COMMENT '时段名称（可选，区分同一时间的多个班）' AFTER `max_students`");
+            }
+        } catch (\Throwable $e) {
+            // 无建表权限时静默
+        }
+    }
+
     /** pending_class_time / pending_class_time_at 列兜底（P10b ensureSchema 同款，供本批页复用） */
     public static function ensurePendingColumns(): void
     {
@@ -928,11 +940,13 @@ final class CourseRecordService
         return max(0, (int)($rowOrMax ?? 0));
     }
 
-    /** 时段标签（旧 formatClassTimeSlotLabel：周一 16:30-18:00） */
+    /** 时段标签（旧 formatClassTimeSlotLabel：周一 16:30-18:00；label 非空前缀「美术 · 周一 16:30-18:00」区分同名时段） */
     public static function slotLabel(array $ct): string
     {
         $day = self::DAYS[(int)($ct['day_of_week'] ?? 0)] ?? '';
-        return trim($day . ' ' . substr((string)($ct['start_time'] ?? ''), 0, 5) . '-' . substr((string)($ct['end_time'] ?? ''), 0, 5));
+        $base = trim($day . ' ' . substr((string)($ct['start_time'] ?? ''), 0, 5) . '-' . substr((string)($ct['end_time'] ?? ''), 0, 5));
+        $label = trim((string)($ct['label'] ?? ''));
+        return $label !== '' ? $label . ' · ' . $base : $base;
     }
 
     /** 各时段已排学生（旧 getStudentsGroupedByClassTimeSlot：slot_id => 学生列表） */
