@@ -186,6 +186,9 @@ final class SystemController
     {
         $teacherId = (int)$id;
         $teacher = $teacherId > 0 ? S::teacher($teacherId) : null;
+        if ($teacherId > 0) {
+            \Plugin\system\CampusScope::guard('users', $teacherId, '无权操作其他校区的老师');
+        }
         $error = '';
         if ($req->isPost()) {
             $error = S::teacherSave($req->post, $teacherId, $teacher);

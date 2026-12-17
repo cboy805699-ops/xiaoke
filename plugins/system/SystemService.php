@@ -971,8 +971,78 @@ final class SystemService
         return $to === 0 ? '已停用该校区管理员' : '已启用该校区管理员';
     }
 
+    /**
+     * 当前管理员可切换的校区列表（阶段1 / 2026-12-17）。
+     * 总校管理员（绑定总校或未绑定）→ 全部校区；分校管理员 → 仅本校。
+     * 不依赖旧站全局函数，供顶部切换器渲染与 switch 动作鉴权共用。
+     * @return array<int,array{id:int,name:string,is_head:int}>
+     */
+    public static function switchableCampuses(): array
+    {
+        $uid = (int)(\App\Auth\Session::get('user_id', 0));
+        $user = Db::first(
+            'SELECT role, campus_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1',
+            [$uid, self::tid()]
+        );
+        $bound = (int)($user['campus_id'] ?? 0);
+        $mayAll = self::adminMayViewAll($uid, $bound);
+        if ($mayAll) {
+            $rows = Db::select(
+                'SELECT id, name, is_head FROM tenant_campuses WHERE tenant_id = ? AND status = 1 ORDER BY is_head DESC, id ASC',
+                [self::tid()]
+            );
+        } else {
+            $rows = Db::select(
+                'SELECT id, name, is_head FROM tenant_campuses WHERE tenant_id = ? AND status = 1 AND id = ? LIMIT 1',
+                [self::tid(), $bound]
+            );
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = [
+                'id' => (int)$r['id'],
+                'name' => (string)$r['name'],
+                'is_head' => (int)($r['is_head'] ?? 0),
+            ];
+        }
+        return $out;
+    }
+
+    /** 是否可看全部校区：未绑定(0)=是；绑定总校(is_head=1)=是；绑定分校=否 */
+    public static function adminMayViewAll(int $uid, int $bound = -1): bool
+    {
+        if ($uid <= 0) {
+            return false;
+        }
+        if ($bound < 0) {
+            $row = Db::first('SELECT campus_id FROM users WHERE id = ? AND tenant_id = ? LIMIT 1', [$uid, self::tid()]);
+            $bound = (int)($row['campus_id'] ?? 0);
+        }
+        if ($bound <= 0) {
+            return true; // 历史未绑定管理员 → 视同总校长
+        }
+        $campus = Db::first(
+            'SELECT is_head FROM tenant_campuses WHERE id = ? AND tenant_id = ? AND status = 1 LIMIT 1',
+            [$bound, self::tid()]
+        );
+        return $campus !== null && (int)($campus['is_head'] ?? 0) === 1;
+    }
+
     public static function campusSwitch(int $campusId): bool
     {
+        // 阶段1 服务端鉴权（2026-12-17）：目标校区须在可切换列表内。
+        // 总校长可切 0（全部）或列表内任意校区；分校校长只能切绑定的本校。
+        $list = self::switchableCampuses();
+        $allowed = [];
+        foreach ($list as $c) {
+            $allowed[] = (int)$c['id'];
+        }
+        if (self::adminMayViewAll((int)(\App\Auth\Session::get('user_id', 0)))) {
+            $allowed[] = 0; // 全部校区仅总校长可切
+        }
+        if (!in_array($campusId, $allowed, true)) {
+            return false;
+        }
         self::bootLegacy();
         return \CampusService::switchCampus($campusId);
     }

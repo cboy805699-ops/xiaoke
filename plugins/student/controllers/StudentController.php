@@ -229,6 +229,7 @@ final class StudentController
         if ($student === null) {
             Response::notFound('学员不存在');
         }
+        \Plugin\system\CampusScope::guard('users', (int)$id, '无权查看其他校区的学员');
         $this->form($student, $req, []);
     }
 
@@ -238,12 +239,14 @@ final class StudentController
         if ($student === null) {
             Response::notFound('学员不存在');
         }
+        \Plugin\system\CampusScope::guard('users', (int)$id, '无权修改其他校区的学员');
         $this->save($student, $req);
     }
 
     /** 软删除：与旧版一致，status = -1 并写 deleted_at */
     public function delete(Request $req, string $id): never
     {
+        \Plugin\system\CampusScope::guard('users', (int)$id, '无权删除其他校区的学员');
         Db::update(
             'users',
             ['status' => -1, 'deleted_at' => date('Y-m-d H:i:s')],

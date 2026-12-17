@@ -156,6 +156,25 @@ final class PortalService
         $cid = (int)Session::get('campus_id', 0);
         $isAdmin = (int)Session::get('role') === 3;
         if ($cid <= 0 && $isAdmin) {
+            // 阶段1 多校区（2026-12-17）：总校长 session=0 看全部，但单校区机构应照常显示
+            // 真实校区名（保持现状），只有多校区才显示「全部校区」。
+            try {
+                $tid = \App\Tenant\TenantResolver::id();
+                $rows = Db::select(
+                    'SELECT id, name, is_head FROM tenant_campuses WHERE status = 1'
+                    . ($tid > 0 ? ' AND tenant_id = ' . $tid : '')
+                    . ' ORDER BY is_head DESC, id ASC'
+                );
+                if (count($rows) === 1) {
+                    return [
+                        'id' => (int)$rows[0]['id'],
+                        'name' => (string)$rows[0]['name'],
+                        'is_head' => (int)($rows[0]['is_head'] ?? 0),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                // 查询失败落回「全部校区」
+            }
             return ['id' => 0, 'name' => '全部校区', 'is_head' => 0];
         }
         if ($cid <= 0) {

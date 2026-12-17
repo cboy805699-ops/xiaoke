@@ -182,16 +182,28 @@ class Auth
             Session::set('tenant_id', $tenantId);
             Session::set('tenant_slug', TenantResolver::slug());
         }
-        // 校区会话初始化（旧 CampusService::initSessionForUser 等价，modules/saas/CampusService.php:268）：
-        // 管理员未选过校区时写入绑定校区（未绑定则 0=全部）；非管理员仅在绑定校区时写入
-        $campusId = (int)($user['campus_id'] ?? 0);
-        if ((int)$user['role'] === (defined('ROLE_ADMIN') ? ROLE_ADMIN : 3)) {
-            if (Session::get('campus_id') === null) {
-                Session::set('campus_id', $campusId > 0 ? $campusId : 0);
+        // 校区会话初始化（阶段1 多校区隔离收紧 / 2026-12-17）：
+        // 登录后无条件按账号绑定校区重置会话校区——总校长(0)=看全部，分校校长=锁定本校。
+        // 旧逻辑「session 已有 campus_id 则不重置」会让上次手动切换的校区残留到下次登录，
+        // 造成分校校长重新登录后仍看全部校区的越权入口（Session::regenerate 只换 ID 不清值）。
+        // 行为变更：切换校区只在本次会话有效，重新登录一律回到账号绑定校区。
+        $boundCampus = max(0, (int)($user['campus_id'] ?? 0));
+        $isAdmin = (int)$user['role'] === (defined('ROLE_ADMIN') ? ROLE_ADMIN : 3);
+        if ($isAdmin && $boundCampus > 0) {
+            // 绑定总校的管理员视同总校长（看全部）；只有绑定分校才锁定该校
+            try {
+                $bound = Db::first(
+                    'SELECT is_head FROM tenant_campuses WHERE id = ? AND tenant_id = ? LIMIT 1',
+                    [$boundCampus, $tenantId]
+                );
+                if ($bound !== null && (int)($bound['is_head'] ?? 0) === 1) {
+                    $boundCampus = 0;
+                }
+            } catch (\Throwable $e) {
+                // 校区表不可用时不阻断登录，保留绑定值
             }
-        } elseif ($campusId > 0) {
-            Session::set('campus_id', $campusId);
         }
+        Session::set('campus_id', $boundCampus);
         if ($rehash) {
             try {
                 Db::update('users', ['password' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [(int)$user['id']]);

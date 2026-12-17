@@ -53,8 +53,11 @@ function admin_layout_topbar(): void
     $siteName = \Plugin\portal\PortalService::siteName();
     $campusId = (int)($campus['id'] ?? -1);
     $campusName = (string)($campus['name'] ?? '');
-    // 无 getSwitchableCampuses 等价数据：仅当前校区 id>0 时提供下拉（全部校区 + 当前校区 + 校区管理）
-    $switchable = $campus !== null && $campusId > 0;
+    // 阶段1 多校区隔离：切换器按权限渲染。总校长=全部校区+所有校区；分校校长=仅本校（无全部校区项）
+    $switchList = ($role === 3) ? \Plugin\system\SystemService::switchableCampuses() : [];
+    $mayViewAll = ($role === 3) && \Plugin\system\SystemService::adminMayViewAll($uid);
+    // 只有 1 个校区时无需切换（保持单校区现状：顶栏显示静态校区名）；多校区才出现切换菜单
+    $switchable = ($role === 3) && count($switchList) > 1;
 
     echo '<div class="header admin-header student-header">';
     // 左区：36px 圆形头像 + 机构名/校区名
@@ -93,11 +96,19 @@ function admin_layout_topbar(): void
         $switchUrl = static function (int $id) use ($e): string {
             return $e(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=campus_switch&id=' . $id . '&return=index'), ENT_QUOTES, 'UTF-8');
         };
-        echo '<div class="campus-switcher-menu campus-switcher-menu--under-title" id="campusSwitcherMenu">'
-            . '<a href="' . $switchUrl(0) . '" class="campus-switcher-item"><i class="fa-solid fa-building-columns"></i> 全部校区</a>'
-            . '<a href="' . $switchUrl($campusId) . '" class="campus-switcher-item is-active">'
-            . '<i class="fa-solid fa-' . ((int)$campus['is_head'] === 1 ? 'star' : 'map-pin') . '"></i> '
-            . $e($campusName, ENT_QUOTES, 'UTF-8') . '</a>';
+        echo '<div class="campus-switcher-menu campus-switcher-menu--under-title" id="campusSwitcherMenu">';
+        // 总校长才有「全部校区」项；分校校长列表只含本校
+        if ($mayViewAll) {
+            echo '<a href="' . $switchUrl(0) . '" class="campus-switcher-item'
+                . ($campusId === 0 ? ' is-active' : '') . '"><i class="fa-solid fa-building-columns"></i> 全部校区</a>';
+        }
+        foreach ($switchList as $cc) {
+            $active = ($campusId === (int)$cc['id']);
+            echo '<a href="' . $switchUrl((int)$cc['id']) . '" class="campus-switcher-item'
+                . ($active ? ' is-active' : '') . '"><i class="fa-solid fa-'
+                . ((int)$cc['is_head'] === 1 ? 'star' : 'map-pin') . '"></i> '
+                . $e((string)$cc['name'], ENT_QUOTES, 'UTF-8') . '</a>';
+        }
         if (\Plugin\portal\PortalPlugin::canAccessAction('campus_list')) {
             echo '<div class="campus-switcher-divider"></div>'
                 . '<a href="' . $e(\Plugin\portal\PortalPlugin::menuUrl('index.php?action=campus_list'), ENT_QUOTES, 'UTF-8') . '"'

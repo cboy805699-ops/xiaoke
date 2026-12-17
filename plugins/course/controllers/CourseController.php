@@ -80,6 +80,9 @@ final class CourseController
         if ((int)$id > 0 && $course === null) {
             Response::notFound('课程不存在');
         }
+        if ((int)$id > 0) {
+            \Plugin\system\CampusScope::guard('courses', (int)$id, '无权查看其他校区的课程');
+        }
         $this->form($course, $req, []);
     }
 
@@ -89,6 +92,7 @@ final class CourseController
         if ($course === null) {
             Response::notFound('课程不存在');
         }
+        \Plugin\system\CampusScope::guard('courses', (int)$id, '无权修改其他校区的课程');
         $this->save($course, $req);
     }
 
@@ -100,6 +104,7 @@ final class CourseController
         if ($course === null) {
             Response::notFound('课程不存在');
         }
+        \Plugin\system\CampusScope::guard('courses', (int)$id, '无权删除其他校区的课程');
         $count = (int)Db::scalar(
             'SELECT COUNT(*) FROM student_courses WHERE course_id = ? AND tenant_id = ?',
             [(int)$id, $tenantId]
