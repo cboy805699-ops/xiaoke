@@ -15,10 +15,11 @@ use App\Tenant\TenantResolver;
 </form></div>
 <div class="panel" style="padding:0;overflow:hidden">
 <?php if ($rows === []): ?><div class="empty">暂无作业提交</div><?php else: ?>
-<table><thead><tr><th>ID</th><th>学生</th><th>课程</th><th>提交时间</th><th>内容</th><th>状态</th><th>积分</th><th>操作</th></tr></thead><tbody>
+<div class="tbl-scroll"><!-- 手机端横向滚动兜底（.tbl-scroll 全局 overflow-x:auto；.panel 的 overflow:hidden 不再裁死表格） -->
+<table><thead><tr><th data-mhide>ID</th><th>学生</th><th>课程</th><th>提交时间</th><th>内容</th><th>状态</th><th data-mhide>积分</th><th>操作</th></tr></thead><tbody>
 <?php foreach ($rows as $r): ?><tr>
 <td><?= e($r['id']) ?></td><td><?= e($r['student_name'] ?: $r['student_id']) ?></td><td><?= e($r['course_name'] ?: '—') ?></td>
 <td><?= e($r['submitted_at']) ?></td><td><?= e(mb_strimwidth((string)$r['content'], 0, 50, '…')) ?></td>
 <td><?= (int)$r['status'] === 1 ? '已点评' : '待点评' ?></td><td><?= e($r['points'] ?? 0) ?></td>
 <td><a href="<?= e(TenantResolver::url('homework/review/' . $r['id'])) ?>">点评</a><a href="<?= e(TenantResolver::url('homework/delete/' . $r['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" onclick="return confirm('删除该提交及点评记录？')">删除</a></td>
-</tr><?php endforeach; ?></tbody></table><?php endif; ?></div></div></body></html>
+</tr><?php endforeach; ?></tbody></table></div><?php endif; ?></div></div></body></html>
