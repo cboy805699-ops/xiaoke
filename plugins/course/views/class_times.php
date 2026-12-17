@@ -44,6 +44,17 @@ student_admin_flash($flash);
 /* 人数弹窗底部「关闭」按钮（2026-12-17 用户三次反馈定位：弹窗不在 .panel 内，前两次样式未覆盖）：深灰实底白字 */
 .ctl-people-panel button.gray { background: #475569; border-color: #475569; color: #fff; }
 .ctl-people-panel button.gray:hover { background: #334155; border-color: #334155; color: #fff; }
+/* 人数弹窗学生列表 scoped（2026-12-17 用户反馈）：固定布局+允许换行，弹窗内不再挤压溢出；
+   显式 white-space:normal 盖过 admin.css 手机端全局 nowrap 硬规则（id 选择器特异性更高） */
+#ctlPeopleBody { margin-top: 8px; max-height: 48vh; overflow-y: auto; }
+#ctlPeopleBody table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+#ctlPeopleBody th, #ctlPeopleBody td { padding: 7px 8px; text-align: left; border-bottom: 1px solid #eef2f7; white-space: normal; word-break: break-all; vertical-align: top; }
+#ctlPeopleBody thead th { background: #f8fafc; color: #64748b; font-size: 12px; font-weight: 600; }
+#ctlPeopleBody th:nth-child(1), #ctlPeopleBody td:nth-child(1) { width: 26%; }
+#ctlPeopleBody th:nth-child(2), #ctlPeopleBody td:nth-child(2) { width: 30%; }
+#ctlPeopleBody th:nth-child(3), #ctlPeopleBody td:nth-child(3) { width: 24%; }
+#ctlPeopleBody th:nth-child(4), #ctlPeopleBody td:nth-child(4) { width: 20%; }
+#ctlPeopleBody td a { color: #2563eb; text-decoration: none; font-weight: 600; }
 </style>
 <?php if ($error): ?>
 <div class="flash error"><?= e($error) ?></div>
