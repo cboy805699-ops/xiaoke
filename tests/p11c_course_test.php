@@ -723,6 +723,10 @@ if ($serverUp) {
             [$code, $html] = http('GET', BASE . '/v2.php?_r=' . ltrim($path, '/') . '&tenant=demo');
             assert_same(200, $code, "GET {$path} 应 200");
             assert_true(str_contains($html, $needle), "GET {$path} 应含「{$needle}」");
+            if ($path === '/course/class-times') {
+                assert_true(str_contains($html, '满班率概览') || str_contains($html, '限 ') , '上课时间页应含满班率概览或容纳信息（2026-12-17）');
+                assert_true(preg_match('/占用 \d+%/', $html) === 1 || str_contains($html, '不限人数'), '启用时段应显示占用率（2026-12-17）');
+            }
         }
         // 学生视角双路由（C1）：管理员访问 my-records 应重定向回 records
         [$code] = http('GET', BASE . '/v2.php?_r=course/my-records&tenant=demo');

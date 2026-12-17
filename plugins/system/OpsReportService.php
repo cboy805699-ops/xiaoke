@@ -218,4 +218,61 @@ final class OpsReportService
             'items' => $items,
         ];
     }
+
+    /**
+     * 学员活跃分层（2026-12-17 运营报表 P1，口径与 StudentController::idle 同源）：
+     *  - 范围：本租户 role=1、未删除、排除 wx_ 访客、有报课记录（JOIN student_courses）的学员；
+     *  - 未上天数 = 今天 − COALESCE(最近消课日, 最早报名日)（自然日差，与 idle DATEDIFF 一致）；
+     *  - 分层：≤7 活跃 / 8~30 轻度沉睡 / 31~60 沉睡 / 61~90 高危 / >90 已流失；从未上课单独计。
+     */
+    public static function churnLayers(): array
+    {
+        $rows = Db::select(
+            'SELECT u.id,
+                    MIN(sc.created_at) AS first_enrolled_at,
+                    MAX(cr.created_at) AS last_class_at
+             FROM users u
+             JOIN student_courses sc ON sc.student_id = u.id' . SystemService::tenantAnd('sc') . '
+             LEFT JOIN course_records cr ON cr.student_id = u.id AND cr.record_type = 1' . SystemService::tenantAnd('cr') . '
+             WHERE u.role = 1 AND u.status != -1 AND u.deleted_at IS NULL
+               AND (u.username IS NULL OR u.username = \'\' OR LEFT(u.username, 3) <> \'wx_\')'
+            . SystemService::tenantAnd('u') . '
+             GROUP BY u.id',
+            []
+        );
+
+        $todayTs = strtotime(date('Y-m-d'));
+        $never = 0;
+        $buckets = ['active' => 0, 'soft' => 0, 'sleep' => 0, 'risk' => 0, 'lost' => 0];
+        foreach ($rows as $r) {
+            if ($r['last_class_at'] === null) {
+                $never++;
+                continue;
+            }
+            $days = (int)floor(($todayTs - strtotime(substr((string)$r['last_class_at'], 0, 10))) / 86400);
+            if ($days <= 7) {
+                $buckets['active']++;
+            } elseif ($days <= 30) {
+                $buckets['soft']++;
+            } elseif ($days <= 60) {
+                $buckets['sleep']++;
+            } elseif ($days <= 90) {
+                $buckets['risk']++;
+            } else {
+                $buckets['lost']++;
+            }
+        }
+
+        return [
+            'total' => count($rows),
+            'never' => $never,
+            'layers' => [
+                ['key' => 'active', 'label' => '活跃', 'range' => '≤7天', 'count' => $buckets['active'], 'idle_days' => null],
+                ['key' => 'soft', 'label' => '轻度沉睡', 'range' => '8~30天', 'count' => $buckets['soft'], 'idle_days' => 8],
+                ['key' => 'sleep', 'label' => '沉睡', 'range' => '31~60天', 'count' => $buckets['sleep'], 'idle_days' => 31],
+                ['key' => 'risk', 'label' => '高危', 'range' => '61~90天', 'count' => $buckets['risk'], 'idle_days' => 61],
+                ['key' => 'lost', 'label' => '已流失', 'range' => '>90天', 'count' => $buckets['lost'], 'idle_days' => 91],
+            ],
+        ];
+    }
 }

@@ -249,6 +249,62 @@ test('预收负债：加权单价法与本月消耗（前后差值）', function
     assert_same('PT运营课', mb_substr((string)$hit['course_name'], 0, 5), '明细课程名正确');
 });
 
+// ================= P1 学员活跃分层 =================
+
+test('学员活跃分层：分层计数差值与从未上课口径（2026-12-17）', function (): void {
+    $before = O::churnLayers();
+    $course = ptCourseRow();
+    // 五名学员：分别落活跃/轻度沉睡/沉睡/已流失/从未上课
+    $sActive = ptStudentRow();
+    $sSoft   = ptStudentRow();
+    $sSleep  = ptStudentRow();
+    $sLost   = ptStudentRow();
+    $sNever  = ptStudentRow();
+    foreach ([
+        [$sActive['id'], '-3 day'],
+        [$sSoft['id'],   '-20 day'],
+        [$sSleep['id'],  '-50 day'],
+        [$sLost['id'],   '-120 day'],
+    ] as [$sid, $off]) {
+        Db::insert('student_courses', [
+            'student_id' => $sid, 'course_id' => $course['id'], 'teacher_id' => 0,
+            'class_time' => '', 'tenant_id' => PT_TENANT,
+            'created_at' => date('Y-m-d H:i:s', strtotime($off . ' -10 day')),
+        ]);
+        ptRecord(1, $sid, $course['id'], 1, 0, ['created_at' => date('Y-m-d 10:00:00', strtotime($off))]);
+    }
+    // 从未上课：只有 45 天前的报名，无任何消课记录
+    Db::insert('student_courses', [
+        'student_id' => $sNever['id'], 'course_id' => $course['id'], 'teacher_id' => 0,
+        'class_time' => '', 'tenant_id' => PT_TENANT,
+        'created_at' => date('Y-m-d H:i:s', strtotime('-45 day')),
+    ]);
+
+    $after = O::churnLayers();
+    $byKey = [];
+    foreach ($after['layers'] as $l) {
+        $byKey[$l['key']] = $l;
+    }
+    $beforeByKey = [];
+    foreach ($before['layers'] as $l) {
+        $beforeByKey[$l['key']] = $l;
+    }
+    assert_same(1, $byKey['active']['count'] - $beforeByKey['active']['count'], '活跃层 +1（3 天前消课）');
+    assert_same(1, $byKey['soft']['count'] - $beforeByKey['soft']['count'], '轻度沉睡 +1（20 天）');
+    assert_same(1, $byKey['sleep']['count'] - $beforeByKey['sleep']['count'], '沉睡 +1（50 天）');
+    assert_same(0, $byKey['risk']['count'] - $beforeByKey['risk']['count'], '高危层不变（未种 61~90 天样本）');
+    assert_same(1, $byKey['lost']['count'] - $beforeByKey['lost']['count'], '已流失 +1（120 天）');
+    assert_same(1, $after['never'] - $before['never'], '从未上课 +1（仅报名无消课）');
+    assert_same(5, $after['total'] - $before['total'], '总学员 +5');
+    // 结构契约：五层齐全、idle_days 映射正确（点击跳转用）
+    assert_same(5, count($after['layers']), '固定五层');
+    $daysMap = [];
+    foreach ($after['layers'] as $l) {
+        $daysMap[$l['key']] = $l['idle_days'];
+    }
+    assert_same(['active' => null, 'soft' => 8, 'sleep' => 31, 'risk' => 61, 'lost' => 91], $daysMap, 'idle_days 映射（跳久未上课名单）');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = null;
@@ -290,6 +346,9 @@ test('HTTP：经营概览/续费预警/宫格入口可达', function (): void {
     [$c1, $b1] = http('GET', BASE . '/v2.php?_r=system/dashboard&tenant=demo');
     assert_same(200, $c1, '经营概览应 200');
     assert_true(str_contains($b1, '净现金流') && str_contains($b1, '近 7 日走势'), '经营概览含核心区块');
+    assert_true(str_contains($b1, '学员活跃分层'), '经营概览含学员活跃分层卡（2026-12-17）');
+    assert_true(str_contains($b1, '轻度沉睡'), '分层卡含五层标签');
+    assert_true(preg_match('/student(%2F|\/)idle/', $b1) === 1, '分层项应链接久未上课名单');
     [$c2, $b2] = http('GET', BASE . '/v2.php?_r=student/renew-alert&tenant=demo');
     assert_same(200, $c2, '续费预警应 200');
     assert_true(str_contains($b2, '预警口径'), '续费预警含口径说明');

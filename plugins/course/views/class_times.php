@@ -100,6 +100,36 @@ student_admin_flash($flash);
   <p class="muted" style="font-size:12px">新建时段自动使用校区默认容纳人数（当前 <?= $campusDefaultMax > 0 ? ($campusDefaultMax . ' 人') : '不限' ?>）。</p>
 </div>
 
+<?php
+/* 满班率汇总（2026-12-17 运营报表 P1）：启用时段的占用率 = 已排人数 ÷ 容量（不限人数不计入） */
+$occSlots = 0;
+$occNearFull = 0;
+foreach ($groupedTimes as $daySlots) {
+    foreach ($daySlots as $ct) {
+        if ((int)$ct['status'] !== 1) {
+            continue;
+        }
+        $m = \Plugin\course\CourseRecordService::slotMax($ct);
+        if ($m <= 0) {
+            continue;
+        }
+        $n = count($slotStudentsJson[(string)(int)$ct['id']] ?? []);
+        $occSlots++;
+        if ($n / $m >= 0.9) {
+            $occNearFull++;
+        }
+    }
+}
+?>
+<?php if ($occSlots > 0): ?>
+<div class="panel" style="margin-bottom:10px">
+  <strong>满班率概览</strong>
+  <span class="muted" style="font-size:12px;margin-left:10px">
+    启用时段 <?= $occSlots ?> 个 · 将满班（≥90%）<strong style="color:<?= $occNearFull > 0 ? '#dc2626' : '#059669' ?>"><?= $occNearFull ?></strong> 个 · 占用率标色：≥90% 红 / ≥70% 橙
+  </span>
+</div>
+<?php endif; ?>
+
 <?php foreach ($days as $dayNum => $dayName): ?>
 <?php if (!empty($groupedTimes[$dayNum])): ?>
 <div class="panel">
@@ -118,7 +148,14 @@ student_admin_flash($flash);
     <tr<?= (int)$ct['status'] === 0 ? ' style="color:#aaa"' : '' ?>>
       <td><i class="fa-solid fa-clock"></i> <?= e(substr((string)$ct['start_time'], 0, 5) . ' - ' . substr((string)$ct['end_time'], 0, 5)) ?></td>
       <td>
+        <?php
+        $occPct = $max > 0 ? (int)floor($slotCount / $max * 100) : -1;
+        $occColor = $max > 0 && $slotCount / $max >= 0.9 ? '#dc2626' : ($slotCount / $max >= 0.7 ? '#ea580c' : '#64748b');
+        ?>
         <?= $max > 0 ? ('限 ' . $max . ' 人') : '不限人数' ?> · 已排 <?= $slotCount ?> 人
+        <?php if ($occPct >= 0 && (int)$ct['status'] === 1): ?>
+        <strong style="color:<?= $occColor ?>">（占用 <?= $occPct ?>%）</strong>
+        <?php endif; ?>
         <button type="button" class="gray ctl-people-btn" data-slot-id="<?= $slotId ?>" data-slot-label="<?= e($slotLabel) ?>">人数<?= $slotCount > 0 ? ('(' . $slotCount . ')') : '' ?></button>
       </td>
       <td>

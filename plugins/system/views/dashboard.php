@@ -129,4 +129,35 @@ $money = static fn(float|int|string $v): string => '¥' . number_format((float)$
     </tbody>
   </table>
 </div>
+
+<div class="is-day-card">
+  <div class="is-card-title" style="margin-bottom:10px;">学员活跃分层（运营报表 P1，2026-12-17）</div>
+  <div style="font-size:12px;color:#64748b;margin-bottom:10px;">
+    在读学员 <strong style="color:var(--xk-text)"><?= (int)$churn['total'] ?></strong> 人
+    <?php if ($churn['never'] > 0): ?>· 从未上课 <strong style="color:#dc2626"><?= (int)$churn['never'] ?></strong> 人<?php endif; ?>
+    · 点击分层名称查看对应名单
+  </div>
+  <?php
+  $maxLayer = 1;
+  foreach ($churn['layers'] as $l) {
+      $maxLayer = max($maxLayer, (int)$l['count']);
+  }
+  $layerColor = ['active' => '#10b981', 'soft' => '#f59e0b', 'sleep' => '#f97316', 'risk' => '#ef4444', 'lost' => '#94a3b8'];
+  ?>
+  <?php foreach ($churn['layers'] as $l): ?>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+    <div style="width:150px;flex-shrink:0;font-size:12px;color:#334155;">
+      <?php if ($l['idle_days'] !== null): ?>
+      <a href="<?= $e(\App\Tenant\TenantResolver::url('student/idle', ['days' => $l['idle_days']])) ?>" style="color:#1e6bff;text-decoration:none;"><?= $e($l['label']) ?>（<?= $e($l['range']) ?>）</a>
+      <?php else: ?>
+      <span><?= $e($l['label']) ?>（<?= $e($l['range']) ?>）</span>
+      <?php endif; ?>
+    </div>
+    <div style="flex:1;background:#f1f5f9;border-radius:999px;height:14px;overflow:hidden;">
+      <div style="height:100%;width:<?= max(2, (int)round((int)$l['count'] / $maxLayer * 100)) ?>%;background:<?= $layerColor[$l['key']] ?>;border-radius:999px;"></div>
+    </div>
+    <div style="width:52px;text-align:right;font-size:13px;font-weight:700;color:var(--xk-text);"><?= (int)$l['count'] ?> 人</div>
+  </div>
+  <?php endforeach; ?>
+</div>
 <?php admin_layout_footer(); ?>

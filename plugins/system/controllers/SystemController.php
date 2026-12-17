@@ -266,6 +266,7 @@ final class SystemController
         $this->view('dashboard', [
             'brief' => OpsReportService::dailyWithTrend($date),
             'week' => OpsReportService::lastDays($date, 7),
+            'churn' => OpsReportService::churnLayers(),
             'date' => $date,
             'flash' => $this->flash(),
         ]);
