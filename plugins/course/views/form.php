@@ -136,6 +136,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
                     </label>
                     <?php endforeach; ?>
                 </div>
+                <div id="ceTeacherEmpty" class="ce-hint" hidden><i class="fa-solid fa-circle-exclamation"></i> 该类别暂无授课老师：请先到「老师管理」给老师设置所属类别，或把课程归属改为「未分类」后再选老师</div>
                 <?php endif; ?>
                 <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 勾选所有上这门课的老师；排最前的授课老师默认为主讲（消课时默认选中），每节课可单独更换老师，老师休息时可由其他授课老师代上</span>
             </div>
@@ -211,6 +212,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
 .ce-rate-name { min-width: 72px; font-size: 13px; color: var(--xk-text, #334155); }
 .ce-rate-input { width: 110px; }
 .ce-rate-unit { font-size: 12px; color: var(--xk-muted, #94a3b8); }
+#ceTeacherEmpty[hidden] { display: none !important; }
 </style>
 
 <script>
@@ -267,19 +269,24 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
     // 初始不清勾选（已选老师即使类别不符也保留显示，防换类别保存即丢）；
     // 用户主动切换类别时，类别外勾选自动取消（所见即所得）。
     var catSelect = document.querySelector('select[name="category_id"]');
+    var emptyTip = document.getElementById('ceTeacherEmpty');
     function syncTeacherFilter(clearForeign) {
         var cat = catSelect ? catSelect.value : '0';
+        var visibleCount = 0;
         tItems.forEach(function (item) {
             var box = item.querySelector('input[type="checkbox"]');
             var catMatch = (cat === '0') || (item.getAttribute('data-cat') === cat);
             if (!catMatch && clearForeign && box) box.checked = false;
             var keepChecked = box && box.checked && !clearForeign;
             item.hidden = !(catMatch || keepChecked);
+            if (!item.hidden) visibleCount++;
             var row = box ? rateRows[box.value] : null;
             if (row) row.hidden = !box.checked;
         });
+        if (emptyTip) emptyTip.hidden = visibleCount > 0;
     }
     if (catSelect) catSelect.addEventListener('change', function () { syncTeacherFilter(true); });
+    window.addEventListener('pageshow', function () { syncTeacherFilter(false); syncPrimary(); });
     function syncPrimary() {
         var marked = false;
         tItems.forEach(function (item) {
