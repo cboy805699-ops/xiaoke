@@ -63,7 +63,7 @@ admin_layout_header('预约记录', '教务', '', false);
 <?php $data = BookingController::normalizeFormData((string)($r['form_data'] ?? '')); ?>
 <div class="bkr-card">
   <div class="bkr-head">
-    <div class="bkr-name"><?= e((string)($data['name'] ?? '未知')) ?></div>
+    <div class="bkr-name"><?= e((string)($data['name'] ?? '') !== '' ? (string)$data['name'] : '—') ?></div>
     <span class="xk-tag <?= e(BookingController::statusBadgeClass((int)$r['status'])) ?>">
       <?= e(BookingController::STATUSES[(int)$r['status']] ?? '未知') ?>
     </span>

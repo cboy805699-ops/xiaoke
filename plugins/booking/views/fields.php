@@ -135,7 +135,7 @@ admin_layout_header('预约表单管理', '教务', '', false);
   <div class="bkf-record">
     <div class="bkf-avatar"><i class="fa-solid fa-user"></i></div>
     <div class="bkf-rinfo">
-      <span class="bkf-rname"><?= e((string)($data['name'] ?? '未知')) ?></span>
+      <span class="bkf-rname"><?= e((string)($data['name'] ?? '') !== '' ? (string)$data['name'] : '—') ?></span>
       <span class="bkf-rphone"><?= e((string)($data['phone'] ?? '-')) ?></span>
     </div>
     <span class="xk-tag <?= e(BookingController::statusBadgeClass((int)$r['status'])) ?>">
