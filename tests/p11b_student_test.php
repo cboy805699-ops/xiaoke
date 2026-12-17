@@ -70,7 +70,7 @@ function ptUser(int $role, array $extra = []): array
     $seq++;
     $row = array_merge([
         'username'      => 'pt_u' . $seq . '_' . getmypid(),
-        'password'      => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'password'      => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name'     => 'PT学员' . $seq,
         'role'          => $role,
         'status'        => 1,
@@ -384,7 +384,7 @@ if ($serverUp) {
         [, $html] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
         assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
         [$code] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
-            '_csrf' => $m[1], 'username' => $ptAdmin['username'], 'password' => 'pt_pass123',
+            '_csrf' => $m[1], 'username' => $ptAdmin['username'], 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
         ]);
         assert_same(302, $code, '登录成功应 302');
     });
@@ -449,7 +449,7 @@ if ($serverUp) {
         // ① 校验失败：填了课时没选课程
         [$code, $html] = http('POST', BASE . '/v2.php?_r=student/create&tenant=demo', [
             '_csrf' => $m[1], 'username' => 'pt_init_a' . getmypid(), 'real_name' => 'PT期初甲',
-            'password' => 'pt_pass123', 'initial_lessons' => '5',
+            'password' => \MiniT\test_pass('pt', 'pt_pass123'), 'initial_lessons' => '5',
         ]);
         assert_same(200, $code, '校验失败应回显表单');
         assert_true(str_contains($html, '填写期初课时请先选择课程'), '缺课程应报错');
@@ -457,13 +457,13 @@ if ($serverUp) {
         // ② 成功创建：期初 12 节（整数，校长裁定不收小数）
         [$code] = http('POST', BASE . '/v2.php?_r=student/create&tenant=demo', [
             '_csrf' => $m[1], 'username' => 'pt_init_b' . getmypid(), 'real_name' => 'PT期初乙',
-            'password' => 'pt_pass123', 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12',
+            'password' => \MiniT\test_pass('pt', 'pt_pass123'), 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12',
         ]);
         assert_same(302, $code, '创建成功应 302');
         // ③ 小数被拒
         [$code, $html] = http('POST', BASE . '/v2.php?_r=student/create&tenant=demo', [
             '_csrf' => $m[1], 'username' => 'pt_init_c' . getmypid(), 'real_name' => 'PT期初丙',
-            'password' => 'pt_pass123', 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12.5',
+            'password' => \MiniT\test_pass('pt', 'pt_pass123'), 'initial_course_id' => $ptCourse['id'], 'initial_lessons' => '12.5',
         ]);
         assert_same(200, $code, '小数课时应回显表单');
         assert_true(str_contains($html, '期初课时应为大于 0 的整数'), '小数课时应报错');
@@ -507,7 +507,7 @@ if ($serverUp) {
         [, $html] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
         preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m);
         http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
-            '_csrf' => $m[1], 'username' => $ptTeacher['username'], 'password' => 'pt_pass123',
+            '_csrf' => $m[1], 'username' => $ptTeacher['username'], 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
         ]);
         [$code] = http('GET', BASE . '/v2.php?_r=student/refund&id=1&tenant=demo');
         assert_same(403, $code, '老师访问退费页（student.finance）应 403');

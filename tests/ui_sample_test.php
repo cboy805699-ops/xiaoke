@@ -63,7 +63,7 @@ function uiUser(int $role, string $username, string $realName, int $tenantId = U
 {
     Db::execute(
         'INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES (?, ?, ?, ?, ?, 1, NOW())',
-        [$username, password_hash('ui_pass123', PASSWORD_DEFAULT), $realName, $role, $tenantId]
+        [$username, password_hash(\MiniT\test_pass('ui', 'ui_pass123'), PASSWORD_DEFAULT), $realName, $role, $tenantId]
     );
     $id = (int)Db::scalar('SELECT id FROM users WHERE username = ?', [$username]);
     $GLOBALS['__UI_USER_IDS'][] = $id;
@@ -96,7 +96,7 @@ function uiLogin(string $jar, string $username, string $tenantSlug = 'demo'): vo
     [, $html] = uiHttp($jar, 'GET', UI_BASE . '/v2.php?_r=auth/login&tenant=' . $tenantSlug);
     assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
     [$code] = uiHttp($jar, 'POST', UI_BASE . '/v2.php?_r=auth/login&tenant=' . $tenantSlug, [
-        '_csrf' => $m[1], 'username' => $username, 'password' => 'ui_pass123',
+        '_csrf' => $m[1], 'username' => $username, 'password' => \MiniT\test_pass('ui', 'ui_pass123'),
     ]);
     assert_same(302, $code, '登录应 302');
 }
@@ -148,7 +148,7 @@ $GLOBALS['__UI_PRODUCT_IDS'][] = (int)Db::scalar('SELECT LAST_INSERT_ID()');
 Db::execute(
     'INSERT INTO promoters (name, phone, username, password, code, commission_type, commission_value, status, tenant_id) '
     . 'VALUES (?, ?, ?, ?, ?, 1, 10.00, 1, ?)',
-    ['UI推广人' . $uniq, '13800000000', 'ui_promoter_' . $uniq, password_hash('ui_pass123', PASSWORD_DEFAULT), 'UIP' . strtoupper(substr($uniq, -5)), $pointsTenantId]
+    ['UI推广人' . $uniq, '13800000000', 'ui_promoter_' . $uniq, password_hash(\MiniT\test_pass('ui', 'ui_pass123'), PASSWORD_DEFAULT), 'UIP' . strtoupper(substr($uniq, -5)), $pointsTenantId]
 );
 $GLOBALS['__UI_PROMOTER_IDS'][] = (int)Db::scalar('SELECT LAST_INSERT_ID()');
 

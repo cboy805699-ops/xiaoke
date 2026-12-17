@@ -113,6 +113,16 @@ function opensslConf(): ?string
     return null;
 }
 
+/**
+ * 二期C：测试口令统一入口——优先环境变量 XK_TEST_PASS_<KEY>，缺省回退原值。
+ * 便于 CI/本地覆写，避免测试口令硬编码散落各用例文件。
+ */
+function test_pass(string $key, string $fallback): string
+{
+    $v = getenv('XK_TEST_PASS_' . strtoupper($key));
+    return is_string($v) && $v !== '' ? $v : $fallback;
+}
+
 function run(): int
 {
     $before = $GLOBALS['__MINIT_BEFORE'] ?? null;

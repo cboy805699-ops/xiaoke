@@ -64,7 +64,7 @@ function ptTeacherRow(array $extra = []): array
     $seq++;
     $row = array_merge([
         'username'      => 'pt_cat_t' . $seq . '_' . getmypid(),
-        'password'      => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'password'      => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name'     => 'PT类别老师' . $seq,
         'role'          => 2,
         'status'        => 1,
@@ -214,13 +214,13 @@ test('老师：teacherSave 类别校验与落库', function (): void {
     $GLOBALS['__PT_CATEGORY_IDS'][] = $cid;
     // 非法类别
     assert_same('所选类别不存在', S::teacherSave([
-        'username' => 'pt_cat_x', 'real_name' => 'PT类别老师X', 'password' => 'pt_pass123',
-        'password_confirm' => 'pt_pass123', 'status' => 0, 'category_id' => 999999,
+        'username' => 'pt_cat_x', 'real_name' => 'PT类别老师X', 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
+        'password_confirm' => \MiniT\test_pass('pt', 'pt_pass123'), 'status' => 0, 'category_id' => 999999,
     ], 0, null), '不存在类别应拦截');
     // 合法：新增带类别
     assert_same('', S::teacherSave([
         'username' => 'pt_cat_new_' . getmypid(), 'real_name' => 'PT类别老师New',
-        'password' => 'pt_pass123', 'password_confirm' => 'pt_pass123',
+        'password' => \MiniT\test_pass('pt', 'pt_pass123'), 'password_confirm' => \MiniT\test_pass('pt', 'pt_pass123'),
         'status' => 0, 'category_id' => $cid,
     ], 0, null), '带类别新增应成功');
     $row = Db::first('SELECT id, category_id FROM users WHERE real_name = ?' . S::tenantAnd(), ['PT类别老师New']);
@@ -276,7 +276,7 @@ if ($alive) {
         global $cookieFile;
         $username = 'pt_cat_admin_' . bin2hex(random_bytes(4));
         $id = Db::insert('users', [
-            'username' => $username, 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+            'username' => $username, 'password' => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
             'real_name' => 'PT类别管理员', 'role' => 3, 'status' => 1, 'tenant_id' => PT_TENANT,
             'total_lessons' => 0, 'used_lessons' => 0,
         ]);
@@ -288,7 +288,7 @@ if ($alive) {
         preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m);
         assert_true(isset($m[1]), '登录页应有 CSRF');
         http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
-            '_csrf' => $m[1], 'username' => $username, 'password' => 'pt_pass123',
+            '_csrf' => $m[1], 'username' => $username, 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
         ]);
         [$code, $html] = http('GET', BASE . '/v2.php?_r=system/categories&tenant=demo');
         assert_same(200, $code, '登录后类别管理应 200');
@@ -317,7 +317,7 @@ if ($alive) {
         assert_true(str_contains($html, 'category_id'), '教师表单应含 category_id 下拉');
         [, $resp2] = http('POST', BASE . '/v2.php?_r=system/teachers/edit&tenant=demo', [
             '_csrf' => $GLOBALS['__PT_CSRF'], 'username' => 'pt_cat_http_' . bin2hex(random_bytes(3)),
-            'real_name' => 'PT_HTTP类别老师', 'password' => 'pt_pass123', 'password_confirm' => 'pt_pass123',
+            'real_name' => 'PT_HTTP类别老师', 'password' => \MiniT\test_pass('pt', 'pt_pass123'), 'password_confirm' => \MiniT\test_pass('pt', 'pt_pass123'),
             'status' => 0,
             'category_id' => (int)Db::scalar('SELECT id FROM categories WHERE name = ? AND tenant_id = ?', ['PT_HTTP类别', PT_TENANT]),
         ]);

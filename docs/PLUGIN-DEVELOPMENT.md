@@ -154,6 +154,8 @@ D:/phpstudy_pro/Extensions/php/php8.2.9nts/php.exe v2.php install
 4. **迁移要幂等**：`install()` 里只用 `CREATE TABLE IF NOT EXISTS`、先查再 `ALTER`，重复执行不能报错。
 5. **路由自动带前缀**：插件里写 `/list`，实际路径是 `/插件名/list`，别自己再加前缀。
 6. **数据库连接不用管**：框架启动时自动加载 `D:/xiaoke/modules/config.php` + `db.php`。
+7. **提交信息前缀规范**（2026-12-17 二期C 起约定）：功能改造用 `feat(<域>):`、缺陷修复用 `fix(<域>):`、文档用 `docs:`、测试用 `test:`，`<域>` 取模块/主题名（如 `feat(campus): 阶段5 长尾模块读写隔离`）；一次提交只做一件事，禁用「杂项」「更新」类无信息标题。
+8. **测试口令不硬编码**（二期C 起约定）：`tests/` 内新增用例一律经 `\MiniT\test_pass('<key>', '<缺省值>')` 取口令（环境变量 `XK_TEST_PASS_<KEY>` 可覆写），不得直接写字面量口令；存量字面量已全部收口（pt/p12/rt/ui 四组 42 处）。
 
 ## 四、自检清单
 

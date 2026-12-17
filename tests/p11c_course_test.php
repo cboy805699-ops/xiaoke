@@ -76,7 +76,7 @@ function ptUser(int $role, array $extra = []): array
     $seq++;
     $row = array_merge([
         'username'      => 'pt_u' . $seq . '_' . getmypid(),
-        'password'      => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'password'      => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name'     => 'PT学员' . $seq,
         'role'          => $role,
         'status'        => 1,
@@ -749,7 +749,7 @@ if ($serverUp) {
         [, $html] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
         assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
         [$code] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
-            '_csrf' => $m[1], 'username' => $ptAdmin['username'], 'password' => 'pt_pass123',
+            '_csrf' => $m[1], 'username' => $ptAdmin['username'], 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
         ]);
         assert_same(302, $code, '登录成功应 302');
     });
@@ -1171,7 +1171,7 @@ if ($serverUp) {
         [, $html] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
         preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m);
         http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
-            '_csrf' => $m[1], 'username' => $ptStudent['username'], 'password' => 'pt_pass123',
+            '_csrf' => $m[1], 'username' => $ptStudent['username'], 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
         ]);
         [$code, $html] = http('GET', BASE . '/v2.php?_r=course/my-records&tenant=demo');
         assert_same(200, $code, '学生访问 my-records 应 200');

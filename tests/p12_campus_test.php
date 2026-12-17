@@ -142,7 +142,7 @@ function p12Admin(int $campusId, string $name = 'P12管理员'): array
 {
     $username = 'p12_admin_' . bin2hex(random_bytes(4));
     $id = Db::insert('users', [
-        'username' => $username, 'password' => password_hash('p12_pass123', PASSWORD_DEFAULT),
+        'username' => $username, 'password' => password_hash(\MiniT\test_pass('p12', 'p12_pass123'), PASSWORD_DEFAULT),
         'real_name' => $name, 'role' => 3, 'status' => 1, 'tenant_id' => PT_TENANT,
         'campus_id' => $campusId, 'total_lessons' => 0, 'used_lessons' => 0,
         'created_at' => date('Y-m-d H:i:s'),
@@ -257,12 +257,12 @@ test('登录：session 残留校区在重新登录后被强制重置', function 
 
     // 模拟上次会话残留：session.campus_id 被切到总校
     Session::set('campus_id', 0);
-    \App\Auth\Auth::login($branchAdmin['username'], 'p12_pass123');
+    \App\Auth\Auth::login($branchAdmin['username'], \MiniT\test_pass('p12', 'p12_pass123'));
     assert_same($branch, (int)Session::get('campus_id'), '分校校长重新登录应锁回本校，不残留全部校区');
 
     // 总校长登录 → session=0 看全部
     Session::set('campus_id', $branch);
-    \App\Auth\Auth::login($headAdmin['username'], 'p12_pass123');
+    \App\Auth\Auth::login($headAdmin['username'], \MiniT\test_pass('p12', 'p12_pass123'));
     assert_same(0, (int)Session::get('campus_id'), '绑定总校的管理员登录应看全部校区');
 });
 
@@ -301,7 +301,7 @@ function p12Student(int $campusId, string $name): array
 {
     $username = 'p12_stu_' . bin2hex(random_bytes(4));
     $id = Db::insert('users', [
-        'username' => $username, 'password' => password_hash('p12_pass123', PASSWORD_DEFAULT),
+        'username' => $username, 'password' => password_hash(\MiniT\test_pass('p12', 'p12_pass123'), PASSWORD_DEFAULT),
         'real_name' => $name, 'role' => 1, 'status' => 1, 'tenant_id' => PT_TENANT,
         'campus_id' => $campusId, 'total_lessons' => 0, 'used_lessons' => 0,
         'created_at' => date('Y-m-d H:i:s'),
@@ -394,7 +394,7 @@ if ($serverUp) {
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_COOKIEFILE => $cookie,
                 CURLOPT_COOKIEJAR => $cookie, CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_POSTFIELDS => http_build_query(['_csrf' => $m[1], 'username' => $admin['username'], 'password' => 'p12_pass123']),
+                CURLOPT_POSTFIELDS => http_build_query(['_csrf' => $m[1], 'username' => $admin['username'], 'password' => \MiniT\test_pass('p12', 'p12_pass123')]),
             ]);
             curl_exec($ch);
             $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -443,7 +443,7 @@ function p12Teacher(int $campusId, string $name): array
 {
     $username = 'p12_tea_' . bin2hex(random_bytes(4));
     $id = Db::insert('users', [
-        'username' => $username, 'password' => password_hash('p12_pass123', PASSWORD_DEFAULT),
+        'username' => $username, 'password' => password_hash(\MiniT\test_pass('p12', 'p12_pass123'), PASSWORD_DEFAULT),
         'real_name' => $name, 'role' => 2, 'status' => 1, 'tenant_id' => PT_TENANT,
         'campus_id' => $campusId, 'total_lessons' => 0, 'used_lessons' => 0,
         'created_at' => date('Y-m-d H:i:s'),

@@ -82,7 +82,7 @@ function ptTeacher(string $name = 'PT老师'): array
 {
     $username = 'pt_teacher_' . bin2hex(random_bytes(4));
     $id = Db::insert('users', [
-        'username' => $username, 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'username' => $username, 'password' => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name' => $name, 'phone' => '13800000001', 'email' => 'pt@example.com',
         'role' => 2, 'status' => 1, 'tenant_id' => PT_TENANT,
         'total_lessons' => 0, 'used_lessons' => 0,
@@ -96,7 +96,7 @@ function ptAdmin(): array
 {
     $username = 'pt_admin_' . bin2hex(random_bytes(4));
     $id = Db::insert('users', [
-        'username' => $username, 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'username' => $username, 'password' => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name' => 'PT管理员', 'role' => 3, 'status' => 1, 'tenant_id' => PT_TENANT,
         'total_lessons' => 0, 'used_lessons' => 0,
     ]);
@@ -221,8 +221,8 @@ test('教师：分页搜索/删除/校验链', function (): void {
         'username' => 'pt_x', 'real_name' => 'x', 'password' => 'a', 'password_confirm' => 'a', 'phone' => '123',
     ], 0, null), '手机号错误文案');
     $err = S::teacherSave([
-        'username' => $t['username'] . '_x', 'real_name' => 'PT新老师', 'password' => 'pt_pass123',
-        'password_confirm' => 'pt_pass123', 'status' => 0,
+        'username' => $t['username'] . '_x', 'real_name' => 'PT新老师', 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
+        'password_confirm' => \MiniT\test_pass('pt', 'pt_pass123'), 'status' => 0,
     ], 0, null);
     assert_same('', $err, '停用状态新增应成功（不耗名额）');
     $new = Db::first('SELECT id FROM users WHERE real_name = ?' . S::tenantAnd(), ['PT新老师']);
@@ -359,7 +359,7 @@ if ($alive) {
         preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m);
         assert_true(isset($m[1]), '登录页应有 CSRF');
         [, $body] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
-            '_csrf' => $m[1], 'username' => $admin['username'], 'password' => 'pt_pass123',
+            '_csrf' => $m[1], 'username' => $admin['username'], 'password' => \MiniT\test_pass('pt', 'pt_pass123'),
         ]);
         [$code, $html] = http('GET', BASE . '/v2.php?_r=system/settings&tenant=demo');
         assert_same(200, $code, '登录后系统设置应 200');
@@ -431,7 +431,7 @@ if ($alive) {
         assert_true(isset($m[1]), '教师表单页应有 CSRF');
         [, $body] = http('POST', BASE . '/v2.php?_r=system/teachers/edit&tenant=demo', [
             '_csrf' => $m[1], 'username' => 'pt_http_' . bin2hex(random_bytes(3)),
-            'real_name' => 'PT_HTTP老师', 'password' => 'pt_pass123', 'password_confirm' => 'pt_pass123',
+            'real_name' => 'PT_HTTP老师', 'password' => \MiniT\test_pass('pt', 'pt_pass123'), 'password_confirm' => \MiniT\test_pass('pt', 'pt_pass123'),
             'status' => 0,
         ]);
         $row = Db::first("SELECT id FROM users WHERE real_name = 'PT_HTTP老师'" . S::tenantAnd());

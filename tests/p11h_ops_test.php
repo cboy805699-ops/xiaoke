@@ -54,7 +54,7 @@ $GLOBALS['__PT_TEACHER_COST_IDS'] = [];
 
 // HTTP 冒烟专用管理员（demo 租户，shutdown 清理）
 $ptAdminId = (int)Db::insert('users', [
-    'username' => 'pt_h_admin_' . getmypid(), 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+    'username' => 'pt_h_admin_' . getmypid(), 'password' => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
     'real_name' => 'PT运营管理员', 'role' => 3, 'status' => 1, 'tenant_id' => PT_TENANT,
     'total_lessons' => 0, 'used_lessons' => 0,
 ]);
@@ -81,7 +81,7 @@ function ptStudentRow(array $extra = []): array
     $seq++;
     $row = array_merge([
         'username'      => 'pt_ops_s' . $seq . '_' . getmypid(),
-        'password'      => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'password'      => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name'     => 'PT运营学员' . $seq,
         'role'          => 1,
         'status'        => 1,
@@ -321,7 +321,7 @@ test('老师课耗人效：月度报表差值、成本登记 upsert 与人效率
 
     // 种子：老师（role=2）+ 课程（价 100，挂该老师）+ 学员报课 + 当月消课 4 节
     $teacherId = (int)Db::insert('users', [
-        'username' => 'pt_ops_t' . getmypid(), 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'username' => 'pt_ops_t' . getmypid(), 'password' => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name' => 'PT人效老师', 'role' => 2, 'status' => 1, 'tenant_id' => PT_TENANT,
     ]);
     $GLOBALS['__PT_USER_IDS'][] = $teacherId;
@@ -504,7 +504,7 @@ test('老师人效账期：自定义每月 6 号起止与区间取数（2026-12-
     $beforeAug = $T::report('2026-08');
     $beforeJul = $T::report('2026-07');
     $teacherId = (int)Db::insert('users', [
-        'username' => 'pt_cycle_t' . getmypid(), 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'username' => 'pt_cycle_t' . getmypid(), 'password' => password_hash(\MiniT\test_pass('pt', 'pt_pass123'), PASSWORD_DEFAULT),
         'real_name' => 'PT账期老师', 'role' => 2, 'status' => 1, 'tenant_id' => PT_TENANT,
     ]);
     $GLOBALS['__PT_USER_IDS'][] = $teacherId;
@@ -564,7 +564,7 @@ test('HTTP：经营概览/续费预警/宫格入口可达', function (): void {
     }
     [$c, $h] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
     preg_match('/name="_csrf" value="([0-9a-f]+)"/', $h, $m);
-    [$c] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', ['_csrf' => $m[1] ?? '', 'username' => $GLOBALS['__PT_ADMIN_USER'], 'password' => 'pt_pass123']);
+    [$c] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', ['_csrf' => $m[1] ?? '', 'username' => $GLOBALS['__PT_ADMIN_USER'], 'password' => \MiniT\test_pass('pt', 'pt_pass123')]);
     if ($c !== 200 && $c !== 302) {
         echo "（跳过：管理员登录未成功 code={$c}）";
         return;

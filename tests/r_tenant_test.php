@@ -195,12 +195,12 @@ if ($serverUp) {
     $studentReal = 'RT学员' . $uniq;
     Db::execute(
         'INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES (?, ?, ?, 3, ?, 1, NOW())',
-        [$adminName, md5('rt_pass123'), 'RT管理员', PT_TENANT]
+        [$adminName, md5(\MiniT\test_pass('rt', 'rt_pass123')), 'RT管理员', PT_TENANT]
     );
     $adminId = (int)Db::scalar('SELECT id FROM users WHERE username = ?', [$adminName]);
     Db::execute(
         'INSERT INTO users (username, password, real_name, role, tenant_id, status, created_at) VALUES (?, ?, ?, 1, ?, 1, NOW())',
-        [$studentName, md5('rt_pass123'), $studentReal, PT_TENANT]
+        [$studentName, md5(\MiniT\test_pass('rt', 'rt_pass123')), $studentReal, PT_TENANT]
     );
     $studentId = (int)Db::scalar('SELECT id FROM users WHERE username = ?', [$studentName]);
     $GLOBALS['__RT_USER_IDS'] = [$adminId, $studentId];
@@ -209,7 +209,7 @@ if ($serverUp) {
         [, $html] = http('GET', BASE . '/v2.php?_r=auth/login&tenant=demo');
         assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
         [$code] = http('POST', BASE . '/v2.php?_r=auth/login&tenant=demo', [
-            '_csrf' => $m[1], 'username' => $adminName, 'password' => 'rt_pass123',
+            '_csrf' => $m[1], 'username' => $adminName, 'password' => \MiniT\test_pass('rt', 'rt_pass123'),
         ]);
         assert_same(302, $code, '登录成功应 302');
     });
