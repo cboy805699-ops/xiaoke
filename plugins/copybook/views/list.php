@@ -68,9 +68,9 @@ if ($flash !== null) {
     <div class="page-title-row">
         <div class="page-title"><i class="fa-solid fa-pen-fancy"></i>字帖生成</div>
         <div class="page-title-actions">
-            <a href="<?= e(TenantResolver::url('copybook/categories')) ?>" class="page-title-btn" title="字库管理"><i class="fa-solid fa-book"></i></a>
-            <a href="<?= e(TenantResolver::url('copybook/upload')) ?>" class="page-title-btn" title="上传字帖"><i class="fa-solid fa-file-arrow-up"></i></a>
-            <a href="<?= e(TenantResolver::url('copybook/create')) ?>" class="page-title-btn-add" title="新建字帖"><i class="fa-solid fa-plus"></i></a>
+            <a href="<?= e(TenantResolver::url('copybook/categories')) ?>" class="xk-btn xk-btn-sm"><i class="fa-solid fa-book"></i> 字库管理</a>
+            <a href="<?= e(TenantResolver::url('copybook/upload')) ?>" class="xk-btn xk-btn-sm"><i class="fa-solid fa-file-arrow-up"></i> 上传字帖</a>
+            <a href="<?= e(TenantResolver::url('copybook/create')) ?>" class="xk-btn xk-btn-success xk-btn-sm"><i class="fa-solid fa-plus"></i> 新建字帖</a>
         </div>
     </div>
 </div>
@@ -79,7 +79,7 @@ if ($flash !== null) {
     <?php if ($rows === []): ?>
     <div class="copybook-empty">
         <div class="copybook-empty-title">暂无字帖</div>
-        <div class="copybook-empty-desc">可点击右上角「+」上传 PDF/图片字帖或手动创建</div>
+        <div class="copybook-empty-desc">点右上角「上传字帖」导入 PDF/图片字帖，或点「新建字帖」手动创建</div>
     </div>
     <?php else: ?>
     <?php foreach ($rows as $r):
