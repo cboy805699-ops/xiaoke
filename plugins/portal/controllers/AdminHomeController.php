@@ -44,6 +44,9 @@ final class AdminHomeController
             ['message_list', 'fa-envelope', '消息中心'],
             ['course_record', 'fa-chart-bar', '消课记录'],
             ['renew_alert', 'fa-bell', '续费预警', '低余额/快耗尽'],
+            // 2026-12-17 运营报表 P1
+            ['teacher_efficiency', 'fa-chart-simple', '老师人效', '课耗/成本/人效'],
+            ['lead_funnel', 'fa-filter', '招生漏斗', '登记→报课→消课'],
         ],
         '辅助教学' => [
             ['checkin_task_list', 'fa-calendar-check', '打卡任务'],

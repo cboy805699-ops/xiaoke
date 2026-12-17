@@ -402,15 +402,19 @@ final class StudentController
             . ' ORDER BY is_head DESC, sort_order ASC, id ASC',
             [TenantResolver::id()]
         );
+        // 招生来源下拉（2026-12-17 招生漏斗 P1-6）：LeadService::sources() 内部触发幂等建表+补列
+        $sourceOptions = \Plugin\system\LeadService::sources();
         Response::html(view('student::form', [
             'student' => $student,
             'errors'  => $errors,
             'campusOptions' => $campusOptions,
+            'sourceOptions' => $sourceOptions,
             'values'  => [
                 'username'  => (string)$req->input('username', $student['username'] ?? ''),
                 'real_name' => (string)$req->input('real_name', $student['real_name'] ?? ''),
                 'phone'     => (string)$req->input('phone', $student['phone'] ?? ''),
                 'campus_id' => (int)$req->input('campus_id', $student['campus_id'] ?? 0),
+                'source_id' => (int)$req->input('source_id', $student['source_id'] ?? 0),
             ],
             'action'  => $this->url($student === null ? 'create' : 'edit/' . $student['id']),
         ]));
@@ -424,6 +428,7 @@ final class StudentController
             'real_name' => trim((string)$req->input('real_name', '')),
             'phone'     => trim((string)$req->input('phone', '')),
             'campus_id' => (int)$req->input('campus_id', 0),
+            'source_id' => (int)$req->input('source_id', 0),
         ];
         $password = (string)$req->input('password', '');
         $errors = [];
@@ -474,6 +479,7 @@ final class StudentController
             'real_name' => $values['real_name'],
             'phone'     => $values['phone'] !== '' ? $values['phone'] : null,
             'campus_id' => $values['campus_id'],
+            'source_id' => $values['source_id'],
         ];
         if ($password !== '') {
             $data['password'] = password_hash($password, PASSWORD_DEFAULT);

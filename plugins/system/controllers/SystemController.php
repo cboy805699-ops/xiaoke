@@ -12,6 +12,8 @@ use App\Tenant\TenantResolver;
 use Plugin\portal\PortalPlugin;
 use Plugin\system\SystemService as S;
 use Plugin\system\OpsReportService;
+use Plugin\system\LeadService;
+use Plugin\system\TeacherEfficiencyService;
 use Plugin\student\StudentHourService;
 
 /** 系统设置与杂项（P11f，迁移自旧 pages/ G 域 14 action）。 */
@@ -268,6 +270,56 @@ final class SystemController
             'week' => OpsReportService::lastDays($date, 7),
             'churn' => OpsReportService::churnLayers(),
             'date' => $date,
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    // ================= 老师课耗人效（2026-12-17 运营报表 P1-5） =================
+
+    public function teacherEfficiency(Request $req): never
+    {
+        if ($req->isPost() && (string)$req->input('action', '') === 'save_cost') {
+            $err = TeacherEfficiencyService::saveCost(
+                (int)$req->input('teacher_id', 0),
+                TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', ''))),
+                (float)$req->input('cost', 0),
+                trim((string)$req->input('note', ''))
+            );
+            StudentHourService::flashSet($err !== '' ? 'error' : 'success', $err !== '' ? $err : '成本已登记');
+            Response::redirect($this->url('teacher-efficiency', ['month' => TeacherEfficiencyService::normalizeMonth(trim((string)$req->input('month', '')))]));
+        }
+        $month = TeacherEfficiencyService::normalizeMonth(trim((string)$req->query('month', '')));
+        $this->view('teacher_efficiency', [
+            'report' => TeacherEfficiencyService::report($month),
+            'month' => $month,
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    // ================= 招生漏斗（2026-12-17 运营报表 P1-6） =================
+
+    public function leadFunnel(Request $req): never
+    {
+        $month = trim((string)$req->query('month', '__all__'));
+        if ($req->isPost()) {
+            $action = (string)$req->input('action', '');
+            $err = match ($action) {
+                'save_source' => LeadService::saveSource(trim((string)$req->input('name', '')), (int)$req->input('id', 0)),
+                'delete_source' => LeadService::deleteSource((int)$req->input('delete_id', 0)),
+                default => '',
+            };
+            if ($err !== '') {
+                StudentHourService::flashSet('error', $err);
+            } else {
+                StudentHourService::flashSet('success', $action === 'delete_source' ? '来源已删除' : '来源已保存');
+            }
+            Response::redirect($this->url('lead-funnel', ['month' => $month]));
+        }
+        $month = $month === '__all__' ? '__all__' : LeadService::normalizeMonth($month);
+        $this->view('lead_funnel', [
+            'funnel' => LeadService::funnel($month === '__all__' ? '' : $month),
+            'month' => $month,
+            'sources' => LeadService::sources(),
             'flash' => $this->flash(),
         ]);
     }

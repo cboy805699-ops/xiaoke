@@ -1,0 +1,139 @@
+<?php
+/**
+ * 老师课耗人效（运营报表 P1-5，2026-12-17）：
+ *  - 月度报表：老师 × 当月消课节数 / 课耗金额 / 成本 / 人效（金额÷成本）；
+ *  - 成本按「老师×月份」手工登记汇总一笔（upsert），不做工资模块；
+ *  - 口径与全站一致：课耗金额 = Σ(hours × courses.price)，消课 type=1 排除取消赠课/退费。
+ *
+ * @var array $report {month, rows[], totals{lessons,amount,cost,ratio}}
+ * @var string $month
+ * @var array|null $flash
+ */
+require_once __DIR__ . '/../../portal/views/_admin_layout.php';
+
+admin_layout_header('老师人效', '运营', '', false);
+admin_layout_flash($flash);
+$e = 'htmlspecialchars';
+$money = static fn(float|int|string $v): string => '¥' . number_format((float)$v, 0, '.', '');
+$fmt = static fn(float|int $v): string => number_format((float)$v, 0, '.', '');
+
+$prevMonth = date('Y-m', strtotime($month . '-01 -1 month'));
+$nextMonth = date('Y-m', strtotime($month . '-01 +1 month'));
+$isCur = $month === date('Y-m');
+$u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::url($p, $q);
+?>
+<style>
+.te-card { background: var(--xk-surface); border-radius: 10px; padding: 15px; box-shadow: var(--xk-shadow); border: 1px solid #eef0f3; margin-bottom: 12px; }
+.te-nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.te-btn { border: 1px solid var(--xk-border); background: var(--xk-surface); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: var(--xk-text); text-decoration: none; cursor: pointer; }
+.te-table { width: 100%; border-collapse: collapse; }
+.te-table th, .te-table td { padding: 9px 10px; font-size: 13px; text-align: right; white-space: nowrap; }
+.te-table th:first-child, .te-table td:first-child { text-align: left; }
+.te-table thead th { color: var(--xk-text-2); font-weight: 600; border-bottom: 1px solid var(--xk-border); }
+.te-table tbody tr { border-bottom: 1px solid #f1f5f9; }
+.te-table tfoot td { font-weight: 700; border-top: 2px solid var(--xk-border); color: var(--xk-text); }
+.te-ratio { font-weight: 700; }
+.te-ratio.is-low { color: #dc2626; }
+.te-ratio.is-good { color: #0e9f6e; }
+.te-muted { color: #94a3b8; font-size: 12px; }
+.te-input { border: 1px solid var(--xk-border); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.te-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.te-label { display: block; font-size: 12px; color: var(--xk-text-2); margin-bottom: 4px; }
+</style>
+
+<div class="te-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div class="te-nav">
+      <strong style="color:var(--xk-text)"><?= $e($month) ?> 老师人效</strong>
+      <a class="te-btn" href="<?= $e($u('system/teacher-efficiency', ['month' => $prevMonth])) ?>">← 上月</a>
+      <?php if (!$isCur): ?>
+      <a class="te-btn" href="<?= $e($u('system/teacher-efficiency', ['month' => $nextMonth])) ?>">下月 →</a>
+      <?php endif; ?>
+      <a class="te-btn" href="<?= $e($u('system/teacher-efficiency')) ?>">本月</a>
+    </div>
+    <form method="get" action="<?= $e(\App\Tenant\TenantResolver::formAction()) ?>" class="te-nav">
+      <?= \App\Tenant\TenantResolver::formFields('system/teacher-efficiency') ?>
+      <input type="month" class="te-input" name="month" value="<?= $e($month) ?>" max="<?= $e(date('Y-m')) ?>">
+      <button type="submit" class="te-btn">查看</button>
+    </form>
+  </div>
+  <div style="font-size:12px;color:#64748b;margin-top:8px;">
+    人效 = 当月课耗金额 ÷ 当月成本（工资/课时费等汇总一笔）；成本未登记显示「—」。
+    课耗金额 = Σ(消课节数 × 课程价目价)，与消课排行同口径。
+  </div>
+</div>
+
+<div class="te-card">
+  <div class="is-card-title" style="margin-bottom:10px;">分老师明细（按课耗金额降序）</div>
+  <?php if ($report['rows'] === []): ?>
+  <div class="te-muted">暂无启用老师</div>
+  <?php else: ?>
+  <table class="te-table">
+    <thead><tr><th>老师</th><th>消课节数</th><th>课耗金额</th><th>当月成本</th><th>人效</th></tr></thead>
+    <tbody>
+    <?php foreach ($report['rows'] as $r): ?>
+      <?php if ((float)$r['lessons'] == 0.0 && (float)$r['cost'] == 0.0) { continue; } ?>
+      <tr>
+        <td><?= $e($r['teacher_name']) ?></td>
+        <td><?= $e($fmt($r['lessons'])) ?></td>
+        <td><?= $e($money($r['amount'])) ?></td>
+        <td><?php if ((float)$r['cost'] > 0): ?><?= $e($money($r['cost'])) ?><?php else: ?><span class="te-muted">未登记</span><?php endif; ?></td>
+        <td><?php
+            if ($r['ratio'] === null) {
+                echo '<span class="te-muted">—</span>';
+            } else {
+                $cls = (float)$r['ratio'] < 1 ? 'is-low' : ((float)$r['ratio'] >= 2 ? 'is-good' : '');
+                echo '<span class="te-ratio ' . $cls . '">' . $e((string)$r['ratio']) . '</span>';
+            }
+        ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>合计</td>
+        <td><?= $e($fmt($report['totals']['lessons'])) ?></td>
+        <td><?= $e($money($report['totals']['amount'])) ?></td>
+        <td><?= $e($money($report['totals']['cost'])) ?></td>
+        <td><?php if ($report['totals']['ratio'] === null): ?><span class="te-muted">—</span><?php else: ?><?= $e((string)$report['totals']['ratio']) ?><?php endif; ?></td>
+      </tr>
+    </tfoot>
+  </table>
+  <?php endif; ?>
+</div>
+
+<div class="te-card">
+  <div class="is-card-title" style="margin-bottom:10px;">登记当月成本</div>
+  <form method="post" action="<?= $e(\App\Tenant\TenantResolver::formAction()) ?>">
+    <?= \App\Core\Csrf::field() ?>
+    <?= \App\Tenant\TenantResolver::formFields('system/teacher-efficiency') ?>
+    <input type="hidden" name="action" value="save_cost">
+    <div class="te-form-grid">
+      <div>
+        <label class="te-label">老师</label>
+        <select class="te-input" name="teacher_id" required style="width:100%;">
+          <?php foreach ($report['rows'] as $r): ?>
+          <option value="<?= (int)$r['teacher_id'] ?>"><?= $e($r['teacher_name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div>
+        <label class="te-label">月份</label>
+        <input type="month" class="te-input" name="month" value="<?= $e($month) ?>" max="<?= $e(date('Y-m')) ?>" style="width:100%;">
+      </div>
+      <div>
+        <label class="te-label">成本（元）</label>
+        <input type="number" class="te-input" name="cost" min="0" step="0.01" placeholder="如 8000" style="width:100%;" required>
+      </div>
+      <div>
+        <label class="te-label">备注（可选）</label>
+        <input type="text" class="te-input" name="note" maxlength="255" placeholder="如 12月工资+课时费" style="width:100%;">
+      </div>
+      <div>
+        <button type="submit" class="te-btn" style="background:var(--xk-primary,#0f766e);border-color:var(--xk-primary,#0f766e);color:#fff;">保存</button>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#64748b;margin-top:8px;">同一老师同一月份重复保存将覆盖原值（含成本改为 0 表示清除）。</div>
+  </form>
+</div>
+<?php admin_layout_footer(); ?>

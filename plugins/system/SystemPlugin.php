@@ -64,6 +64,12 @@ final class SystemPlugin implements PluginInterface
         // 经营概览（2026-12-16 运营报表 P0-1）：管理员可见（不做功能码门槛，所有套餐都需要经营盘）
         $router->get('/dashboard', [$ctl, 'dashboard'], $admin);
 
+        // 运营报表 P1（2026-12-17）：老师课耗人效 + 招生漏斗（同 dashboard 不设功能码门槛）
+        $router->get('/teacher-efficiency', [$ctl, 'teacherEfficiency'], $admin);
+        $router->post('/teacher-efficiency', [$ctl, 'teacherEfficiency'], [...$admin, Csrf::middleware()]);
+        $router->get('/lead-funnel', [$ctl, 'leadFunnel'], $admin);
+        $router->post('/lead-funnel', [$ctl, 'leadFunnel'], [...$admin, Csrf::middleware()]);
+
         $router->get('/subscribe', [$ctl, 'subscribe'], $admin);
         $router->post('/subscribe', [$ctl, 'subscribe'], [...$admin, Csrf::middleware()]);
         $router->post('/subscribe/batch', [$ctl, 'subscribeBatch'], [...$admin, Csrf::middleware()]);

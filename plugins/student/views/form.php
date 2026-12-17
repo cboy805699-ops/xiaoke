@@ -97,6 +97,27 @@ $listReturnUrl = TenantResolver::url('student');
                     <?php endforeach; ?>
                 </select>
             </div>
+
+            <?php
+            // 招生来源下拉（2026-12-17 招生漏斗 P1-6）：来源字典来自 LeadService（租户级启用来源）。
+            // 原 source_id 已停用/已删除时补一项「原来源（已停用）」，避免编辑保存被静默改成未登记。
+            $sourceOptions = $sourceOptions ?? [];
+            $curSource = (int)($values['source_id'] ?? 0);
+            $sourceIds = array_map(static fn ($s) => (int)$s['id'], $sourceOptions);
+            if ($curSource > 0 && !in_array($curSource, $sourceIds, true)) {
+                $sourceOptions[] = ['id' => $curSource, 'name' => '原来源（已停用）'];
+            }
+            ?>
+            <div class="se-field">
+                <label class="se-label">招生来源</label>
+                <select class="se-select" name="source_id">
+                    <option value="0" <?= $curSource === 0 ? 'selected' : '' ?>>未登记</option>
+                    <?php foreach ($sourceOptions as $sopt): ?>
+                    <option value="<?= (int)$sopt['id'] ?>" <?= $curSource === (int)$sopt['id'] ? 'selected' : '' ?>><?= e((string)$sopt['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="se-hint">用于招生漏斗统计，可在「招生漏斗」页维护来源</span>
+            </div>
         </div>
 
         <div class="se-card">

@@ -49,6 +49,8 @@ if (!TenantResolver::activateTenant('demo')) {
 $GLOBALS['__PT_USER_IDS'] = [];
 $GLOBALS['__PT_COURSE_IDS'] = [];
 $GLOBALS['__PT_RECORD_IDS'] = [];
+$GLOBALS['__PT_LEAD_SOURCE_IDS'] = [];
+$GLOBALS['__PT_TEACHER_COST_IDS'] = [];
 
 // HTTP 冒烟专用管理员（demo 租户，shutdown 清理）
 $ptAdminId = (int)Db::insert('users', [
@@ -62,8 +64,12 @@ $GLOBALS['__PT_ADMIN_USER'] = 'pt_h_admin_' . getmypid();
 register_shutdown_function(function (): void {
     $uids = implode(',', array_map('intval', $GLOBALS['__PT_USER_IDS']) ?: [0]);
     $cids = implode(',', array_map('intval', $GLOBALS['__PT_COURSE_IDS']) ?: [0]);
+    $lsids = implode(',', array_map('intval', $GLOBALS['__PT_LEAD_SOURCE_IDS']) ?: [0]);
+    $tcids = implode(',', array_map('intval', $GLOBALS['__PT_TEACHER_COST_IDS']) ?: [0]);
     Db::execute("DELETE FROM course_records WHERE student_id IN ({$uids}) OR course_id IN ({$cids})");
     Db::execute("DELETE FROM student_courses WHERE student_id IN ({$uids}) OR course_id IN ({$cids})");
+    Db::execute("DELETE FROM teacher_costs WHERE id IN ({$tcids}) OR teacher_id IN ({$uids})");
+    Db::execute("DELETE FROM lead_sources WHERE id IN ({$lsids})");
     Db::execute("DELETE FROM courses WHERE id IN ({$cids})");
     Db::execute("DELETE FROM users WHERE id IN ({$uids})");
 });
@@ -305,6 +311,148 @@ test('学员活跃分层：分层计数差值与从未上课口径（2026-12-17�
     assert_same(['active' => null, 'soft' => 8, 'sleep' => 31, 'risk' => 61, 'lost' => 91], $daysMap, 'idle_days 映射（跳久未上课名单）');
 });
 
+// ================= P1 老师课耗人效 =================
+
+test('老师课耗人效：月度报表差值、成本登记 upsert 与人效率（2026-12-17）', function (): void {
+    $T = \Plugin\system\TeacherEfficiencyService::class;
+    $m = date('Y-m');
+    $before = $T::report($m);
+
+    // 种子：老师（role=2）+ 课程（价 100，挂该老师）+ 学员报课 + 当月消课 4 节
+    $teacherId = (int)Db::insert('users', [
+        'username' => 'pt_ops_t' . getmypid(), 'password' => password_hash('pt_pass123', PASSWORD_DEFAULT),
+        'real_name' => 'PT人效老师', 'role' => 2, 'status' => 1, 'tenant_id' => PT_TENANT,
+    ]);
+    $GLOBALS['__PT_USER_IDS'][] = $teacherId;
+    $course = ptCourseRow(['teacher_id' => $teacherId, 'price' => 100.0]);
+    $stu = ptStudentRow();
+    Db::insert('student_courses', [
+        'student_id' => $stu['id'], 'course_id' => $course['id'], 'teacher_id' => $teacherId,
+        'class_time' => '', 'tenant_id' => PT_TENANT,
+    ]);
+    ptRecord(1, $stu['id'], $course['id'], 4, 0, ['teacher_id' => $teacherId]);
+
+    $after = $T::report($m);
+    $row = null;
+    foreach ($after['rows'] as $r) {
+        if ((int)$r['teacher_id'] === $teacherId) {
+            $row = $r;
+        }
+    }
+    $beforeRow = null;
+    foreach ($before['rows'] as $r) {
+        if ((int)$r['teacher_id'] === $teacherId) {
+            $beforeRow = $r;
+        }
+    }
+    assert_true($row !== null, '启用老师应出现在报表（未登记成本也列出）');
+    $dL = round((float)$row['lessons'] - (float)($beforeRow['lessons'] ?? 0), 2);
+    $dA = round((float)$row['amount'] - (float)($beforeRow['amount'] ?? 0), 2);
+    assert_same(4.0, $dL, '消课节数差值=4');
+    assert_same(400.0, $dA, '课耗金额差值=4×价目价100');
+    assert_true($row['ratio'] === null, '成本未登记时人效为 null');
+
+    // 成本登记：400 ÷ 500 = 0.8
+    assert_same('', $T::saveCost($teacherId, $m, 500.0, 'pt测试成本'));
+    $GLOBALS['__PT_TEACHER_COST_IDS'][] = (int)Db::scalar(
+        'SELECT id FROM teacher_costs WHERE tenant_id = ? AND teacher_id = ? AND month = ?',
+        [PT_TENANT, $teacherId, $m]
+    );
+    $after2 = $T::report($m);
+    foreach ($after2['rows'] as $r) {
+        if ((int)$r['teacher_id'] === $teacherId) {
+            $row2 = $r;
+        }
+    }
+    assert_same(500.0, round((float)$row2['cost'], 2), '成本登记 500');
+    assert_same(0.8, (float)$row2['ratio'], '人效 = 400÷500 = 0.8');
+
+    // upsert 覆盖：400 ÷ 200 = 2.0；无效参数报错
+    assert_same('', $T::saveCost($teacherId, $m, 200.0));
+    $after3 = $T::report($m);
+    foreach ($after3['rows'] as $r) {
+        if ((int)$r['teacher_id'] === $teacherId) {
+            $row3 = $r;
+        }
+    }
+    assert_same(2.0, (float)$row3['ratio'], '成本覆盖后 400÷200=2.0');
+    assert_true($T::saveCost(0, $m, 100.0) !== '', '未选老师应报错');
+    assert_true($T::saveCost($teacherId, 'bad', 100.0) !== '', '月份非法应报错');
+    assert_true($T::saveCost($teacherId, $m, -1.0) !== '', '成本为负应报错');
+});
+
+// ================= P1 招生漏斗 =================
+
+test('招生漏斗：来源字典管理与三段漏斗差值（2026-12-17）', function (): void {
+    $L = \Plugin\system\LeadService::class;
+    // 来源管理：新增/重名/改名/删除
+    assert_same('', $L::saveSource('PT来源漏斗'));
+    $sid = (int)Db::scalar("SELECT id FROM lead_sources WHERE tenant_id = ? AND name = 'PT来源漏斗'", [PT_TENANT]);
+    assert_true($sid > 0, '来源新增成功');
+    $GLOBALS['__PT_LEAD_SOURCE_IDS'][] = $sid;
+    assert_same('来源名称已存在', $L::saveSource('PT来源漏斗'));
+    assert_true($L::saveSource('', $sid) !== '', '空名应报错');
+    assert_same('', $L::saveSource('PT来源漏斗B', $sid), '改名成功');
+    // 预置种子存在（首次访问触发 seedIfEmpty）
+    $names = array_column($L::sources(), 'name');
+    assert_true(in_array('地推', $names, true) && in_array('转介绍', $names, true), '预置来源已种子化');
+
+    $course = ptCourseRow(['price' => 100.0]);
+    // 基线快照：必须在种学员之前取，否则差值恒 0
+    $before = $L::funnel('');
+    // 来源学员：登记 + 报课 + 消课（全链路）
+    $s1 = ptStudentRow(['source_id' => $sid]);
+    Db::insert('student_courses', [
+        'student_id' => $s1['id'], 'course_id' => $course['id'], 'teacher_id' => 0,
+        'class_time' => '', 'tenant_id' => PT_TENANT,
+    ]);
+    ptRecord(1, $s1['id'], $course['id'], 1, 0);
+    // 来源学员：仅登记
+    $s2 = ptStudentRow(['source_id' => $sid]);
+    // 未登记来源学员：登记 + 报课（source_id=0 走 id=0 行）
+    $s0 = ptStudentRow();
+    Db::insert('student_courses', [
+        'student_id' => $s0['id'], 'course_id' => $course['id'], 'teacher_id' => 0,
+        'class_time' => '', 'tenant_id' => PT_TENANT,
+    ]);
+
+    $after = $L::funnel('');
+    $row = null;
+    $row0 = null;
+    $beforeRow = null;
+    $beforeRow0 = null;
+    foreach ($after['rows'] as $r) {
+        if ((int)$r['id'] === $sid) {
+            $row = $r;
+        }
+        if ((int)$r['id'] === 0) {
+            $row0 = $r;
+        }
+    }
+    foreach ($before['rows'] as $r) {
+        if ((int)$r['id'] === $sid) {
+            $beforeRow = $r;
+        }
+        if ((int)$r['id'] === 0) {
+            $beforeRow0 = $r;
+        }
+    }
+    assert_true($row !== null, '来源行存在（停用/无数据来源不丢行）');
+    assert_same(2, (int)$row['leads'] - (int)($beforeRow['leads'] ?? 0), '登记差值 +2（两来源学员）');
+    assert_same(1, (int)$row['enrolled'] - (int)($beforeRow['enrolled'] ?? 0), '报课差值 +1');
+    assert_same(1, (int)$row['attended'] - (int)($beforeRow['attended'] ?? 0), '消课差值 +1');
+    assert_same(50.0, (float)$row['enroll_rate'], '报课转化 = 1/2 = 50%');
+    assert_same(50.0, (float)$row['attend_rate'], '消课转化 = 1/2 = 50%');
+    assert_same(1, (int)($row0['leads'] ?? 0) - (int)($beforeRow0['leads'] ?? 0), '未登记来源行 +1');
+    assert_same(1, (int)($row0['enrolled'] ?? 0) - (int)($beforeRow0['enrolled'] ?? 0), '未登记来源行报课 +1');
+    // 引用保护：删除被引用来源被拒；改回原名便于清理断言
+    assert_true($L::deleteSource($sid) !== '', '有学员引用时删除被拒');
+    assert_same('__all__', $L::funnel('__all__')['month'], '累计模式月份标记 __all__');
+    // 当月视图同样含来源行（created_at 落月）
+    $mRows = array_column($L::funnel(date('Y-m'))['rows'], 'id');
+    assert_true(in_array($sid, $mRows, true), '当月视图含来源行');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = null;
@@ -355,6 +503,20 @@ test('HTTP：经营概览/续费预警/宫格入口可达', function (): void {
     [$c3, $b3] = http('GET', BASE . '/v2.php?_r=portal/admin-home&tenant=demo');
     assert_same(200, $c3, '管理宫格应 200');
     assert_true(str_contains($b3, '经营概览') && str_contains($b3, '续费预警'), '宫格含两个新入口');
+    assert_true(str_contains($b3, '老师人效') && str_contains($b3, '招生漏斗'), '宫格含 P1 运营报表入口（2026-12-17）');
+    [$c4, $b4] = http('GET', BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo');
+    assert_same(200, $c4, '老师人效应 200');
+    assert_true(str_contains($b4, '老师人效') && str_contains($b4, '登记当月成本'), '老师人效含报表与成本登记');
+    assert_true(str_contains($b4, '人效 = 当月课耗金额'), '老师人效含口径说明');
+    [$c5, $b5] = http('GET', BASE . '/v2.php?_r=system/lead-funnel&tenant=demo');
+    assert_same(200, $c5, '招生漏斗应 200');
+    assert_true(str_contains($b5, '漏斗明细') && str_contains($b5, '招生来源管理'), '招生漏斗含漏斗与来源管理');
+    assert_true(str_contains($b5, '地推') && str_contains($b5, '转介绍'), '预置来源已渲染');
+    // 学员表单含招生来源下拉（新增页）
+    [$c6, $b6] = http('GET', BASE . '/v2.php?_r=student/create&tenant=demo');
+    assert_same(200, $c6, '学员新增页应 200');
+    assert_true(str_contains($b6, 'name="source_id"'), '学员表单含招生来源下拉');
+    assert_true(str_contains($b6, '未登记'), '来源下拉含未登记项');
 });
 
 run();
