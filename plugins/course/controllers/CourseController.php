@@ -57,6 +57,8 @@ final class CourseController
             'categoryId' => $categoryId,
             'categoryOptions' => \Plugin\system\CategoryService::active(),
             'categoryMap' => \Plugin\system\CategoryService::map(),
+            // 2026-12-17 一课多师：course_id => 协讲老师名数组
+            'coTeacherMap' => \Plugin\course\CourseTeacherService::mapByCourse(array_column($rows, 'id')),
         ]));
     }
 
@@ -219,6 +221,10 @@ final class CourseController
                 'SELECT id, real_name FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? ORDER BY real_name',
                 [TenantResolver::id()]
             ),
+            // 2026-12-17 一课多师：协讲回显（编辑时已选名单）
+            'coTeacherIds' => $course !== null
+                ? array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
+                : [],
             'categoryOptions' => \Plugin\system\CategoryService::active(),
             'action' => $this->url($course === null ? 'create' : 'edit/' . $course['id']),
         ]));
@@ -271,9 +277,20 @@ final class CourseController
         }
 
         if ($course === null) {
-            Db::insert('courses', $values + ['tenant_id' => $tenantId]);
+            $newId = (int)Db::insert('courses', $values + ['tenant_id' => $tenantId]);
+            // 2026-12-17 一课多师：协讲名单（主讲自动剔除，空数组=无协讲）
+            \Plugin\course\CourseTeacherService::saveCoTeachers(
+                $newId,
+                (array)$req->input('teacher_ids', []),
+                (int)$values['teacher_id']
+            );
         } else {
             Db::update('courses', $values, 'id = ? AND tenant_id = ?', [(int)$course['id'], $tenantId]);
+            \Plugin\course\CourseTeacherService::saveCoTeachers(
+                (int)$course['id'],
+                (array)$req->input('teacher_ids', []),
+                (int)$values['teacher_id']
+            );
         }
         Response::redirect($this->url());
     }

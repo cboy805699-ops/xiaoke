@@ -100,8 +100,11 @@ $renewalCount = count($packages);
                         <span class="cl-chip" title="类别"><i class="fa-solid fa-tag"></i><strong><?= $e($catName) ?></strong></span>
                         <?php endif; ?>
                         <?php if (!empty($row['teacher_name'])): ?>
-                        <span class="cl-chip" title="老师"><i class="fa-solid fa-chalkboard-user"></i><strong><?= $e((string)$row['teacher_name']) ?></strong></span>
+                        <span class="cl-chip" title="主讲老师"><i class="fa-solid fa-chalkboard-user"></i><strong><?= $e((string)$row['teacher_name']) ?></strong></span>
                         <?php endif; ?>
+                        <?php foreach ((($coTeacherMap ?? [])[(int)$row['id']] ?? []) as $coName): if ($coName === '') { continue; } ?>
+                        <span class="cl-chip" title="协同授课老师"><i class="fa-solid fa-user-group"></i><strong><?= $e($coName) ?></strong></span>
+                        <?php endforeach; ?>
                         <?php if (!$isActivity): ?>
                         <span class="cl-chip"><i class="fa-solid fa-clock"></i><?= (int)$row['duration'] ?> 分钟</span>
                         <?php else: ?>

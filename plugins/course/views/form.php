@@ -124,7 +124,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
             </div>
 
             <div class="ce-field">
-                <label class="ce-label">授课老师</label>
+                <label class="ce-label">主讲老师</label>
                 <select name="teacher_id" class="ce-select">
                     <option value="0">请选择老师</option>
                     <?php foreach ($teachers as $teacher): ?>
@@ -133,6 +133,20 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
                     </option>
                     <?php endforeach; ?>
                 </select>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 多位老师共授一门课时：这里选主讲，其余老师加到下方「协同授课」；每节课实际由谁上课，在消课录入时选择并计入其人效</span>
+            </div>
+
+            <div class="ce-field">
+                <label class="ce-label">协同授课老师（可多选，可选）</label>
+                <select name="teacher_ids[]" class="ce-select" multiple size="4" style="height:auto;">
+                    <?php foreach ($teachers as $teacher): ?>
+                    <?php if ((int)$teacher['id'] === (int)$values['teacher_id']) { continue; } ?>
+                    <option value="<?= (int)$teacher['id'] ?>" <?= in_array((int)$teacher['id'], $coTeacherIds ?? [], true) ? 'selected' : '' ?>>
+                        <?= $e($teacher['real_name']) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 按住 Ctrl/Command 可多选；选中的老师会显示在课程卡片上</span>
             </div>
 
             <div class="ce-field">

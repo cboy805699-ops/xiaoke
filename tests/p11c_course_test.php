@@ -57,6 +57,7 @@ register_shutdown_function(function (): void {
     $cids = implode(',', $GLOBALS['__PT_COURSE_IDS'] ?: [0]);
     $slots = implode(',', $GLOBALS['__PT_SLOT_IDS'] ?: [0]);
     Db::execute("DELETE FROM course_records WHERE student_id IN ({$sids}) OR teacher_id IN ({$uids})");
+    Db::execute("DELETE FROM course_teachers WHERE course_id IN ({$cids})");
     Db::execute("DELETE FROM student_points WHERE student_id IN ({$sids})");
     Db::execute("DELETE FROM student_courses WHERE student_id IN ({$sids})");
     Db::execute("DELETE FROM messages WHERE receiver_id IN ({$sids}) OR sender_id IN ({$uids})");
@@ -662,6 +663,33 @@ test('达成率：日期筛选裁剪期与期内统计（2026-12-16 校长反馈
     assert_same(12, count($statBad['periods']), '非法日期应按未筛选处理');
 });
 
+test('一课多师：saveCoTeachers 剔主讲/去重/非法 + 读回 + 覆盖减员 + 清空 + mapByCourse（2026-12-17）', function (): void {
+    $svc = \Plugin\course\CourseTeacherService::class;
+    $t1 = ptUser(2, ['real_name' => 'PT主讲师']);
+    $t2 = ptUser(2, ['real_name' => 'PT协讲乙']);
+    $t3 = ptUser(2, ['real_name' => 'PT协讲丙']);
+    $course = ptCourse(['teacher_id' => $t1['id']]);
+
+    // 剔主讲 + 去重 + 剔非法（0/负数），保写入顺序
+    $svc::saveCoTeachers((int)$course['id'], [$t2['id'], $t3['id'], $t2['id'], $t1['id'], 0, -5], (int)$t1['id']);
+    $rows = $svc::coTeachers((int)$course['id']);
+    assert_same([$t2['id'], $t3['id']], array_column($rows, 'id'), '应剔主讲/去重/剔非法且保序');
+    assert_same(['PT协讲乙', 'PT协讲丙'], array_column($rows, 'name'), '应联出老师姓名');
+
+    // 全量覆盖：减员
+    $svc::saveCoTeachers((int)$course['id'], [$t3['id']], (int)$t1['id']);
+    assert_same([$t3['id']], array_column($svc::coTeachers((int)$course['id']), 'id'), '覆盖保存应只剩丙');
+
+    // 清空
+    $svc::saveCoTeachers((int)$course['id'], [], (int)$t1['id']);
+    assert_same([], $svc::coTeachers((int)$course['id']), '空数组应清空协讲');
+
+    // mapByCourse 批量（含不存在的课程 id）
+    $svc::saveCoTeachers((int)$course['id'], [$t2['id']], (int)$t1['id']);
+    $map = $svc::mapByCourse([(int)$course['id'], 99999999]);
+    assert_same([['PT协讲乙']], array_values($map), 'map 应按课程分组返回协讲名');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = tempnam(sys_get_temp_dir(), 'p11ccookie');
@@ -955,6 +983,43 @@ if ($serverUp) {
             Db::execute('DELETE FROM renewal_packages WHERE id IN (?,?,?)', [$pkgA, $pkgB, $pkgC]);
             Db::execute('DELETE FROM courses WHERE id = ?', [$courseB]);
         }
+    });
+
+    test('HTTP：一课多师 编辑保存协讲 + 列表 chips + 回显 + 减员生效（2026-12-17）', function () use ($ptCourse, $ptTeacher) {
+        $co1 = ptUser(2, ['real_name' => 'PT协讲丁']);
+        $co2 = ptUser(2, ['real_name' => 'PT协讲戊']);
+        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo');
+        assert_same(200, $code, '编辑页应 200');
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '编辑页应含 csrf');
+        assert_true(str_contains($html, '协同授课老师'), '编辑页应含协同授课字段');
+        assert_true(str_contains($html, 'name="teacher_ids[]"'), '应有协讲多选控件');
+
+        // 保存：主讲 + 两名协讲
+        [$code] = http('POST', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo', [
+            '_csrf' => $m[1], 'name' => $ptCourse['name'], 'price' => 10, 'teacher_id' => $ptTeacher['id'],
+            'teacher_ids' => [$co1['id'], $co2['id']],
+        ]);
+        assert_same(302, $code, '编辑保存应 302');
+        assert_same([$co1['id'], $co2['id']], array_column(\Plugin\course\CourseTeacherService::coTeachers((int)$ptCourse['id']), 'id'), '协讲应保存');
+
+        // 列表渲染：主讲 chip + 两个协讲 chip
+        [, $htmlList] = http('GET', BASE . '/v2.php?_r=course&tenant=demo');
+        assert_true(str_contains($htmlList, 'PT协讲丁') && str_contains($htmlList, 'PT协讲戊'), '列表应渲染协讲 chips');
+
+        // 编辑页回显 selected
+        [, $htmlEdit2] = http('GET', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo');
+        assert_true((bool)preg_match('/<option value="' . $co1['id'] . '"[^>]*selected/', $htmlEdit2), '编辑页协讲丁应回显选中');
+
+        // 减员：只留丁
+        [$code] = http('POST', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo', [
+            '_csrf' => $m[1], 'name' => $ptCourse['name'], 'price' => 10, 'teacher_id' => $ptTeacher['id'],
+            'teacher_ids' => [$co1['id']],
+        ]);
+        assert_same(302, $code, '减员保存应 302');
+        assert_same([$co1['id']], array_column(\Plugin\course\CourseTeacherService::coTeachers((int)$ptCourse['id']), 'id'), '减员后应只剩丁');
+        [, $htmlList2] = http('GET', BASE . '/v2.php?_r=course&tenant=demo');
+        assert_true(str_contains($htmlList2, 'PT协讲丁'), '减员后列表仍应显示丁');
+        assert_false(str_contains($htmlList2, 'PT协讲戊'), '减员后列表不应再显示戊');
     });
 
     test('HTTP：课时备份导出签名旁路（无会话 403 / 带签名 200 xlsx）', function () use ($ptStudent, $ptCourse) {
