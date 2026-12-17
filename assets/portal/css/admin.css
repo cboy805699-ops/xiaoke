@@ -1800,6 +1800,14 @@ body.admin-backend .sl-list { display: none; }
    mc/menus/subscribe 等宽表统一兜底：容器横滑，不裁切不撑破布局。 */
 .tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
+/* ==================== 手机端「一条记录一行」硬规则（2026-12-17，用户裁定） ====================
+   管理端所有表格 td/th 禁止竖排换行（此前姓名/老师名列被挤成一字一行）；
+   超宽内容交由各表既有横滑容器兜底（tbl-scroll / xk-mfit / mc-grid-wrap）。
+   桌面端（>720px）不受影响；学员列表手机端本就切卡片形态（sl-table 隐藏）。 */
+@media (max-width: 720px) {
+  body.admin-backend table th, body.admin-backend table td { white-space: nowrap; }
+}
+
 /* ==================== 手机端记录表单行精简（2026-12-16，用户裁定方案） ====================
    .xk-mfit 由 xk-mobile-table.js 在 ≤720px 注入（内联 table-layout:fixed 或
    .xk-mfit-off 的表不参与）。规则：全表禁止换行 + 小字号窄边距，日期由 JS 缩短、
