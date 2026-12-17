@@ -325,8 +325,8 @@ test('充值 remark 构造：常规 / 续费包 / 差额片段 / 备注尾缀', 
 
     $b2 = R::buildRechargeRemark($course, 5.0, 60.0, 20.0, 0, '尽快开课');
     assert_same(70.0, $b2['payable'], '应付 = 单价×课时 + 教材费');
-    assert_true(str_contains($b2['remark'], '（含教材费¥20.00）'), '应含教材费片段');
-    assert_true(str_contains($b2['remark'], '（应付¥70.00，实付¥60.00）'), '差额≠0 应含应付实付片段');
+    assert_true(str_contains($b2['remark'], '（含教材费¥20）'), '应含教材费片段');
+    assert_true(str_contains($b2['remark'], '（应付¥70，实付¥60）'), '差额≠0 应含应付实付片段');
     assert_true(str_ends_with($b2['remark'], ' - 尽快开课'), '备注尾缀格式');
 
     $b3 = R::buildRechargeRemark($course, 5.0, 70.0, 20.0, 0, '');
@@ -916,14 +916,14 @@ if ($serverUp) {
         ]);
         assert_same(200, $code, '充值渲染应 200（成功详情页）');
         assert_true(str_contains($html, '充值成功'), '应提示充值成功');
-        assert_true(str_contains($html, '¥35.00'), '应展示实付');
+        assert_true(str_contains($html, '¥35'), '应展示实付');
         $rec = Db::first(
             'SELECT * FROM course_records WHERE student_id = ? AND record_type = 2 ORDER BY id DESC LIMIT 1',
             [$ptStudent['id']]
         );
         assert_true($rec !== null, '应存在充值记录');
         assert_same(35.0, (float)$rec['amount']);
-        assert_same('购买课程：' . $ptCourse['name'] . '（含教材费¥5.00） - HTTP充值', (string)$rec['remark'], 'remark 协议应逐字一致（无差额无应付片段）');
+        assert_same('购买课程：' . $ptCourse['name'] . '（含教材费¥5） - HTTP充值', (string)$rec['remark'], 'remark 协议应逐字一致（无差额无应付片段）');
     });
 
     test('HTTP：上课时间管理 POST 闭环（新增 → 禁用 → 删除）', function () {

@@ -207,14 +207,15 @@ final class CourseController
             'values'  => [
                 'name'                 => $old('name'),
                 'description'          => $old('description'),
-                'price'                => $old('price', '0'),
-                'package_price'        => $old('package_price', '0'),
+                // 2026-12-17 金额整数化：回显一律取整（DB decimal 历史值如 100.00 显示为 100）
+                'price'                => (string)(int)round((float)$old('price', '0')),
+                'package_price'        => (string)(int)round((float)$old('package_price', '0')),
                 'duration'             => $old('duration', '45'),
                 'total_lessons'        => $old('total_lessons', '0'),
                 'course_type'          => (int)$req->input('course_type', $course['course_type'] ?? 1),
                 'teacher_id'           => (int)$req->input('teacher_id', $course['teacher_id'] ?? 0),
                 'category_id'          => (int)$req->input('category_id', $course['category_id'] ?? 0),
-                'commission_per_lesson'=> $old('commission_per_lesson', '0'),
+                'commission_per_lesson'=> (string)(int)round((float)$old('commission_per_lesson', '0')),
                 'status'               => (int)$req->input('status', $course['status'] ?? 1),
             ],
             'teachers' => Db::select(
@@ -228,10 +229,10 @@ final class CourseController
                     array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
                 ))
                 : array_map('intval', (array)$req->input('teacher_ids', [])),
-            // 2026-12-17 老师级提成：编辑时已设名单回显；校验失败回显本次提交
+            // 2026-12-17 老师级提成：编辑时已设名单回显；校验失败回显本次提交（金额整数化）
             'teacherRates' => $course !== null && $errors === []
-                ? \Plugin\course\CourseTeacherService::ratesMap((int)$course['id'])
-                : array_map('floatval', (array)$req->input('rate', [])),
+                ? array_map(static fn ($v) => (int)round((float)$v), \Plugin\course\CourseTeacherService::ratesMap((int)$course['id']))
+                : array_map(static fn ($v) => (int)round((float)$v), (array)$req->input('rate', [])),
             'categoryOptions' => \Plugin\system\CategoryService::active(),
             'action' => $this->url($course === null ? 'create' : 'edit/' . $course['id']),
         ]));

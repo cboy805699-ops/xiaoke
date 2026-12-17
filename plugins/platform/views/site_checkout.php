@@ -87,7 +87,7 @@ site_header($pageTitle);
         <div style="margin-bottom:16px;">
             <label style="display:block;font-size:13px;color:#4a5866;margin-bottom:6px;"><?= e($isUpgrade ? '升级至' : '套餐') ?></label>
             <select disabled style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #d6dde5;border-radius:6px;font-size:14px;background:#f6f8fa;">
-                <option><?= e($plan['name'] ?? '') ?> — ¥<?= number_format($amount, 2) ?>/<?= $period === 'yearly' ? '年' : '月' ?></option>
+                <option><?= e($plan['name'] ?? '') ?> — ¥<?= number_format($amount) ?>/<?= $period === 'yearly' ? '年' : '月' ?></option>
             </select>
         </div>
         <div style="margin-bottom:16px;">

@@ -66,7 +66,7 @@ final class WithdrawService
         }
         $balance = round((float)$user['commission_balance'], 2);
         if ($amount > $balance) {
-            return ['ok' => false, 'message' => '余额不足，当前可提现 ¥' . number_format($balance, 2, '.', '')];
+            return ['ok' => false, 'message' => '余额不足，当前可提现 ¥' . number_format($balance)];
         }
         $payeeName = trim($payeeName);
         $payeeAccount = trim($payeeAccount);

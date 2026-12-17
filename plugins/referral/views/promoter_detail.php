@@ -11,7 +11,7 @@ if ((int)$promoter['commission_type'] === 3) {
 } elseif ((int)$promoter['commission_type'] === 2) {
     $commissionValueText = (float)$promoter['commission_value'] . '%';
 } else {
-    $commissionValueText = '¥' . number_format((float)$promoter['commission_value'], 2);
+    $commissionValueText = '¥' . number_format((float)$promoter['commission_value']);
 }
 ?>
 <div class="xk-page-head">
@@ -27,7 +27,7 @@ if ((int)$promoter['commission_type'] === 3) {
     </div>
     <div class="xk-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
         <div class="xk-stat"><b><?= (int)$promoter['total_referrals'] ?></b><span>推荐人数</span></div>
-        <div class="xk-stat"><b>¥<?= number_format((float)$promoter['total_commission'], 2) ?></b><span>累计佣金</span></div>
+        <div class="xk-stat"><b>¥<?= number_format((float)$promoter['total_commission']) ?></b><span>累计佣金</span></div>
         <div class="xk-stat"><b><?= (int)$promoter['total_lessons'] ?></b><span>累计课时</span></div>
     </div>
 </div>
@@ -60,7 +60,7 @@ if ((int)$promoter['commission_type'] === 3) {
         <tr>
             <td><?= e($r['real_name'] ?: '未知') ?></td>
             <td><?= e($r['phone'] ?: '-') ?></td>
-            <td class="xk-num">¥<?= number_format((float)$r['amount'], 2) ?></td>
+            <td class="xk-num">¥<?= number_format((float)$r['amount']) ?></td>
             <td><?= e(substr((string)$r['created_at'], 0, 16)) ?></td>
             <td><span class="xk-tag <?= (int)$r['status'] === 2 ? 'xk-tag-success' : 'xk-tag-muted' ?>"><?= (int)$r['status'] === 2 ? '已缴费' : '已注册' ?></span></td>
         </tr>
@@ -82,7 +82,7 @@ if ((int)$promoter['commission_type'] === 3) {
         <tr>
             <td><?= e($c['referee_name'] ?: '未知') ?></td>
             <td><?= e($types[(int)$c['type']] ?? '未知') ?></td>
-            <td class="xk-num">+¥<?= number_format((float)$c['amount'], 2) ?></td>
+            <td class="xk-num">+¥<?= number_format((float)$c['amount']) ?></td>
             <td><?= (int)$c['lessons'] > 0 ? (int)$c['lessons'] . ' 节' : '-' ?></td>
             <td><?= e(substr((string)$c['created_at'], 0, 16)) ?></td>
             <td><span class="xk-tag <?= (int)$c['status'] === 1 ? 'xk-tag-success' : 'xk-tag-warning' ?>"><?= (int)$c['status'] === 1 ? '已发放' : '待发放' ?></span></td>

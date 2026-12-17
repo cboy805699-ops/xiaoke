@@ -75,11 +75,11 @@ $renewalCount = count($packages);
             $isActivity = (int)($row['course_type'] ?? 1) === 2;
             $desc = trim((string)($row['description'] ?? ''));
             if ($isActivity) {
-                $priceMain = number_format((float)$row['package_price'], 2);
+                $priceMain = number_format((float)$row['package_price']);
                 $priceUnit = '/' . (int)$row['total_lessons'] . '课时';
                 $priceSub = '活动课包价';
             } else {
-                $priceMain = number_format((float)$row['price'], 2);
+                $priceMain = number_format((float)$row['price']);
                 $priceUnit = '/课时';
                 $priceSub = (int)$row['duration'] . ' 分钟/节';
             }
@@ -161,7 +161,7 @@ $renewalCount = count($packages);
             </div>
             <div class="cl-foot">
                 <div class="cl-price-box">
-                    <div class="cl-price">¥<?= $e(number_format((float)$pkg['price'], 2)) ?><em>/<?= (int)$pkg['lessons'] ?>课时</em></div>
+                    <div class="cl-price">¥<?= $e(number_format((float)$pkg['price'])) ?><em>/<?= (int)$pkg['lessons'] ?>课时</em></div>
                     <div class="cl-price-sub">打包续费价</div>
                 </div>
                 <div class="cl-actions">

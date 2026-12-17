@@ -8,7 +8,7 @@
         ['待支付', $stats['pending'], '#f6a04d'],
         ['已支付', $stats['paid'], '#1cc88a'],
         ['已退款', $stats['refund'], '#8a94a6'],
-        ['累计收款', '¥' . number_format($stats['paid_amount'], 2), '#1cc88a'],
+        ['累计收款', '¥' . number_format($stats['paid_amount']), '#1cc88a'],
     ];
     foreach ($cards as [$label, $num, $color]): ?>
     <div style="flex:1;min-width:130px;background:#fff;border:1px solid #e3e8ee;border-radius:8px;padding:14px;border-top:4px solid <?= $color ?>;">
@@ -50,7 +50,7 @@
             <td style="padding:10px 14px;"><code><?= e((string)$o['order_no']) ?></code></td>
             <td style="padding:10px 14px;"><?= e((string)($o['tenant_name'] ?: '-')) ?></td>
             <td style="padding:10px 14px;"><?= e((string)($o['plan_name'] ?: '-')) ?></td>
-            <td style="padding:10px 14px;font-weight:700;">¥<?= e(number_format((float)$o['amount'], 2)) ?></td>
+            <td style="padding:10px 14px;font-weight:700;">¥<?= e(number_format((float)$o['amount'])) ?></td>
             <td style="padding:10px 14px;"><?= e((string)$o['period'] === 'yearly' ? '年付' : '月付') ?></td>
             <td style="padding:10px 14px;"><?= e([1 => '微信', 2 => '支付宝'][$o['pay_method']] ?? (string)$o['pay_method']) ?></td>
             <td style="padding:10px 14px;"><span style="color:#fff;background:<?= $psColor ?>;padding:2px 10px;border-radius:10px;font-size:12px;"><?= $psLabel ?></span></td>

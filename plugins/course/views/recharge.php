@@ -177,10 +177,10 @@ admin_layout_flash(null);
                                 </div>
                                 <div class="course-meta-modal">
                                     <span>共<?= (int)$course['total_lessons'] ?>节</span>
-                                    <span>¥<?= $e(number_format($displayPrice, 2)) ?>/节</span>
+                                    <span>¥<?= $e(number_format($displayPrice)) ?>/节</span>
                                 </div>
                             </div>
-                            <div class="course-price-modal">¥<?= $e(number_format($displayPrice * (float)$course['total_lessons'], 2)) ?></div>
+                            <div class="course-price-modal">¥<?= $e(number_format($displayPrice * (float)$course['total_lessons'])) ?></div>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -200,7 +200,7 @@ admin_layout_flash(null);
                                     <span><?= e((string)(float)$pkg['lessons']) ?>课时</span>
                                 </div>
                             </div>
-                            <div class="course-price-modal">¥<?= $e(number_format((float)$pkg['price'], 2)) ?></div>
+                            <div class="course-price-modal">¥<?= $e(number_format((float)$pkg['price'])) ?></div>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -239,7 +239,7 @@ admin_layout_flash(null);
                 <div class="form-row">
                     <div class="form-group">
                         <label for="material_fee"><i class="fa-solid fa-file-invoice-dollar"></i> 教材费</label>
-                        <input type="number" name="material_fee" id="material_fee" step="0.01" min="0" value="0" onchange="calculateAmount()">
+                        <input type="number" name="material_fee" id="material_fee" step="1" min="0" value="0" onchange="calculateAmount()">
                     </div>
                     <div class="form-group">
                         <label for="total_fee"><i class="fa-solid fa-calculator"></i> 应付费用</label>
@@ -249,7 +249,7 @@ admin_layout_flash(null);
 
                 <div class="form-group">
                     <label for="amount"><i class="fa-solid fa-yen-sign"></i> 实付金额</label>
-                    <input type="number" name="amount" id="amount" step="0.01" min="0" value="0" required>
+                    <input type="number" name="amount" id="amount" step="1" min="0" value="0" required>
                 </div>
 
                 <div class="form-group">

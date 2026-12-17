@@ -43,7 +43,7 @@ student_admin_flash(\Plugin\course\CourseStudentService::flashGet());
     </label></p>
     <p class="rp-form-row">
       <label>课时数 <span class="required">*</span> <input type="number" name="lessons" min="1" value="<?= e($_POST['lessons'] ?? ($pkg['lessons'] ?? '')) ?>" required></label>
-      <label>价格（元）<span class="required">*</span> <input type="number" name="price" step="0.01" min="0.01" value="<?= e($_POST['price'] ?? ($pkg['price'] ?? '')) ?>" required></label>
+      <label>价格（元）<span class="required">*</span> <input type="number" name="price" step="1" min="1" value="<?= e((string)(int)round((float)($_POST['price'] ?? $pkg['price'] ?? 0))) ?>" required></label>
     </p>
     <p><label>状态
       <select name="status">

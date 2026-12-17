@@ -18,7 +18,7 @@ portal_layout_header('我的提现', 'page-referral', '/assets/portal/css/referr
             <?php $voucher = trim((string)($row['voucher_url'] ?: $row['voucher_path'] ?: '')); ?>
             <div class="rf-withdraw">
                 <div class="rf-withdraw-hd">
-                    <strong>¥<?= number_format((float)$row['amount'], 2) ?></strong>
+                    <strong>¥<?= number_format((float)$row['amount']) ?></strong>
                     <span class="rf-tag <?= (int)$row['status'] === WithdrawService::STATUS_PAID ? 'is-ok' : '' ?>"><?= e(WithdrawService::label((int)$row['status'])) ?></span>
                 </div>
                 <div class="rf-withdraw-meta">

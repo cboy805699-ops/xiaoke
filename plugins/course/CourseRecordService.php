@@ -55,7 +55,7 @@ final class CourseRecordService
     /** 旧 formatMoney */
     public static function money(float|int|string $amount): string
     {
-        return number_format((float)$amount, 2, '.', ',');
+        return number_format((float)$amount);
     }
 
     // ---- system_settings 读写（旧 getSystemSettingValue / setSystemSettingValue） ----
@@ -418,10 +418,10 @@ final class CourseRecordService
             $remark .= '（续费包：' . $pkg['name'] . '）';
         }
         if ($materialFee > 0) {
-            $remark .= '（含教材费¥' . number_format($materialFee, 2) . '）';
+            $remark .= '（含教材费¥' . number_format($materialFee) . '）';
         }
         if (round($amount - $payable, 2) != 0.0) {
-            $remark .= '（应付¥' . number_format($payable, 2) . '，实付¥' . number_format($amount, 2) . '）';
+            $remark .= '（应付¥' . number_format($payable) . '，实付¥' . number_format($amount) . '）';
         }
         if ($userRemark !== '') {
             $remark .= ' - ' . $userRemark;

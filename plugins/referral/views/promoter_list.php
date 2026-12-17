@@ -30,14 +30,14 @@ admin_layout_header('推广人管理', '教务', '', false);
             <td><?= e($p['phone'] ?: '未绑定') ?></td>
             <td class="xk-num"><?= (int)($p['ref_total'] ?? $p['total_referrals']) ?></td>
             <td class="xk-num"><?= (int)($p['ref_paid'] ?? 0) ?></td>
-            <td class="xk-num"><?php if ((float)$p['total_commission'] > 0): ?><b>¥<?= number_format((float)$p['total_commission'], 2) ?></b><?php else: ?>-<?php endif; ?></td>
+            <td class="xk-num"><?php if ((float)$p['total_commission'] > 0): ?><b>¥<?= number_format((float)$p['total_commission']) ?></b><?php else: ?>-<?php endif; ?></td>
             <td class="xk-num"><?= (int)$p['total_lessons'] ?></td>
             <td>
                 <div class="xk-list-actions">
                     <a class="xk-link-btn is-main" href="<?= e(TenantResolver::url('/referral/promoters/detail/' . $p['id'])) ?>">详情</a>
                     <a class="xk-link-btn" href="<?= e(TenantResolver::url('/referral/promoters/edit/' . $p['id'])) ?>">编辑</a>
                     <?php if ((float)$p['total_commission'] > 0): ?>
-                    <a class="xk-link-btn is-settle" href="<?= e(TenantResolver::url('/referral/promoters/settle/' . $p['id'])) ?>" onclick="return confirm('确定核销该推广人的佣金 ¥<?= number_format((float)$p['total_commission'], 2) ?>？')">核销</a>
+                    <a class="xk-link-btn is-settle" href="<?= e(TenantResolver::url('/referral/promoters/settle/' . $p['id'])) ?>" onclick="return confirm('确定核销该推广人的佣金 ¥<?= number_format((float)$p['total_commission']) ?>？')">核销</a>
                     <?php endif; ?>
                     <a class="xk-link-btn is-danger" href="<?= e(TenantResolver::url('/referral/promoters/delete/' . $p['id'], ['_csrf' => \App\Core\Csrf::token()])) ?>" onclick="return confirm('确定删除？')">删除</a>
                 </div>

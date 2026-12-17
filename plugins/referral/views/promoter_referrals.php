@@ -12,7 +12,7 @@ use App\Tenant\TenantResolver;
         <td><?= e($r['real_name'] ?? '未知') ?></td>
         <td><?= e($r['phone'] ?? '-') ?></td>
         <td><?= e(substr((string)$r['created_at'], 0, 10)) ?></td>
-        <td><?php if ((float)$r['amount'] > 0): ?>¥<?= number_format((float)$r['amount'], 2) ?><?php else: ?>暂无充值<?php endif; ?></td>
+        <td><?php if ((float)$r['amount'] > 0): ?>¥<?= number_format((float)$r['amount']) ?><?php else: ?>暂无充值<?php endif; ?></td>
         <td><?= (int)$r['status'] === 2 ? '已缴费' : '待缴费' ?></td>
     </tr>
     <?php endforeach; ?>

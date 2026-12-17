@@ -151,7 +151,7 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
       </div>
       <div>
         <label class="te-label">成本（元）</label>
-        <input type="number" class="te-input" name="cost" min="0" step="0.01" placeholder="如 8000" style="width:100%;" required>
+        <input type="number" class="te-input" name="cost" min="0" step="1" placeholder="如 8000" style="width:100%;" required>
       </div>
       <div>
         <label class="te-label">备注（可选）</label>

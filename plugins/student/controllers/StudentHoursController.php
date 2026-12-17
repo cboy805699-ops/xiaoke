@@ -72,10 +72,10 @@ final class StudentHoursController
                     // 应付只作参考；入账、通知和成功提示都用校区填写的实付金额（旧版同款备注协议）
                     $remark = '购买课程：' . $course['name'];
                     if ($materialFee > 0) {
-                        $remark .= '（含教材费¥' . number_format($materialFee, 2) . '）';
+                        $remark .= '（含教材费¥' . number_format($materialFee) . '）';
                     }
                     if (abs($amount - $calculatedAmount) > 0.009) {
-                        $remark .= '（应付¥' . number_format($calculatedAmount, 2) . '，实付¥' . number_format($amount, 2) . '）';
+                        $remark .= '（应付¥' . number_format($calculatedAmount) . '，实付¥' . number_format($amount) . '）';
                     }
 
                     $operatorId = (int)(Auth::user()['id'] ?? 0);
@@ -101,7 +101,7 @@ final class StudentHoursController
                             // 转正失败不影响开课结果（与旧版容错一致）
                         }
                         StudentHourService::flashSet('success', '学生 ' . $student['real_name'] . ' 线下开课成功！课程：'
-                            . $course['name'] . '，' . $hours . '节课，实际金额 ¥' . number_format($amount, 2));
+                            . $course['name'] . '，' . $hours . '节课，实际金额 ¥' . number_format($amount));
                         Response::redirect($this->url('/detail/' . $studentId));
                     }
                 }

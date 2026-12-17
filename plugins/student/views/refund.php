@@ -61,7 +61,7 @@ $fmtH = static function (float $h): string {
             <div class="srf-course" id="course-<?= (int)$detail['course_id'] ?>">
                 <div class="srf-course-head">
                     <div class="srf-course-name"><?= e((string)$detail['course_name']) ?></div>
-                    <div class="srf-course-money">¥<?= e(number_format((float)$detail['refund_amount'], 2)) ?></div>
+                    <div class="srf-course-money">¥<?= e(number_format((float)$detail['refund_amount'])) ?></div>
                 </div>
                 <div class="srf-grid">
                     <div class="srf-cell">
@@ -70,16 +70,16 @@ $fmtH = static function (float $h): string {
                     </div>
                     <div class="srf-cell">
                         <span>实付金额</span>
-                        <strong>¥<?= e(number_format((float)$detail['total_amount'], 2)) ?></strong>
+                        <strong>¥<?= e(number_format((float)$detail['total_amount'])) ?></strong>
                     </div>
                     <div class="srf-cell">
                         <span>课时单价（折算）</span>
-                        <strong>¥<?= e(number_format((float)$detail['unit_price'], 2)) ?></strong>
+                        <strong>¥<?= e(number_format((float)$detail['unit_price'])) ?></strong>
                     </div>
                     <?php if ((float)$detail['material_fee'] > 0): ?>
                     <div class="srf-cell">
                         <span>教材费</span>
-                        <strong class="is-warn">¥<?= e(number_format((float)$detail['material_fee'], 2)) ?></strong>
+                        <strong class="is-warn">¥<?= e(number_format((float)$detail['material_fee'])) ?></strong>
                     </div>
                     <?php endif; ?>
                     <div class="srf-cell">
@@ -104,10 +104,10 @@ $fmtH = static function (float $h): string {
                 <?php if ((float)$detail['remaining_hours'] > 0): ?>
                 <form method="POST" class="srf-course-action"
                       action="<?= e(TenantResolver::url('student/refund', ['id' => $student['id']])) ?>"
-                      onsubmit="return confirm('确定退课程【<?= e((string)$detail['course_name']) ?>】？\n将清空该课程剩余 <?= e($fmtH((float)$detail['remaining_hours'])) ?> 课时（含赠课，赠课不退费），退费 ¥<?= e(number_format((float)$detail['refund_amount'], 2)) ?>')">
+                      onsubmit="return confirm('确定退课程【<?= e((string)$detail['course_name']) ?>】？\n将清空该课程剩余 <?= e($fmtH((float)$detail['remaining_hours'])) ?> 课时（含赠课，赠课不退费），退费 ¥<?= e(number_format((float)$detail['refund_amount'])) ?>')">
                     <?= $csrfField ?>
                     <input type="hidden" name="refund_course" value="<?= (int)$detail['course_id'] ?>">
-                    <input type="hidden" name="refund_amount" value="<?= e(number_format((float)$detail['refund_amount'], 2, '.', '')) ?>">
+                    <input type="hidden" name="refund_amount" value="<?= e(number_format((float)$detail['refund_amount'], 0, '', '')) ?>">
                     <input type="hidden" name="remark" value="">
                     <button type="submit" class="srf-btn-course"><i class="fa-solid fa-money-bill-wave"></i> 退此课程</button>
                 </form>
@@ -123,7 +123,7 @@ $fmtH = static function (float $h): string {
             </div>
             <div class="srf-summary-row is-total">
                 <span>建议退费总额</span>
-                <strong>¥<?= e(number_format($totalRefund, 2)) ?></strong>
+                <strong>¥<?= e(number_format($totalRefund)) ?></strong>
             </div>
         </div>
     </div>
@@ -137,7 +137,7 @@ $fmtH = static function (float $h): string {
 
         <div class="srf-field">
             <label class="srf-label" for="refund_amount_all">退费金额（元） *</label>
-            <input type="number" class="srf-input" id="refund_amount_all" name="refund_amount_all" step="0.01" min="0" value="<?= e(number_format($totalRefund, 2, '.', '')) ?>">
+            <input type="number" class="srf-input" id="refund_amount_all" name="refund_amount_all" step="1" min="0" value="<?= e(number_format($totalRefund, 0, '', '')) ?>">
             <div class="srf-warn-hint">全部退费将清空所有课程剩余课时并禁用学生账户</div>
         </div>
 

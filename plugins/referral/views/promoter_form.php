@@ -20,7 +20,7 @@ admin_layout_header($isEdit ? '编辑推广人' : '添加推广人', '教务', '
     <div class="xk-list-row">
         <div class="xk-list-main">
             <div class="xk-list-title"><?= e($item['name']) ?> <span class="xk-tag <?= (int)$item['status'] === 1 ? 'xk-tag-success' : 'xk-tag-muted' ?>"><?= (int)$item['status'] === 1 ? '启用' : '禁用' ?></span></div>
-            <div class="xk-list-sub">推荐码 <?= e($item['code']) ?> ｜ 推荐 <?= (int)$item['total_referrals'] ?> 人 ｜ 佣金 ¥<?= number_format((float)$item['total_commission'], 2) ?></div>
+            <div class="xk-list-sub">推荐码 <?= e($item['code']) ?> ｜ 推荐 <?= (int)$item['total_referrals'] ?> 人 ｜ 佣金 ¥<?= number_format((float)$item['total_commission']) ?></div>
         </div>
     </div>
 </div>

@@ -7,7 +7,7 @@
 <div style="background:#fff;border:1px solid #e3e8ee;border-radius:8px;padding:18px;margin-bottom:16px;">
     <strong style="font-size:16px;"><?= e((string)$plan['name']) ?></strong>
     <code style="margin-left:8px;"><?= e((string)$plan['code']) ?></code>
-    <span style="margin-left:12px;color:#666;font-size:13px;">月付 ¥<?= e(number_format((float)$plan['price_monthly'], 2)) ?> · 年付 ¥<?= e(number_format((float)$plan['price_yearly'], 2)) ?></span>
+    <span style="margin-left:12px;color:#666;font-size:13px;">月付 ¥<?= e(number_format((float)$plan['price_monthly'])) ?> · 年付 ¥<?= e(number_format((float)$plan['price_yearly'])) ?></span>
 </div>
 
 <form method="post" action="/v2.php?_r=platform/plans/edit/<?= (int)$plan['id'] ?>">

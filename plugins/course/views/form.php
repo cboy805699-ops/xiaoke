@@ -73,7 +73,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
             <div class="ce-row" id="ceNormalRow">
                 <div class="ce-field">
                     <label class="ce-label">单价（元/课时）*</label>
-                    <input type="number" name="price" class="ce-input" step="0.01" min="0" value="<?= $e($values['price']) ?>">
+                    <input type="number" name="price" class="ce-input" step="1" min="0" value="<?= $e($values['price']) ?>">
                 </div>
                 <div class="ce-field">
                     <label class="ce-label">课时时长（分钟）</label>
@@ -84,7 +84,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
             <div class="ce-row" id="ceActivityRow" hidden>
                 <div class="ce-field">
                     <label class="ce-label">套餐价格（元）*</label>
-                    <input type="number" name="package_price" id="package_price" class="ce-input" step="0.01" min="0" value="<?= $e($values['package_price']) ?>">
+                    <input type="number" name="package_price" id="package_price" class="ce-input" step="1" min="0" value="<?= $e($values['package_price']) ?>">
                 </div>
                 <div class="ce-field">
                     <label class="ce-label">包含课时数 *</label>
@@ -142,7 +142,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
 
             <div class="ce-field">
                 <label class="ce-label">每节课提成（元）</label>
-                <input type="number" name="commission_per_lesson" class="ce-input" step="0.01" min="0" value="<?= $e($values['commission_per_lesson']) ?>" placeholder="老师每销一节课的提成">
+                <input type="number" name="commission_per_lesson" class="ce-input" step="1" min="0" value="<?= $e($values['commission_per_lesson']) ?>" placeholder="老师每销一节课的提成">
                 <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 统一提成金额；如每位老师提成不同，在下方单独设置</span>
             </div>
 
@@ -154,7 +154,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
                         $rateVal = ($teacherRates ?? [])[$tid] ?? null; ?>
                     <div class="ce-rate-row" data-teacher="<?= $tid ?>" <?= in_array($tid, $teacherAllIds ?? [], true) ? '' : 'hidden' ?>>
                         <span class="ce-rate-name"><?= $e((string)$teacher['real_name']) ?></span>
-                        <input type="number" name="rate[<?= $tid ?>]" class="ce-input ce-rate-input" step="0.01" min="0"
+                        <input type="number" name="rate[<?= $tid ?>]" class="ce-input ce-rate-input" step="1" min="0"
                                value="<?= $rateVal !== null ? $e((string)$rateVal) : '' ?>" placeholder="按统一提成">
                         <span class="ce-rate-unit">元/节</span>
                     </div>

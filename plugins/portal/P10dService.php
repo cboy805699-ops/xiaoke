@@ -365,7 +365,7 @@ final class P10dService
 
     public static function formatMoney(float|int|string $amount): string
     {
-        return number_format((float)$amount, 2, '.', ',');
+        return number_format((float)$amount);
     }
 
     public static function pagination(int $total, int $page, int $perPage, string $urlPath): string

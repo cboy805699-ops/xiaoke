@@ -90,7 +90,7 @@ function opsCard(string $title, array $rows, callable $rowRender, string $empty 
             <tbody><?php foreach ($stuckOrders as $o): ?>
             <tr><td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;"><?= e($o['order_no']) ?></td>
                 <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;"><?= e((string)($o['tenant_name'] ?: ('#' . ($o['slug'] ?? '')))) ?></td>
-                <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;">¥<?= number_format((float)$o['amount'], 2) ?></td>
+                <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;">¥<?= number_format((float)$o['amount']) ?></td>
                 <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;"><?= e($o['created_at']) ?></td></tr>
             <?php endforeach; ?></tbody>
         </table>
@@ -107,7 +107,7 @@ function opsCard(string $title, array $rows, callable $rowRender, string $empty 
             <tbody><?php foreach ($withdrawRows as $w): ?>
             <tr><td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;"><?= e((string)($w['tenant_name'] ?: ('租户#' . $w['tenant_id']))) ?></td>
                 <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;"><?= e((string)($w['real_name'] ?: '-')) ?></td>
-                <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;">¥<?= number_format((float)$w['amount'], 2) ?></td>
+                <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;">¥<?= number_format((float)$w['amount']) ?></td>
                 <td style="padding:8px 12px;border-bottom:1px solid #f1f5f9;"><?= (int)$w['status'] === 0 ? '待审核' : '待打款' ?></td></tr>
             <?php endforeach; ?></tbody>
         </table>

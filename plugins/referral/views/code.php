@@ -8,7 +8,7 @@ portal_layout_header('分销中心', 'page-referral', '/assets/portal/css/referr
 <div class="rf-page">
     <section class="rf-hero">
         <div class="rf-hero-label"><i class="fa-solid fa-bullhorn"></i> 推广收益</div>
-        <div class="rf-hero-value"><?php if ($isLessonsMode): ?><?= (int)$totalLessons ?><small>节</small><?php else: ?>¥<?= number_format($balance, 2) ?><?php endif; ?></div>
+        <div class="rf-hero-value"><?php if ($isLessonsMode): ?><?= (int)$totalLessons ?><small>节</small><?php else: ?>¥<?= number_format($balance) ?><?php endif; ?></div>
         <div class="rf-hero-sub"><?= $isLessonsMode ? '累计课时奖励' : '佣金余额' ?></div>
         <div class="rf-hero-stats">
             <span>推荐人数 <b><?= (int)$referralCount ?></b></span>

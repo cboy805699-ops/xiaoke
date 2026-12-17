@@ -389,7 +389,7 @@ final class MessageService
                         'sender_id' => $operatorId,
                         'title' => '课程购买成功',
                         'content' => '您已成功购买课程【' . $courseName . '】，共' . $hours . '节课'
-                            . ($amount > 0 ? '，实付金额¥' . number_format($amount, 2) : '') . '。',
+                            . ($amount > 0 ? '，实付金额¥' . number_format($amount) : '') . '。',
                         'msg_type' => self::MSG_TYPE_RECHARGE,
                         'is_read' => 0,
                         'extra_data' => null,

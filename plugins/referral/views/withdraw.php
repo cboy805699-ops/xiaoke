@@ -8,7 +8,7 @@ portal_layout_header('申请提现', 'page-referral', '/assets/portal/css/referr
 <div class="rf-page">
     <section class="rf-hero">
         <div class="rf-hero-label"><i class="fa-solid fa-money-bill-transfer"></i> 可提现余额</div>
-        <div class="rf-hero-value">¥<?= number_format($balance, 2) ?></div>
+        <div class="rf-hero-value">¥<?= number_format($balance) ?></div>
         <div class="rf-hero-sub">线下转账：提交申请 → 管理员审核 → 线下打款 → 上传凭证完结。申请提交后金额会先冻结，拒绝时退回余额。</div>
         <div class="rf-actions">
             <a class="rf-btn rf-btn-ghost" href="<?= e(TenantResolver::url('/referral/withdraw-list')) ?>">我的提现</a>
@@ -28,7 +28,7 @@ portal_layout_header('申请提现', 'page-referral', '/assets/portal/css/referr
         <form class="rf-card rf-form" method="post" action="<?= e(TenantResolver::url('/referral/withdraw')) ?>">
             <label class="rf-field">
                 <span>提现金额（元）*</span>
-                <input class="rf-input" type="number" name="amount" step="0.01" min="1" max="<?= e((string)$balance) ?>" required value="<?= e($old['amount']) ?>">
+                <input class="rf-input" type="number" name="amount" step="1" min="1" max="<?= e((string)$balance) ?>" required value="<?= e($old['amount']) ?>">
             </label>
             <label class="rf-field">
                 <span>收款方式 *</span>

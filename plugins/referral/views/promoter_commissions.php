@@ -8,7 +8,7 @@ use App\Tenant\TenantResolver;
         <div style="font-size:28px;font-weight:700;"><?= (int)$promoter['total_lessons'] ?><span style="font-size:14px;"> 节</span></div>
         <div style="color:#666;">累计课时奖励</div>
     <?php else: ?>
-        <div style="font-size:28px;font-weight:700;color:var(--xk-success,#1cc88a);">¥<?= number_format((float)$promoter['total_commission'], 2) ?></div>
+        <div style="font-size:28px;font-weight:700;color:var(--xk-success,#1cc88a);">¥<?= number_format((float)$promoter['total_commission']) ?></div>
         <div style="color:#666;">累计佣金</div>
     <?php endif; ?>
     <p style="margin:10px 0 0;">
@@ -26,7 +26,7 @@ use App\Tenant\TenantResolver;
     <tr>
         <td>推荐奖励 - <?= e($c['referee_name'] ?? '未知') ?></td>
         <td><?= e(substr((string)$c['created_at'], 0, 16)) ?></td>
-        <td><?php if ((float)$c['lessons'] > 0): ?>-<?php else: ?>+¥<?= number_format((float)$c['amount'], 2) ?><?php endif; ?></td>
+        <td><?php if ((float)$c['lessons'] > 0): ?>-<?php else: ?>+¥<?= number_format((float)$c['amount']) ?><?php endif; ?></td>
         <td><?php if ((int)$c['lessons'] > 0): ?>+<?= (int)$c['lessons'] ?> 节<?php else: ?>-<?php endif; ?></td>
         <td><?= (int)$c['status'] === 1 ? '已发放' : '待发放' ?></td>
     </tr>

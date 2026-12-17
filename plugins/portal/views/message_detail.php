@@ -83,12 +83,12 @@ $viewAmount = $extra && isset($extra['amount'])
             <?php if (!$viewIsRenewal): ?>
             <div class="msg-detail-row">
                 <span><i class="fa-solid fa-tag"></i> 单价</span>
-                <span>¥<?= number_format($viewPrice, 2) ?>/节</span>
+                <span>¥<?= number_format($viewPrice) ?>/节</span>
             </div>
             <?php endif; ?>
             <div class="msg-detail-row">
                 <span><i class="fa-solid fa-money-bill"></i> <?= $viewIsRenewal ? '价格' : '总价' ?></span>
-                <span class="msg-detail-price">¥<?= number_format($viewAmount, 2) ?></span>
+                <span class="msg-detail-price">¥<?= number_format($viewAmount) ?></span>
             </div>
             <?php if (!empty($extra['remark'])): ?>
             <div class="msg-detail-row">

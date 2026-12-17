@@ -37,7 +37,7 @@ $tabs = ['pending' => '待审核(' . $counts['pending'] . ')', 'approved' => '�
             $voucher = trim((string)($row['voucher_url'] ?: $row['voucher_path'] ?: ''));
         ?>
         <tr>
-            <td class="xk-num"><b>¥<?= number_format((float)$row['amount'], 2) ?></b></td>
+            <td class="xk-num"><b>¥<?= number_format((float)$row['amount']) ?></b></td>
             <td><?= e($row['user_name'] ?: $row['username'] ?: ('用户#' . $row['user_id'])) ?><?php if (!empty($row['phone'])): ?><div class="xk-list-sub"><?= e($row['phone']) ?></div><?php endif; ?></td>
             <td><span class="xk-tag <?= $st === WithdrawService::STATUS_PAID ? 'xk-tag-success' : ($st === WithdrawService::STATUS_REJECTED ? 'xk-tag-danger' : 'xk-tag-warning') ?>"><?= e(WithdrawService::label($st)) ?></span></td>
             <td><?= e($row['payee_channel']) ?> / <?= e($row['payee_name']) ?> / <?= e($row['payee_account']) ?></td>

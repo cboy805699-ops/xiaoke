@@ -7,8 +7,8 @@
         <strong style="font-size:17px;"><?= e((string)$p['name']) ?></strong>
         <code style="margin-left:8px;font-size:12px;color:#666;"><?= e((string)$p['code']) ?></code>
         <div style="margin:10px 0;color:#666;font-size:13px;">
-            月付 <b style="color:#e74a3b;">¥<?= e(number_format((float)$p['price_monthly'], 2)) ?></b> ·
-            年付 <b style="color:#e74a3b;">¥<?= e(number_format((float)$p['price_yearly'], 2)) ?></b>
+            月付 <b style="color:#e74a3b;">¥<?= e(number_format((float)$p['price_monthly'])) ?></b> ·
+            年付 <b style="color:#e74a3b;">¥<?= e(number_format((float)$p['price_yearly'])) ?></b>
         </div>
         <div style="font-size:13px;color:#444;line-height:1.9;">
             功能：<?= (int)$p['feature_count'] ?> 项 · 租户：<?= (int)$p['tenant_count'] ?> 家<br>

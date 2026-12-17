@@ -477,7 +477,7 @@ final class StudentHourService
             return ['ok' => false, 'message' => '退费金额不能为负数'];
         }
         if ($amount > $target['refund_amount']) {
-            return ['ok' => false, 'message' => '退费金额不能超过应退金额上限 ¥' . number_format($target['refund_amount'], 2)];
+            return ['ok' => false, 'message' => '退费金额不能超过应退金额上限 ¥' . number_format($target['refund_amount'])];
         }
         $remaining = (float)$target['remaining_hours'];
         try {
@@ -502,7 +502,7 @@ final class StudentHourService
                     'record_type' => self::RECORD_TYPE_REFUND,
                     'hours'      => 0,
                     'amount'     => $amount,
-                    'remark'     => '课程退费：' . $target['course_name'] . ($remark !== '' ? ' - ' . $remark : '') . '，退回金额 ¥' . number_format($amount, 2),
+                    'remark'     => '课程退费：' . $target['course_name'] . ($remark !== '' ? ' - ' . $remark : '') . '，退回金额 ¥' . number_format($amount),
                     'tenant_id'  => $tid,
                     'created_at' => date('Y-m-d H:i:s'),
                 ]);
@@ -515,14 +515,14 @@ final class StudentHourService
                     'receiver_id' => $studentId,
                     'sender_id'   => 0,
                     'title'       => '课程退费通知',
-                    'content'     => '您已退课程【' . $target['course_name'] . '】' . ($amount > 0 ? '，退费金额 ¥' . number_format($amount, 2) : '') . '。',
+                    'content'     => '您已退课程【' . $target['course_name'] . '】' . ($amount > 0 ? '，退费金额 ¥' . number_format($amount) : '') . '。',
                     'msg_type'    => self::MSG_TYPE_SYSTEM,
                     'is_read'     => 0,
                     'tenant_id'   => $tid,
                     'created_at'  => date('Y-m-d H:i:s'),
                 ]);
             });
-            return ['ok' => true, 'message' => '已成功退课程【' . $target['course_name'] . '】，退费 ¥' . number_format($amount, 2)];
+            return ['ok' => true, 'message' => '已成功退课程【' . $target['course_name'] . '】，退费 ¥' . number_format($amount)];
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => '退费失败: ' . $e->getMessage()];
         }
@@ -544,7 +544,7 @@ final class StudentHourService
             return ['ok' => false, 'message' => '退费金额不能为负数'];
         }
         if ($amount > $preview['totalRefund']) {
-            return ['ok' => false, 'message' => '退费金额不能超过应退金额上限 ¥' . number_format($preview['totalRefund'], 2)];
+            return ['ok' => false, 'message' => '退费金额不能超过应退金额上限 ¥' . number_format($preview['totalRefund'])];
         }
         if ((int)$student['status'] === 0) {
             return ['ok' => false, 'message' => '该学生已被禁用，无需重复退费'];
@@ -573,7 +573,7 @@ final class StudentHourService
                     'record_type' => self::RECORD_TYPE_REFUND,
                     'hours'      => 0,
                     'amount'     => $amount,
-                    'remark'     => '全部退费：' . ($remark !== '' ? $remark : '学生退费') . '，退回金额 ¥' . number_format($amount, 2),
+                    'remark'     => '全部退费：' . ($remark !== '' ? $remark : '学生退费') . '，退回金额 ¥' . number_format($amount),
                     'tenant_id'  => $tid,
                     'created_at' => date('Y-m-d H:i:s'),
                 ]);
@@ -582,14 +582,14 @@ final class StudentHourService
                     'receiver_id' => $studentId,
                     'sender_id'   => 0,
                     'title'       => '退费通知',
-                    'content'     => '您的账户已办理退费' . ($amount > 0 ? '，退费金额 ¥' . number_format($amount, 2) : '') . '。账户已被禁用，如有疑问请联系管理员。',
+                    'content'     => '您的账户已办理退费' . ($amount > 0 ? '，退费金额 ¥' . number_format($amount) : '') . '。账户已被禁用，如有疑问请联系管理员。',
                     'msg_type'    => self::MSG_TYPE_SYSTEM,
                     'is_read'     => 0,
                     'tenant_id'   => $tid,
                     'created_at'  => date('Y-m-d H:i:s'),
                 ]);
             });
-            return ['ok' => true, 'message' => '已成功为学生 ' . $student['real_name'] . ' 办理全部退费 ¥' . number_format($amount, 2) . '，账户已禁用'];
+            return ['ok' => true, 'message' => '已成功为学生 ' . $student['real_name'] . ' 办理全部退费 ¥' . number_format($amount) . '，账户已禁用'];
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => '退费失败: ' . $e->getMessage()];
         }

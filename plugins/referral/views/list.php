@@ -18,7 +18,7 @@ portal_layout_header('推荐记录', 'page-referral', '/assets/portal/css/referr
                 <span><?= e($r['real_name'] ?? '未知用户') ?></span>
                 <span><?= e($r['phone'] ?? '-') ?></span>
                 <span><?= e(substr((string)$r['created_at'], 0, 10)) ?></span>
-                <span class="rf-amount"><?= (float)$r['amount'] > 0 ? '¥' . number_format((float)$r['amount'], 2) : '-' ?></span>
+                <span class="rf-amount"><?= (float)$r['amount'] > 0 ? '¥' . number_format((float)$r['amount']) : '-' ?></span>
                 <span class="rf-tag <?= (int)$r['status'] === 2 ? 'is-ok' : '' ?>"><?= (int)$r['status'] === 2 ? '已缴费' : '待缴费' ?></span>
             </div>
             <?php endforeach; ?>

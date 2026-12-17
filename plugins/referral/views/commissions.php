@@ -8,11 +8,11 @@ portal_layout_header('奖励明细', 'page-referral', '/assets/portal/css/referr
 <div class="rf-page">
     <section class="rf-hero">
         <div class="rf-hero-label"><i class="fa-solid fa-coins"></i> 推广收益</div>
-        <div class="rf-hero-value"><?php if ($isLessonsMode): ?><?= (int)$totalLessons ?><small>节</small><?php else: ?>¥<?= number_format($balance, 2) ?><?php endif; ?></div>
+        <div class="rf-hero-value"><?php if ($isLessonsMode): ?><?= (int)$totalLessons ?><small>节</small><?php else: ?>¥<?= number_format($balance) ?><?php endif; ?></div>
         <div class="rf-hero-sub"><?= $isLessonsMode ? '累计课时奖励' : '佣金余额' ?></div>
         <?php if (!$isLessonsMode): ?>
         <div class="rf-hero-stats">
-            <span>累计佣金 <b>¥<?= number_format($totalAmount, 2) ?></b></span>
+            <span>累计佣金 <b>¥<?= number_format($totalAmount) ?></b></span>
             <span>推荐人数 <b><?= (int)$referralCount ?></b></span>
             <span>已缴费 <b><?= (int)$paidCount ?></b></span>
         </div>
@@ -53,7 +53,7 @@ portal_layout_header('奖励明细', 'page-referral', '/assets/portal/css/referr
                     <b>推荐奖励 - <?= e($c['referee_name'] ?? '未知用户') ?></b>
                     <small><?= e(substr((string)$c['created_at'], 0, 16)) ?></small>
                 </span>
-                <span class="rf-amount"><?php if ((float)$c['lessons'] > 0): ?><?= (int)$c['lessons'] ?> 节<?php else: ?>¥<?= number_format((float)$c['amount'], 2) ?><?php endif; ?></span>
+                <span class="rf-amount"><?php if ((float)$c['lessons'] > 0): ?><?= (int)$c['lessons'] ?> 节<?php else: ?>¥<?= number_format((float)$c['amount']) ?><?php endif; ?></span>
                 <span class="rf-tag <?= (int)$c['status'] === 1 ? 'is-ok' : '' ?>"><?= (int)$c['status'] === 1 ? '已结算' : '待结算' ?></span>
             </div>
             <?php endforeach; ?>

@@ -77,13 +77,13 @@ student_admin_flash(StudentHourService::flashGet());
                     <div class="course-name"><?= e((string)$course['name']) ?></div>
                     <div class="course-meta">
                         <span><i class="fa-solid fa-clock"></i> 共<?= (int)$course['total_lessons'] ?>节</span>
-                        <span><i class="fa-solid fa-yen-sign"></i> <?= e(number_format((float)$course['price'], 2)) ?>/节</span>
+                        <span><i class="fa-solid fa-yen-sign"></i> <?= e(number_format((float)$course['price'])) ?>/节</span>
                         <?php if (!empty($course['teacher_name'])): ?>
                         <span><i class="fa-solid fa-user"></i> <?= e((string)$course['teacher_name']) ?></span>
                         <?php endif; ?>
                     </div>
                 </div>
-                <div class="course-price"><i class="fa-solid fa-yen-sign"></i><?= e(number_format((float)$course['price'] * (float)$course['total_lessons'], 2)) ?></div>
+                <div class="course-price"><i class="fa-solid fa-yen-sign"></i><?= e(number_format((float)$course['price'] * (float)$course['total_lessons'])) ?></div>
             </div>
             <?php endforeach; ?>
         </div>
@@ -127,7 +127,7 @@ student_admin_flash(StudentHourService::flashGet());
             <div class="form-row">
                 <div class="form-item">
                     <label class="form-label">教材费</label>
-                    <input type="number" name="material_fee" id="material_fee" step="0.01" min="0" value="0" onchange="calculateAmount()" class="form-input">
+                    <input type="number" name="material_fee" id="material_fee" step="1" min="0" value="0" onchange="calculateAmount()" class="form-input">
                 </div>
                 <div class="form-item">
                     <label class="form-label">应付费用</label>
@@ -137,7 +137,7 @@ student_admin_flash(StudentHourService::flashGet());
 
             <div class="form-item">
                 <label class="form-label">实付金额</label>
-                <input type="number" name="amount" id="amount" step="0.01" min="0" value="" required class="form-input">
+                <input type="number" name="amount" id="amount" step="1" min="0" value="" required class="form-input">
             </div>
 
             <div class="form-actions">

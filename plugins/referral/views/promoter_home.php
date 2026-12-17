@@ -10,7 +10,7 @@ use Plugin\referral\services\ReferralService;
     <div style="color:#666;">推荐码：<b id="promoter_code"><?= e($promoter['code']) ?></b></div>
     <p style="margin:12px 0 0;">
         总推荐数 <b><?= (int)$totalReferrals ?></b> ｜
-        累计佣金 <b>¥<?= number_format((float)$promoter['total_commission'], 2) ?></b> ｜
+        累计佣金 <b>¥<?= number_format((float)$promoter['total_commission']) ?></b> ｜
         已缴费 <b><?= (int)$paidReferrals ?></b>
         <?php if ((int)$promoter['total_lessons'] > 0): ?> ｜ 累计课时 <b><?= (int)$promoter['total_lessons'] ?></b><?php endif; ?>
     </p>
@@ -53,7 +53,7 @@ use Plugin\referral\services\ReferralService;
     <?php foreach ($recentCommissions as $c): ?>
     <tr>
         <td><?= e($c['referee_name'] ?? '未知') ?></td>
-        <td>+¥<?= number_format((float)$c['amount'], 2) ?></td>
+        <td>+¥<?= number_format((float)$c['amount']) ?></td>
         <td><?= (int)$c['lessons'] > 0 ? '+' . (int)$c['lessons'] . ' 节' : '-' ?></td>
         <td><?= e(substr((string)$c['created_at'], 0, 16)) ?></td>
     </tr>

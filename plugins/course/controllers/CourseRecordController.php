@@ -884,10 +884,10 @@ final class CourseRecordController
                         $successDetail = [
                             '内容' => $isPkg ? ('续费包「' . $pkg['name'] . '」· ' . $course['name']) : $course['name'],
                             '课时' => rtrim(rtrim(number_format($hours, 1, '.', ''), '0'), '.') . ' 节',
-                            '单价' => '¥' . number_format($detailUnitPrice, 2) . '/节' . ($isPkg ? '（包价折算）' : ''),
-                            '教材费' => '¥' . number_format($materialFee, 2),
-                            '应付' => '¥' . number_format($payable, 2),
-                            '实付' => '¥' . number_format($amount, 2),
+                            '单价' => '¥' . number_format($detailUnitPrice) . '/节' . ($isPkg ? '（包价折算）' : ''),
+                            '教材费' => '¥' . number_format($materialFee),
+                            '应付' => '¥' . number_format($payable),
+                            '实付' => '¥' . number_format($amount),
                         ];
                     }
                 }

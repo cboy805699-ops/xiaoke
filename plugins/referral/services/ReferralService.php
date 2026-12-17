@@ -163,7 +163,7 @@ final class ReferralService
                 [$commissionAmount, $referrerId]
             );
             self::notify($referrerId, '推荐奖励',
-                '您推荐的用户 ' . $refereeName . ' 已成功缴费，您获得 +¥' . number_format($commissionAmount, 2) . ' 推荐奖励。',
+                '您推荐的用户 ' . $refereeName . ' 已成功缴费，您获得 +¥' . number_format($commissionAmount) . ' 推荐奖励。',
                 $tenantId);
         }
 

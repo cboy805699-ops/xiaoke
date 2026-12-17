@@ -58,7 +58,7 @@ $e = 'htmlspecialchars';
                     <option value="">请选择课程</option>
                     <?php foreach ($courses as $c): ?>
                     <option value="<?= (int)$c['id'] ?>" data-teacher-id="<?= (int)($c['teacher_id'] ?? 0) ?>" <?= $selectedCourseId === (int)$c['id'] ? 'selected' : '' ?>>
-                        <?= $e($c['name']) ?> · ¥<?= $e(number_format((float)$c['price'], 2)) ?>/节<?= !empty($c['teacher_name']) ? ' · ' . $e($c['teacher_name']) : '' ?>
+                        <?= $e($c['name']) ?> · ¥<?= $e(number_format((float)$c['price'])) ?>/节<?= !empty($c['teacher_name']) ? ' · ' . $e($c['teacher_name']) : '' ?>
                     </option>
                     <?php endforeach; ?>
                 </select>

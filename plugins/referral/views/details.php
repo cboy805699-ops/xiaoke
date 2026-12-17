@@ -43,7 +43,7 @@ $tabs = [
             <td><?= e($r['referee_name']) ?></td>
             <td><?= e($r['source_label']) ?></td>
             <td><?= e($r['referee_phone']) ?></td>
-            <td class="xk-num"><?= (float)$r['amount'] > 0 ? '¥' . number_format((float)$r['amount'], 2) : '-' ?></td>
+            <td class="xk-num"><?= (float)$r['amount'] > 0 ? '¥' . number_format((float)$r['amount']) : '-' ?></td>
             <td><?= e(substr((string)$r['created_at'], 0, 16)) ?></td>
             <td><span class="xk-tag <?= (int)($r['status'] ?? 1) === 2 ? 'xk-tag-success' : 'xk-tag-muted' ?>"><?= (int)($r['status'] ?? 1) === 2 ? '已缴费' : '已注册' ?></span></td>
         </tr>
@@ -58,7 +58,7 @@ $tabs = [
         <tr>
             <td><?= e($c['referrer_name']) ?></td>
             <td><?= e($c['referee_name']) ?></td>
-            <td class="xk-num"><?php if ((float)$c['amount'] > 0): ?>¥<?= number_format((float)$c['amount'], 2) ?><?php elseif ((int)($c['lessons'] ?? 0) > 0): ?><?= (int)$c['lessons'] ?> 节<?php else: ?>¥0<?php endif; ?></td>
+            <td class="xk-num"><?php if ((float)$c['amount'] > 0): ?>¥<?= number_format((float)$c['amount']) ?><?php elseif ((int)($c['lessons'] ?? 0) > 0): ?><?= (int)$c['lessons'] ?> 节<?php else: ?>¥0<?php endif; ?></td>
             <td><?= e(substr((string)$c['created_at'], 0, 16)) ?></td>
             <td><span class="xk-tag <?= (int)$c['status'] === 1 ? 'xk-tag-success' : 'xk-tag-warning' ?>"><?= (int)$c['status'] === 1 ? '已结算' : '待结算' ?></span></td>
         </tr>
@@ -73,7 +73,7 @@ $tabs = [
         <tr>
             <td><?= e($c['promoter_name']) ?></td>
             <td><?= e($c['referee_name']) ?></td>
-            <td class="xk-num">¥<?= number_format((float)$c['amount'], 2) ?></td>
+            <td class="xk-num">¥<?= number_format((float)$c['amount']) ?></td>
             <td><?= (int)$c['lessons'] > 0 ? (int)$c['lessons'] . ' 节' : '-' ?></td>
             <td><?= e(substr((string)$c['created_at'], 0, 16)) ?></td>
             <td><span class="xk-tag <?= (int)$c['status'] === 1 ? 'xk-tag-success' : 'xk-tag-warning' ?>"><?= (int)$c['status'] === 1 ? '已发放' : '待发放' ?></span></td>
