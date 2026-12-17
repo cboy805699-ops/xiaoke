@@ -340,7 +340,7 @@ function selectRenewal(pkgId, pkgName, courseId, courseName, lessons, price, uni
     document.getElementById('renewal_package_id').value = pkgId;
     document.getElementById('selected_course_name').value = pkgName + '（' + courseName + '，' + lessons + '课时）';
     document.getElementById('hours').value = lessons;
-    document.getElementById('price').value = Number(unitPrice).toFixed(2);
+    document.getElementById('price').value = String(Math.round(Number(unitPrice)));
     document.getElementById('material_fee').value = 0;
     currentPrice = Number(unitPrice) || 0;
 
@@ -352,8 +352,8 @@ function selectRenewal(pkgId, pkgName, courseId, courseName, lessons, price, uni
     }
 
     var totalFee = Number(price) || 0;
-    document.getElementById('total_fee').value = '¥' + totalFee.toFixed(2);
-    document.getElementById('amount').value = totalFee.toFixed(2);
+    document.getElementById('total_fee').value = '¥' + String(Math.round(totalFee));
+    document.getElementById('amount').value = String(Math.round(totalFee));
 }
 
 function calculateAmount() {
@@ -361,8 +361,8 @@ function calculateAmount() {
     var materialFee = parseFloat(document.getElementById('material_fee').value) || 0;
     var totalFee = hours * currentPrice + materialFee;
 
-    document.getElementById('total_fee').value = '¥' + totalFee.toFixed(2);
-    document.getElementById('amount').value = totalFee.toFixed(2);
+    document.getElementById('total_fee').value = '¥' + String(Math.round(totalFee));
+    document.getElementById('amount').value = String(Math.round(totalFee));
 }
 
 function closeSuccessModal() {

@@ -175,7 +175,7 @@ function confirmPurchase() {
     }
     var name = document.getElementById('selected_course_name').value || '所选课程';
     var hours = document.getElementById('hours').value || '0';
-    return confirm('确认购买「' + name + '」' + hours + '节？\n实际金额：¥' + actual.toFixed(2));
+    return confirm('确认购买「' + name + '」' + hours + '节？\n实际金额：¥' + String(Math.round(actual)));
 }
 
 function calculateAmount() {
@@ -184,8 +184,8 @@ function calculateAmount() {
     var courseFee = hours * currentPrice;
     var totalFee = courseFee + materialFee;
 
-    document.getElementById('total_fee').value = '¥' + totalFee.toFixed(2);
-    document.getElementById('amount').value = totalFee.toFixed(2);
+    document.getElementById('total_fee').value = '¥' + String(Math.round(totalFee));
+    document.getElementById('amount').value = String(Math.round(totalFee));
 }
 </script>
 
