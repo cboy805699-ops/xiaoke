@@ -990,34 +990,6 @@ if ($serverUp) {
         assert_same(0, (int)Db::scalar('SELECT COUNT(*) FROM renewal_packages WHERE id = ?', [$pkg['id']]), '删除后应无记录');
     });
 
-    test('HTTP：课程列表续费包跟随主课程类别（2026-12-17 校长反馈）', function () use ($ptCourse): void {
-        // 造数：A=ptCourse(未分类0)；B=挂到不存在的类别 777；C=未关联课程包
-        $courseB = (int)Db::insert('courses', [
-            'name' => 'PT类别B课', 'category_id' => 777, 'price' => 100, 'duration' => 60,
-            'total_lessons' => 10, 'status' => 1, 'tenant_id' => PT_TENANT, 'created_at' => date('Y-m-d H:i:s'),
-        ]);
-        $pkgA = (int)Db::insert('renewal_packages', ['name' => 'PT包A未分类', 'course_id' => $ptCourse['id'], 'lessons' => 5, 'price' => 50, 'status' => 1, 'tenant_id' => PT_TENANT]);
-        $pkgB = (int)Db::insert('renewal_packages', ['name' => 'PT包B类别777', 'course_id' => $courseB, 'lessons' => 6, 'price' => 60, 'status' => 1, 'tenant_id' => PT_TENANT]);
-        $pkgC = (int)Db::insert('renewal_packages', ['name' => 'PT包C未关联', 'course_id' => 0, 'lessons' => 7, 'price' => 70, 'status' => 1, 'tenant_id' => PT_TENANT]);
-        try {
-            // 未分类(0)：应含 A（主课未分类）与 C（未关联归未分类），不含 B
-            [, $h0] = http('GET', BASE . '/v2.php?_r=course&category_id=0&tenant=demo');
-            assert_true(str_contains($h0, 'PT包A未分类'), '未分类应含主课未分类的包');
-            assert_true(str_contains($h0, 'PT包C未关联'), '未关联课程的包应归未分类');
-            assert_false(str_contains($h0, 'PT包B类别777'), '未分类不应含类别777的包');
-            // 类别777：只含 B
-            [, $h7] = http('GET', BASE . '/v2.php?_r=course&category_id=777&tenant=demo');
-            assert_true(str_contains($h7, 'PT包B类别777'), '类别777应含其主课的包');
-            assert_false(str_contains($h7, 'PT包A未分类') && str_contains($h7, 'PT包C未关联'), '类别777不应含未分类包');
-            // 全部：三个都显示
-            [, $ha] = http('GET', BASE . '/v2.php?_r=course&tenant=demo');
-            assert_true(str_contains($ha, 'PT包A未分类') && str_contains($ha, 'PT包B类别777') && str_contains($ha, 'PT包C未关联'), '全部应显示所有续费包');
-        } finally {
-            Db::execute('DELETE FROM renewal_packages WHERE id IN (?,?,?)', [$pkgA, $pkgB, $pkgC]);
-            Db::execute('DELETE FROM courses WHERE id = ?', [$courseB]);
-        }
-    });
-
     test('HTTP：一课多师 v2 单一授课老师勾选组 —— 主讲自动推导 + 列表 chips + 回显 + 减员（2026-12-17）', function () use ($ptCourse) {
         $co1 = ptUser(2, ['real_name' => 'PT协讲丁']);
         $co2 = ptUser(2, ['real_name' => 'PT协讲戊']);
@@ -1099,62 +1071,6 @@ if ($serverUp) {
         assert_true($r2['success'], '戊销课应成功');
         [, $html4] = http('GET', BASE . '/v2.php?_r=course/records&teacher_id=' . $co2['id'] . '&tenant=demo');
         assert_true(str_contains($html4, '¥10/节'), '戊应按统一提成 10/节');
-    });
-
-    test('HTTP：老师候选按课程类别过滤（全量渲染+data-cat+JS 联动）（2026-12-17）', function () use ($ptCourse) {
-        Db::execute("DELETE FROM categories WHERE tenant_id = ? AND name LIKE 'PT类别%'", [PT_TENANT]);
-        $catA = (int)Db::insert('categories', ['tenant_id' => PT_TENANT, 'name' => 'PT类别甲', 'status' => 1]);
-        $tSame = ptUser(2, ['real_name' => 'PT类别内师']);
-        $tOther = ptUser(2, ['real_name' => 'PT类别外师']);
-        Db::execute('UPDATE users SET category_id = ? WHERE id = ?', [$catA, $tSame['id']]);
-        $course = ptCourse(['category_id' => $catA]);
-
-        // 服务端返回全部启用老师并携带 data-cat（显隐由前端 JS 联动，切类别实时重筛）
-        [, $html] = http('GET', BASE . '/v2.php?_r=course/edit/' . $course['id'] . '&tenant=demo');
-        assert_true(str_contains($html, 'PT类别内师') && str_contains($html, 'PT类别外师'), '全部老师应渲染');
-        assert_true((bool)preg_match('/data-cat="' . $catA . '"/', $html), '应携带类别 data-cat');
-        assert_true(str_contains($html, 'syncTeacherFilter'), '应含类别切换联动 JS');
-
-        // 已选老师（含类别外）回显勾选；保存语义不变
-        \Plugin\course\CourseTeacherService::saveCoTeachers((int)$course['id'], [(int)$tOther['id']], 0);
-        [, $html1] = http('GET', BASE . '/v2.php?_r=course/edit/' . $course['id'] . '&tenant=demo');
-        assert_true((bool)preg_match('/name="teacher_ids\[\]" value="' . $tOther['id'] . '" checked/', $html1), '已选类别外老师应回显勾选');
-        preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html1, $m);
-        [$code] = http('POST', BASE . '/v2.php?_r=course/edit/' . $course['id'] . '&tenant=demo', [
-            '_csrf' => $m[1], 'name' => $course['name'], 'price' => 10,
-            'teacher_ids' => [$tSame['id'], $tOther['id']], 'category_id' => $catA,
-        ]);
-        assert_same(302, $code, '保存应 302');
-        // 主讲 = 勾选中姓名序最前（PT类别内师 < PT类别外师），另一人进协讲表
-        assert_same((int)$tSame['id'], (int)Db::scalar('SELECT teacher_id FROM courses WHERE id = ' . $course['id']), '主讲应为姓名序最前者');
-        assert_same(
-            [(int)$tOther['id']],
-            array_map('intval', array_column(\Plugin\course\CourseTeacherService::coTeachers((int)$course['id']), 'id')),
-            '另一位应进协讲表'
-        );
-    });
-
-    test('HTTP：消课录入授课老师按课程类别过滤（2026-12-17 校长反馈初楷现朱老师）', function () use ($ptCourse) {
-        Db::execute("DELETE FROM categories WHERE tenant_id = ? AND name LIKE 'PT消课类别%'", [PT_TENANT]);
-        $catCalli = (int)Db::insert('categories', ['tenant_id' => PT_TENANT, 'name' => 'PT消课类别书法', 'status' => 1]);
-        $tCalli = ptUser(2, ['real_name' => 'PT消课书法师']);
-        $tEnglish = ptUser(2, ['real_name' => 'PT消课英语师']);
-        Db::execute('UPDATE users SET category_id = ? WHERE id = ?', [$catCalli, $tCalli['id']]);
-        Db::execute('UPDATE users SET category_id = ? WHERE id = ?', [$catCalli + 1000, $tEnglish['id']]); // 异类别
-        $course = ptCourse(['category_id' => $catCalli, 'name' => 'PT消课初楷']);
-
-        // 管理员进消课录入页：老师 option 带 data-cat、课程 option 带 data-category-id
-        [$code, $html] = http('GET', BASE . '/v2.php?_r=course/record-add&tenant=demo');
-        assert_same(200, $code, '消课录入页应 200');
-        assert_true((bool)preg_match('/data-cat="' . $catCalli . '"/', $html), '老师选项应带 data-cat');
-        assert_true((bool)preg_match('/data-category-id="' . $catCalli . '"/', $html), '课程选项应带 data-category-id');
-        // 服务端全量渲染（显隐由前端 JS 按所选课程类别联动），类别外老师保留在 HTML 但被 JS 隐藏
-        assert_true(str_contains($html, 'PT消课书法师') && str_contains($html, 'PT消课英语师'), '两套类别老师均应全量渲染供 JS 联动');
-        // 联动 JS 存在：按课程类别筛 + 选中老师不在可见集合自动切换 + option[hidden] 防御样式
-        assert_true(str_contains($html, 'syncTeacherByCourse'), '应含按课程类别筛选老师的联动函数');
-        assert_true(str_contains($html, 'data-category-id') && str_contains($html, "copt.getAttribute('data-category-id')"), '联动应读取课程类别');
-        assert_true(str_contains($html, 'curVisible') && str_contains($html, 'firstVisible'), '类别外选中老师应自动切到可见项');
-        assert_true(str_contains($html, 'option[hidden]{display:none!important;}'), '应有 option hidden 防御样式（防 §3.85d 覆盖坑）');
     });
 
     test('HTTP：课时备份导出签名旁路（无会话 403 / 带签名 200 xlsx）', function () use ($ptStudent, $ptCourse) {

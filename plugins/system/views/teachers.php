@@ -63,7 +63,6 @@ admin_layout_flash($flash);
 <div class="xk-page-head">
   <h1><i class="fa-solid fa-user-tie"></i>老师管理</h1>
   <div class="xk-page-actions">
-    <a class="xk-btn xk-btn-sm" href="<?= e(TenantResolver::url('system/categories')) ?>"><i class="fa-solid fa-tags"></i> 类别管理</a>
     <a class="xk-btn xk-btn-success xk-btn-sm" href="<?= e(TenantResolver::url('system/teachers/edit')) ?>"><i class="fa-solid fa-plus"></i> 添加老师</a>
   </div>
 </div>
@@ -77,13 +76,6 @@ admin_layout_flash($flash);
         <input type="text" name="search" placeholder="搜索姓名、手机号或用户名" value="<?= e($search) ?>">
         <?php if ($search !== ''): ?><a href="<?= e($base) ?>" class="tl-search-clear" title="清除搜索"><i class="fa-solid fa-xmark"></i></a><?php endif; ?>
       </div>
-      <select name="category_id" class="tl-cat-select" onchange="this.form.submit()" style="height:44px;border:1px solid #e2e8f0;border-radius:10px;padding:0 10px;font-size:14px;color:#334155;background:#fff;">
-        <option value="-1"<?= (int)($categoryId ?? -1) === -1 ? ' selected' : '' ?>>全部类别</option>
-        <option value="0"<?= (int)($categoryId ?? -1) === 0 ? ' selected' : '' ?>>未分类</option>
-        <?php foreach (($categoryOptions ?? []) as $c): ?>
-        <option value="<?= (int)$c['id'] ?>"<?= (int)($categoryId ?? -1) === (int)$c['id'] ? ' selected' : '' ?>><?= e((string)$c['name']) ?></option>
-        <?php endforeach; ?>
-      </select>
       <button type="submit" class="tl-search-btn">搜索</button>
     </form>
     <div class="tl-search-hint">字段：姓名 / 用户名 / 手机号 / 邮箱 / 入职时间</div>
@@ -122,7 +114,6 @@ admin_layout_flash($flash);
             <div class="tl-name"><?= e((string)$t['real_name']) ?></div>
             <div class="tl-meta">
               <span class="tl-username">@<?= e((string)$t['username']) ?></span>
-              <span class="tl-username"><i class="fa-solid fa-tag" style="font-size:11px;"></i> <?= e(($categoryMap ?? [])[(int)$t['category_id']] ?? '未分类') ?></span>
               <span class="tl-status <?= (int)$t['status'] === 1 ? 'active' : 'inactive' ?>"><?= (int)$t['status'] === 1 ? '启用' : '禁用' ?></span>
             </div>
           </div>
@@ -149,7 +140,6 @@ admin_layout_flash($flash);
   $perPage = $pages > 0 ? max(1, (int)ceil((int)$data['total'] / $pages)) : 15;
   xk_legacy_pagination((int)$data['total'], $page, $perPage, 'system/teachers', array_filter([
       'search' => $search !== '' ? $search : null,
-      'category_id' => (int)($categoryId ?? -1) >= 0 ? (int)$categoryId : null,
   ], static fn ($v) => $v !== null));
   ?>
 </div>

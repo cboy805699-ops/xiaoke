@@ -704,10 +704,9 @@ final class CourseRecordController
                 [$uid]
             );
         } else {
-            // 2026-12-17 老师下拉按课程类别过滤（同课程管理页 §3.85 口径）：带出 category_id 供前端实时筛选
-            // 阶段2 多校区：先校区（本校老师）再类别（前端 JS），两层过滤叠加
+            // 2026-12-17 课程分类整体下线：老师下拉不再按课程类别过滤，返回全部本校启用老师
             $teachers = Db::select(
-                'SELECT id, real_name, category_id FROM users WHERE role = ? AND status = 1' . R::tenantAnd()
+                'SELECT id, real_name FROM users WHERE role = ? AND status = 1' . R::tenantAnd()
                 . \Plugin\system\CampusScope::and() . ' ORDER BY real_name',
                 [R::ROLE_TEACHER]
             );

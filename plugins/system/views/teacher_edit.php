@@ -90,16 +90,6 @@ admin_layout_flash($flash);
             <?php endif; ?>
 
             <div class="te-field">
-                <label class="te-label" for="te_category">任教类别</label>
-                <select class="te-select" id="te_category" name="category_id">
-                    <option value="0"<?= (int)($teacher['category_id'] ?? 0) === 0 ? ' selected' : '' ?>>未分类</option>
-                    <?php foreach (($categoryOptions ?? []) as $c): ?>
-                    <option value="<?= (int)$c['id'] ?>"<?= (int)($teacher['category_id'] ?? 0) === (int)$c['id'] ? ' selected' : '' ?>><?= e((string)$c['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div class="te-field">
                 <label class="te-label" for="te_status">状态</label>
                 <select class="te-select" id="te_status" name="status">
                     <option value="1" <?= (int)($teacher['status'] ?? 1) === 1 ? 'selected' : '' ?>>启用</option>

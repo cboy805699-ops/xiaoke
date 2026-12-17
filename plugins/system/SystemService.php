@@ -331,9 +331,8 @@ final class SystemService
 
     // ================= 教师管理 =================
 
-    public static function teachers(string $search, int $page, int $categoryId = -1): array
+    public static function teachers(string $search, int $page): array
     {
-        \Plugin\system\CategoryService::ensureSchema(); // 兜底：users.category_id 列存在（幂等）
         $page = max(1, $page);
         $perPage = 15;
         $offset = ($page - 1) * $perPage;
@@ -347,14 +346,9 @@ final class SystemService
             $params[] = "%{$search}%";
             $params[] = "%{$search}%";
         }
-        // 2026-12-16 类别筛选：-1=全部；0=未分类；>0=指定类别（含停用类别的历史归属）
-        if ($categoryId >= 0) {
-            $where .= ' AND category_id = ?';
-            $params[] = $categoryId;
-        }
         $total = (int)Db::scalar("SELECT COUNT(*) FROM users {$where}", $params);
         $rows = Db::select(
-            "SELECT id, username, real_name, phone, email, status, created_at, category_id FROM users {$where} ORDER BY created_at DESC LIMIT {$offset}, {$perPage}",
+            "SELECT id, username, real_name, phone, email, status, created_at FROM users {$where} ORDER BY created_at DESC LIMIT {$offset}, {$perPage}",
             $params
         );
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => max(1, (int)ceil($total / $perPage))];
@@ -390,14 +384,6 @@ final class SystemService
         $phone = trim((string)($post['phone'] ?? ''));
         $email = trim((string)($post['email'] ?? ''));
         $status = (int)($post['status'] ?? 1);
-        // 2026-12-16 任教类别（单选）：0=未分类；非0必须是本租户存在的类别（停用类别也允许保留/选择历史归属）
-        $categoryId = (int)($post['category_id'] ?? 0);
-        if ($categoryId < 0) {
-            $categoryId = 0;
-        }
-        if ($categoryId > 0 && \Plugin\system\CategoryService::get($categoryId) === null) {
-            return '所选类别不存在';
-        }
 
         if ($username === '' && $id <= 0) {
             return '请输入用户名';
@@ -436,7 +422,6 @@ final class SystemService
                 'phone' => $phone !== '' ? $phone : null,
                 'email' => $email !== '' ? $email : null,
                 'status' => $status,
-                'category_id' => $categoryId,
             ];
             if ($password !== '') {
                 $data['password'] = password_hash($password, PASSWORD_DEFAULT);
@@ -459,7 +444,6 @@ final class SystemService
             'email' => $email !== '' ? $email : null,
             'role' => self::ROLE_TEACHER,
             'status' => $status,
-            'category_id' => $categoryId,
             'tenant_id' => self::tid(),
             // 多校区隔离（阶段2 写入侧）：新老师归属当前校区（总校视图=总校 ID）
             'campus_id' => CampusScope::writeCampus(),
