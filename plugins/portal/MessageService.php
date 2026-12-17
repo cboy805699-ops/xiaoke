@@ -475,16 +475,33 @@ final class MessageService
         ) > 0;
     }
 
+    /** 学生可见通知口径：本校 + 本租户总校广播 + 历史 campus_id=0 广播 */
+    private static function noticeCampusAnd(string $alias, int $studentId): string
+    {
+        $cu = (int)Db::scalar('SELECT campus_id FROM users WHERE id = ?', [$studentId]);
+        // 总校广播（总校长发布落 is_head 总校 ID）须送达全部分校学生；此处直接查总校，
+        // 不经 CampusScope::writeCampus()（其在分校会话下返回本校，语义不同）
+        $tid = TenantResolver::id();
+        $head = (int)Db::scalar('SELECT id FROM tenant_campuses WHERE is_head = 1 AND status = 1'
+            . ($tid > 0 ? ' AND tenant_id = ' . $tid : '') . ' LIMIT 1');
+        $ors = "{$alias}.campus_id = 0 OR {$alias}.campus_id = {$cu}";
+        if ($head > 0 && $head !== $cu) {
+            $ors .= " OR {$alias}.campus_id = {$head}";
+        }
+        return " AND ({$ors})";
+    }
+
     public static function notices(int $studentId): array
     {
         if (!self::hasRecharge($studentId)) {
             return [];
         }
+        $cn = self::noticeCampusAnd('n', $studentId);
         return Db::select(
             "SELECT n.*, CASE WHEN r.id IS NOT NULL THEN 1 ELSE 0 END AS is_read, r.read_at
              FROM class_notices n
              LEFT JOIN notice_reads r ON n.id = r.notice_id AND r.student_id = ?
-             WHERE n.status = 1" . self::tenantAnd('n') . " ORDER BY n.is_top DESC, n.created_at DESC",
+             WHERE n.status = 1" . self::tenantAnd('n') . "{$cn} ORDER BY n.is_top DESC, n.created_at DESC",
             [$studentId]
         );
     }
@@ -494,8 +511,9 @@ final class MessageService
         if (!self::hasRecharge($studentId)) {
             return [];
         }
+        $cn = self::noticeCampusAnd('n', $studentId);
         $rows = Db::select(
-            "SELECT n.* FROM class_notices n WHERE n.status = 1 AND n.is_top = 1" . self::tenantAnd('n')
+            "SELECT n.* FROM class_notices n WHERE n.status = 1 AND n.is_top = 1" . self::tenantAnd('n') . "{$cn}"
                 . " AND NOT EXISTS (SELECT 1 FROM notice_reads nr WHERE nr.notice_id = n.id AND nr.student_id = ?" . self::tenantAnd('nr') . ")"
                 . " ORDER BY n.created_at DESC",
             [$studentId]

@@ -16,6 +16,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 require dirname(__DIR__) . '/src/Core/Autoloader.php';
 (new App\Core\Autoloader(dirname(__DIR__)))->register();
+require dirname(__DIR__) . '/src/helpers.php'; // 全局函数（e() 等），生产入口加载而测试引导此前缺失
 
 use App\Auth\Session;
 use App\Core\Db;
@@ -52,6 +53,7 @@ $GLOBALS['__P12_TEACHER_IDS'] = [];
 $GLOBALS['__P12_SUB_IDS'] = [];
 $GLOBALS['__P12_MC_IDS'] = [];
 $GLOBALS['__P12_CHECKIN_IDS'] = [];
+$GLOBALS['__P12_NOTICE_IDS'] = [];
 $GLOBALS['__P12_SESSION_CAMPUS'] = $originalCampus = Session::get('campus_id', null);
 $GLOBALS['__P12_SESSION_USER'] = $originalUser = Session::get('user_id', null);
 $GLOBALS['__P12_SESSION_ROLE'] = $originalRole = Session::get('role', null);
@@ -88,6 +90,11 @@ register_shutdown_function(function () use ($originalCampus, $originalUser, $ori
     $kcids = implode(',', $GLOBALS['__P12_COURSE_IDS'] ?? [0]);
     if ($kcids !== '0') {
         Db::execute("DELETE FROM courses WHERE id IN ({$kcids})");
+    }
+    $nIds = implode(',', $GLOBALS['__P12_NOTICE_IDS'] ?? [0]);
+    if ($nIds !== '0' && $nIds !== '') {
+        Db::execute("DELETE FROM notice_reads WHERE notice_id IN ({$nIds})");
+        Db::execute("DELETE FROM class_notices WHERE id IN ({$nIds})");
     }
     if ($cids !== '0') {
         Db::execute("DELETE FROM tenant_campuses WHERE id IN ({$cids})");
@@ -793,5 +800,93 @@ if ($serverUp) {
         assert_true(str_contains($htmlH, 'P12打卡分校任务') && str_contains($htmlH, 'P12打卡总校任务'), '总校长打卡列表应含两校区任务');
     });
 }
+
+// ================= 二期A：班级通知分校化（class_notices + campus_id） =================
+
+test('二期A 班级通知：写入落操作者校区，管理列表按校区隔离，跨校管理被拒', function (): void {
+    // 总校视图写入走 writeCampus()（租户真实总校 is_head=1 LIMIT 1），故此处取真实总校而非自建
+    $head = (int)Db::scalar('SELECT id FROM tenant_campuses WHERE tenant_id = ? AND is_head = 1 AND status = 1 LIMIT 1', [PT_TENANT]);
+    assert_true($head > 0, 'demo 租户应存在总校');
+    $branch = p12Campus('通知支');
+    Session::set('role', 3);
+    $CAS = '\Plugin\portal\ContentAdminService';
+
+    // 分校校长发通知 → 落分校
+    Session::set('campus_id', $branch);
+    $err = $CAS::noticeSave(['title' => 'P12分校通知', 'content' => '分校内容', 'status' => '1']);
+    assert_same('', $err, '分校通知应发布成功');
+    $nBranch = (int)Db::scalar("SELECT id FROM class_notices WHERE tenant_id = ? AND title = 'P12分校通知'", [PT_TENANT]);
+    assert_true($nBranch > 0, '分校通知应落库');
+    $GLOBALS['__P12_NOTICE_IDS'][] = $nBranch;
+    assert_same($branch, (int)Db::scalar('SELECT campus_id FROM class_notices WHERE id = ?', [$nBranch]), '分校通知应落分校 campus_id');
+
+    // 总校长发通知 → 落总校（广播口径）
+    Session::set('campus_id', 0);
+    $err = $CAS::noticeSave(['title' => 'P12总校通知', 'content' => '总校广播', 'status' => '1']);
+    assert_same('', $err, '总校通知应发布成功');
+    $nHead = (int)Db::scalar("SELECT id FROM class_notices WHERE tenant_id = ? AND title = 'P12总校通知'", [PT_TENANT]);
+    $GLOBALS['__P12_NOTICE_IDS'][] = $nHead;
+    assert_same($head, (int)Db::scalar('SELECT campus_id FROM class_notices WHERE id = ?', [$nHead]), '总校通知应落总校 campus_id');
+
+    // 管理列表：分校只见本校；总校长全见
+    Session::set('campus_id', $branch);
+    $namesB = array_column($CAS::noticeList(), 'title');
+    assert_true(in_array('P12分校通知', $namesB, true), '分校通知列表应含本校通知');
+    assert_false(in_array('P12总校通知', $namesB, true), '分校通知列表不应含总校通知');
+    Session::set('campus_id', 0);
+    $namesH = array_column($CAS::noticeList(), 'title');
+    assert_true(in_array('P12分校通知', $namesH, true) && in_array('P12总校通知', $namesH, true), '总校长通知列表应含两校区');
+
+    // 跨校管理守卫（同语义 assertVisible）
+    Session::set('campus_id', $branch);
+    assert_false(CS::assertVisible('class_notices', $nHead), '分校删除总校通知应被拒');
+    assert_true(CS::assertVisible('class_notices', $nBranch), '分校管理本校通知应放行');
+    Session::set('campus_id', 0);
+    assert_true(CS::assertVisible('class_notices', $nHead), '总校长管理总校通知应放行');
+});
+
+test('二期A 班级通知：学生只看本校+总校广播，不见他校定向通知', function (): void {
+    // 总校长发布的通知经 writeCampus() 落租户真实总校，此处用真实总校模拟
+    $head = (int)Db::scalar('SELECT id FROM tenant_campuses WHERE tenant_id = ? AND is_head = 1 AND status = 1 LIMIT 1', [PT_TENANT]);
+    assert_true($head > 0, 'demo 租户应存在总校');
+    $branch = p12Campus('通知学生支');
+    $sHead = p12Student($head, 'P12通知总校生');
+    $sBranch = p12Student($branch, 'P12通知分校生');
+    // 报课（hasRecharge 前置：grantCourseHours 要求课程真实存在，course_id=0 会被静默拒绝）
+    Session::set('role', 3);
+    $courseH = p12Course($head);
+    $courseB = p12Course($branch);
+    foreach ([[$sHead, $head, $courseH['id']], [$sBranch, $branch, $courseB['id']]] as [$stu, $cid, $cou]) {
+        Session::set('campus_id', $cid);
+        \Plugin\portal\MessageService::grantCourseHours([
+            'student_id' => $stu['id'], 'course_id' => $cou, 'hours' => 5.0, 'amount' => 0,
+            'operator_id' => 999, 'remark' => 'P12通知准备', 'course_name' => 'P12通知课程',
+            'notify_student' => false, 'notify_teacher' => false,
+        ]);
+    }
+    // 直插三条通知：分校定向(置顶) / 总校定向(置顶) / 历史广播(0)
+    // unreadNotices 仅取 is_top=1 且未读，故前两条置顶以覆盖未读口径
+    $nB = Db::insert('class_notices', ['title' => 'P12支定向', 'content' => '', 'status' => 1, 'is_top' => 1,
+        'created_at' => date('Y-m-d H:i:s'), 'tenant_id' => PT_TENANT, 'campus_id' => $branch]);
+    $nH = Db::insert('class_notices', ['title' => 'P12总定向', 'content' => '', 'status' => 1, 'is_top' => 1,
+        'created_at' => date('Y-m-d H:i:s'), 'tenant_id' => PT_TENANT, 'campus_id' => $head]);
+    $nZ = Db::insert('class_notices', ['title' => 'P12广播0', 'content' => '', 'status' => 1, 'is_top' => 0,
+        'created_at' => date('Y-m-d H:i:s'), 'tenant_id' => PT_TENANT, 'campus_id' => 0]);
+    $GLOBALS['__P12_NOTICE_IDS'] = array_merge($GLOBALS['__P12_NOTICE_IDS'] ?? [], [$nB, $nH, $nZ]);
+
+    $MS = '\Plugin\portal\MessageService';
+    $tB = array_column($MS::notices((int)$sBranch['id']), 'title');
+    assert_true(in_array('P12支定向', $tB, true), '分校学生应见本校定向通知');
+    assert_true(in_array('P12总定向', $tB, true), '分校学生应见总校广播通知');
+    assert_true(in_array('P12广播0', $tB, true), '分校学生应见历史广播通知');
+    $tH = array_column($MS::notices((int)$sHead['id']), 'title');
+    assert_true(in_array('P12总定向', $tH, true) && in_array('P12广播0', $tH, true), '总校学生应见总校定向与广播');
+    assert_false(in_array('P12支定向', $tH, true), '总校学生不应见分校定向通知');
+    // 未读接口同口径（仅置顶未读）：分校未读应含本校定向与总校广播
+    $uB = array_column($MS::unreadNotices((int)$sBranch['id']), 'title');
+    assert_true(in_array('P12支定向', $uB, true), '分校未读应含本校定向');
+    assert_true(in_array('P12总定向', $uB, true), '分校未读应含总校广播');
+    assert_false(in_array('P12支定向', array_column($MS::unreadNotices((int)$sHead['id']), 'title'), true), '总校未读不应含分校定向');
+});
 
 exit(run());

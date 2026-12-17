@@ -54,8 +54,11 @@ final class PortalController
             $videos = [];
         }
         try {
+            // 门户首页为对外公开页：仅展示总校广播（历史 campus_id=0 与本租户总校发的通知）
+            $headId = \Plugin\system\CampusScope::writeCampus();
+            $noticeCampus = " AND (campus_id = 0 OR campus_id = {$headId})";
             $allClassNotices = Db::select(
-                "SELECT id, title, content, created_at FROM class_notices WHERE status = 1{$tenantAnd} ORDER BY is_top DESC, created_at DESC"
+                "SELECT id, title, content, created_at FROM class_notices WHERE status = 1{$tenantAnd}{$noticeCampus} ORDER BY is_top DESC, created_at DESC"
             ) ?: [];
         } catch (\Throwable $e) {
             $allClassNotices = [];

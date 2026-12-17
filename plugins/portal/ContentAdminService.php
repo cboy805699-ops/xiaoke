@@ -313,18 +313,19 @@ final class ContentAdminService
 
     /* ================= 班级通知（class_notices / notice_reads） ================= */
 
-    /** 等价旧 notice_list 列表：read_count + total_students（学生数统计带租户，catch 回退） */
+    /** 等价旧 notice_list 列表：read_count + total_students（学生数统计带租户，catch 回退）；分校只看本校通知 */
     public static function noticeList(): array
     {
         $ts = self::tenantAnd();
         $tn = self::tenantAnd('n');
+        $cn = \Plugin\system\CampusScope::and('n');
         try {
             return Db::select(
                 "SELECT n.*,
                         (SELECT COUNT(*) FROM notice_reads WHERE notice_id = n.id{$ts}) AS read_count,
                         (SELECT COUNT(*) FROM users WHERE role = 1 AND status = 1{$ts}) AS total_students
                  FROM class_notices n
-                 WHERE 1=1{$tn}
+                 WHERE 1=1{$tn}{$cn}
                  ORDER BY n.is_top DESC, n.created_at DESC"
             );
         } catch (\Throwable $e) {
@@ -332,7 +333,7 @@ final class ContentAdminService
                 "SELECT n.*, 0 AS read_count,
                         (SELECT COUNT(*) FROM users WHERE role = 1 AND status = 1{$ts}) AS total_students
                  FROM class_notices n
-                 WHERE 1=1{$tn}
+                 WHERE 1=1{$tn}{$cn}
                  ORDER BY n.is_top DESC, n.created_at DESC"
             );
         }
@@ -351,6 +352,7 @@ final class ContentAdminService
         }
 
         if ($noticeId > 0) {
+            \Plugin\system\CampusScope::guard('class_notices', $noticeId);
             Db::update('class_notices', [
                 'title' => $title,
                 'content' => $content,
@@ -367,6 +369,7 @@ final class ContentAdminService
                 'is_top' => $isTop,
                 'created_at' => date('Y-m-d H:i:s'),
                 'tenant_id' => self::tid(),
+                'campus_id' => \Plugin\system\CampusScope::writeCampus(),
             ]);
             self::flashSet('success', '通知已发布');
         }
@@ -379,6 +382,7 @@ final class ContentAdminService
         if ($noticeId <= 0) {
             return;
         }
+        \Plugin\system\CampusScope::guard('class_notices', $noticeId);
         Db::execute('DELETE FROM class_notices WHERE id = ?', [$noticeId]);
         Db::execute('DELETE FROM notice_reads WHERE notice_id = ?', [$noticeId]);
         self::flashSet('success', '通知已删除');
@@ -389,6 +393,7 @@ final class ContentAdminService
         if ($noticeId <= 0) {
             return;
         }
+        \Plugin\system\CampusScope::guard('class_notices', $noticeId);
         Db::update('class_notices', ['is_top' => $isTop], 'id = ?', [$noticeId]);
         self::flashSet('success', $isTop ? '已置顶' : '已取消置顶');
     }
@@ -398,6 +403,7 @@ final class ContentAdminService
         if ($noticeId <= 0) {
             return;
         }
+        \Plugin\system\CampusScope::guard('class_notices', $noticeId);
         Db::update('class_notices', ['status' => $status], 'id = ?', [$noticeId]);
         self::flashSet('success', $status ? '通知已启用' : '通知已禁用');
     }

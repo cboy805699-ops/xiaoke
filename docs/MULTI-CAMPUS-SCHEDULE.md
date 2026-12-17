@@ -139,6 +139,14 @@
 > - **口径说明**：充值/退费流水在 `course_records`（record_type=2/3），`recharge_records` 属支付域（user_id、无 campus_id）不参与统计隔离；`student_points`/`mc_records` 等学生维度衍生表已在清理脚本中按学生 ID 扫除。
 > - **多校区改造阶段1~6 全部完工**：后续观察项（commissions/referrals 市场域保持租户级、class_notices 二期加 campus_id、公开预约表单分校专属化）见阶段5 记录。
 
+> **二期A 完工记录（2026-12-17）——班级通知分校化**：
+> - **勘误**：`class_notices` 表**已有 `campus_id` 列**（历史行 campus_id=0），阶段5 登记「无列需二期加列」有误；二期A 直接利用现有列，**零 DDL**。
+> - **改造范围（4 文件 +129/−7）**：`CampusScope` assertVisible 白名单加 `class_notices`；`ContentAdminService` 列表双分支加 `CampusScope::and('n')` 严格隔离、写入落 `writeCampus()`、noticeSave(update)/Delete/ToggleTop/ToggleStatus 四处加 `guard`；`MessageService` 新增 `noticeCampusAnd()` 接入 notices/unreadNotices；`PortalController::home()` 门户公开页仅展示总校广播（campus_id=0 或本租户总校）。
+> - **口径裁决**：管理端=严格校区隔离（分校只见本校、总校长全见）；学生端=广播语义（本校 + 总校广播 + 历史 campus_id=0），总校长发布的通知落总校 ID、送达全部分校学生；公开门户首页=仅总校广播。
+> - **测试中发现并修复的真 bug**：`noticeCampusAnd` 初版 SQL 漏总校 ID 分支（`campus_id = 0 OR campus_id = 本校`），总校广播无法送达分校学生，与设计口径不符——p12 新用例抓出后已补 `OR campus_id = {总校ID}`。
+> - **验收**：p12 校区专项 **24/24 全绿**（新增 2 条二期A 用例：管理端写入归属/列表隔离/assertVisible 三向守卫 + 学生端广播口径/notices/unreadNotices）；13 套全量回归全绿（`d1_acceptance` C-1/C-3 仍为 demo 库缺支付凭证既有基线）；shutdown 清理零残留（P12 通知 0、notice_reads 无孤儿）。测试引导补载 `src/helpers.php`（全局 `e()` 此前缺失）。
+
+
 ## 八、风险登记（PM 持续跟踪）
 
 | 风险 | 影响 | 对策 |
