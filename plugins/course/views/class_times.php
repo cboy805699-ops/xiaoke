@@ -38,6 +38,9 @@ student_admin_flash($flash);
 /* gray 按钮与背景太融合（2026-12-17 用户反馈）：页内加浅灰底+深边框，悬停加深 */
 .panel button.gray { background: #f1f5f9; border-color: #94a3b8; color: #475569; }
 .panel button.gray:hover { background: #e2e8f0; color: #1e293b; border-color: #64748b; }
+/* 「禁用」（关闭时段）按钮仍不够醒目（2026-12-17 用户二次反馈）：深灰实底白字，与红色「删除」区分 */
+.panel button.ctl-toggle-btn { background: #475569; border-color: #475569; color: #fff; }
+.panel button.ctl-toggle-btn:hover { background: #334155; border-color: #334155; color: #fff; }
 </style>
 <?php if ($error): ?>
 <div class="flash error"><?= e($error) ?></div>
@@ -167,7 +170,7 @@ foreach ($groupedTimes as $daySlots) {
           <input type="hidden" name="action" value="toggle">
           <input type="hidden" name="id" value="<?= $slotId ?>">
           <input type="hidden" name="status" value="<?= (int)$ct['status'] === 1 ? 0 : 1 ?>">
-          <button type="submit" class="<?= (int)$ct['status'] === 1 ? 'gray' : '' ?>"><?= (int)$ct['status'] === 1 ? '禁用' : '启用' ?></button>
+          <button type="submit" class="ctl-toggle-btn<?= (int)$ct['status'] === 1 ? ' gray' : '' ?>"><?= (int)$ct['status'] === 1 ? '禁用' : '启用' ?></button>
         </form>
         <form method="POST" action="<?= e($actionUrl) ?>" style="display:inline" onsubmit="return confirm('确定删除？')">
           <?= Csrf::field() ?>
