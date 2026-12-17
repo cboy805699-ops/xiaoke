@@ -124,29 +124,20 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
             </div>
 
             <div class="ce-field">
-                <label class="ce-label">主讲老师</label>
-                <select name="teacher_id" class="ce-select">
-                    <option value="0">请选择老师</option>
-                    <?php foreach ($teachers as $teacher): ?>
-                    <option value="<?= (int)$teacher['id'] ?>" <?= (int)$values['teacher_id'] === (int)$teacher['id'] ? 'selected' : '' ?>>
-                        <?= $e($teacher['real_name']) ?>
-                    </option>
+                <label class="ce-label">授课老师</label>
+                <?php if (($teachers ?? []) === []): ?>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 暂无可用老师，请先到「老师管理」添加</span>
+                <?php else: ?>
+                <div class="ce-teachers">
+                    <?php foreach ($teachers as $teacher): $tid = (int)$teacher['id']; ?>
+                    <label class="ce-teacher-item">
+                        <input type="checkbox" name="teacher_ids[]" value="<?= $tid ?>" <?= in_array($tid, $teacherAllIds ?? [], true) ? 'checked' : '' ?>>
+                        <span><?= $e((string)$teacher['real_name']) ?></span>
+                    </label>
                     <?php endforeach; ?>
-                </select>
-                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 多位老师共授一门课时：这里选主讲，其余老师加到下方「协同授课」；每节课实际由谁上课，在消课录入时选择并计入其人效</span>
-            </div>
-
-            <div class="ce-field">
-                <label class="ce-label">协同授课老师（可多选，可选）</label>
-                <select name="teacher_ids[]" class="ce-select" multiple size="4" style="height:auto;">
-                    <?php foreach ($teachers as $teacher): ?>
-                    <?php if ((int)$teacher['id'] === (int)$values['teacher_id']) { continue; } ?>
-                    <option value="<?= (int)$teacher['id'] ?>" <?= in_array((int)$teacher['id'], $coTeacherIds ?? [], true) ? 'selected' : '' ?>>
-                        <?= $e($teacher['real_name']) ?>
-                    </option>
-                    <?php endforeach; ?>
-                </select>
-                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 按住 Ctrl/Command 可多选；选中的老师会显示在课程卡片上</span>
+                </div>
+                <?php endif; ?>
+                <span class="ce-hint"><i class="fa-solid fa-circle-info"></i> 勾选所有上这门课的老师；排最前的授课老师默认为主讲（消课时默认选中），每节课可单独更换老师，老师休息时可由其他授课老师代上</span>
             </div>
 
             <div class="ce-field">
@@ -174,6 +165,30 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
         </div>
     </form>
 </div>
+
+<style>
+/* 2026-12-17 一课多师 v2：授课老师勾选组 */
+.ce-teachers { display: flex; flex-wrap: wrap; gap: 8px; }
+.ce-teacher-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border: 1px solid var(--xk-border, #e2e8f0);
+    border-radius: 999px; background: var(--xk-surface, #fff);
+    cursor: pointer; font-size: 13px; color: var(--xk-text, #334155);
+    transition: border-color .15s, background .15s; user-select: none;
+}
+.ce-teacher-item:hover { border-color: var(--xk-success, #059669); }
+.ce-teacher-item:has(input:checked) {
+    border-color: var(--xk-success, #059669);
+    background: color-mix(in srgb, var(--xk-success, #059669) 10%, transparent);
+    color: var(--xk-success-deep, #047857); font-weight: 600;
+}
+.ce-teacher-item input[type="checkbox"] { accent-color: var(--xk-success, #059669); margin: 0; }
+.ce-primary-tag {
+    display: inline-block; margin-left: 2px; padding: 1px 7px;
+    font-size: 11px; font-weight: 600; line-height: 1.5;
+    border-radius: 999px; color: #fff; background: var(--xk-success, #059669);
+}
+</style>
 
 <script>
 (function () {
@@ -218,6 +233,30 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
         if (n) n.disabled = isActivity;
         if (pkgLessons) pkgLessons.disabled = !isActivity;
     });
+
+    // 2026-12-17 一课多师 v2：主讲徽标跟随「显示序第一个勾选的老师」（与服务端推导规则一致）
+    var tItems = Array.prototype.slice.call(document.querySelectorAll('.ce-teacher-item'));
+    function syncPrimary() {
+        var marked = false;
+        tItems.forEach(function (item) {
+            var box = item.querySelector('input[type="checkbox"]');
+            var tag = item.querySelector('.ce-primary-tag');
+            var isPrimary = !marked && box && box.checked;
+            if (tag) tag.remove();
+            if (isPrimary) {
+                var s = document.createElement('span');
+                s.className = 'ce-primary-tag';
+                s.textContent = '主讲';
+                item.appendChild(s);
+                marked = true;
+            }
+        });
+    }
+    tItems.forEach(function (item) {
+        var box = item.querySelector('input[type="checkbox"]');
+        if (box) box.addEventListener('change', syncPrimary);
+    });
+    syncPrimary();
 })();
 </script>
 

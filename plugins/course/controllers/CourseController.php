@@ -221,10 +221,13 @@ final class CourseController
                 'SELECT id, real_name FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? ORDER BY real_name',
                 [TenantResolver::id()]
             ),
-            // 2026-12-17 一课多师：协讲回显（编辑时已选名单）
-            'coTeacherIds' => $course !== null
-                ? array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
-                : [],
+            // 2026-12-17 一课多师 v2（单一授课老师勾选组）：回显 = 主讲 ∪ 协讲；校验失败回显本次勾选
+            'teacherAllIds' => $course !== null
+                ? array_values(array_merge(
+                    array_filter([(int)($course['teacher_id'] ?? 0)]),
+                    array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
+                ))
+                : array_map('intval', (array)$req->input('teacher_ids', [])),
             'categoryOptions' => \Plugin\system\CategoryService::active(),
             'action' => $this->url($course === null ? 'create' : 'edit/' . $course['id']),
         ]));
@@ -241,6 +244,31 @@ final class CourseController
         if ($categoryId < 0) {
             $categoryId = 0;
         }
+        // 2026-12-17 一课多师 v2（校长裁定）：单一「授课老师」勾选组——
+        // 主讲 = 勾选中按姓名序最前一位（仅用于默认显示/通知），其余全部进协讲关联表；
+        // 未勾任何老师 = 课程无老师（teacher_id 置空，同旧版可不选）。
+        $teacherIds = [];
+        foreach ((array)$req->input('teacher_ids', []) as $tid) {
+            $tid = (int)$tid;
+            if ($tid > 0 && !in_array($tid, $teacherIds, true)) {
+                $teacherIds[] = $tid;
+            }
+        }
+        $primaryId = 0;
+        if ($teacherIds !== []) {
+            $in = implode(',', array_fill(0, count($teacherIds), '?'));
+            foreach (
+                Db::select(
+                    "SELECT id FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? AND id IN ($in) ORDER BY real_name",
+                    array_merge([$tenantId], $teacherIds)
+                ) as $row
+            ) {
+                if (in_array((int)$row['id'], $teacherIds, true)) {
+                    $primaryId = (int)$row['id'];
+                    break;
+                }
+            }
+        }
         $values = [
             'name'                 => trim((string)$req->input('name', '')),
             'description'          => trim((string)$req->input('description', '')),
@@ -249,7 +277,7 @@ final class CourseController
             'duration'             => max(1, (int)$req->input('duration', 45)),
             'total_lessons'        => max(0, (int)$req->input('total_lessons', 0)),
             'course_type'          => $courseType === 2 ? 2 : 1,
-            'teacher_id'           => (int)$req->input('teacher_id', 0) ?: null,
+            'teacher_id'           => $primaryId ?: null,
             'commission_per_lesson'=> max(0.0, (float)$req->input('commission_per_lesson', 0)),
             'status'               => (int)$req->input('status', 1) === 0 ? 0 : 1,
             'category_id'          => $categoryId,
@@ -278,19 +306,11 @@ final class CourseController
 
         if ($course === null) {
             $newId = (int)Db::insert('courses', $values + ['tenant_id' => $tenantId]);
-            // 2026-12-17 一课多师：协讲名单（主讲自动剔除，空数组=无协讲）
-            \Plugin\course\CourseTeacherService::saveCoTeachers(
-                $newId,
-                (array)$req->input('teacher_ids', []),
-                (int)$values['teacher_id']
-            );
+            // 2026-12-17 一课多师 v2：协讲 = 勾选组 − 主讲（服务层自动剔除主讲/去重）
+            \Plugin\course\CourseTeacherService::saveCoTeachers($newId, $teacherIds, $primaryId);
         } else {
             Db::update('courses', $values, 'id = ? AND tenant_id = ?', [(int)$course['id'], $tenantId]);
-            \Plugin\course\CourseTeacherService::saveCoTeachers(
-                (int)$course['id'],
-                (array)$req->input('teacher_ids', []),
-                (int)$values['teacher_id']
-            );
+            \Plugin\course\CourseTeacherService::saveCoTeachers((int)$course['id'], $teacherIds, $primaryId);
         }
         Response::redirect($this->url());
     }

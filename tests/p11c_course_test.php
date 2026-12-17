@@ -985,38 +985,44 @@ if ($serverUp) {
         }
     });
 
-    test('HTTP：一课多师 编辑保存协讲 + 列表 chips + 回显 + 减员生效（2026-12-17）', function () use ($ptCourse, $ptTeacher) {
+    test('HTTP：一课多师 v2 单一授课老师勾选组 —— 主讲自动推导 + 列表 chips + 回显 + 减员（2026-12-17）', function () use ($ptCourse) {
         $co1 = ptUser(2, ['real_name' => 'PT协讲丁']);
         $co2 = ptUser(2, ['real_name' => 'PT协讲戊']);
         [$code, $html] = http('GET', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo');
         assert_same(200, $code, '编辑页应 200');
         assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '编辑页应含 csrf');
-        assert_true(str_contains($html, '协同授课老师'), '编辑页应含协同授课字段');
-        assert_true(str_contains($html, 'name="teacher_ids[]"'), '应有协讲多选控件');
+        assert_true(str_contains($html, '授课老师'), '编辑页应含授课老师勾选组');
+        assert_true(str_contains($html, 'name="teacher_ids[]" type="checkbox"') || substr_count($html, 'name="teacher_ids[]"') > 1, '应为复选框组');
 
-        // 保存：主讲 + 两名协讲
+        // 保存：勾选丁+戊（无旧主讲）→ 主讲=real_name 序最前者，另一人为协讲
+        $expPrimary = (int)Db::scalar('SELECT id FROM users WHERE id IN (' . $co1['id'] . ',' . $co2['id'] . ') ORDER BY real_name LIMIT 1');
         [$code] = http('POST', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo', [
-            '_csrf' => $m[1], 'name' => $ptCourse['name'], 'price' => 10, 'teacher_id' => $ptTeacher['id'],
+            '_csrf' => $m[1], 'name' => $ptCourse['name'], 'price' => 10,
             'teacher_ids' => [$co1['id'], $co2['id']],
         ]);
         assert_same(302, $code, '编辑保存应 302');
-        assert_same([$co1['id'], $co2['id']], array_column(\Plugin\course\CourseTeacherService::coTeachers((int)$ptCourse['id']), 'id'), '协讲应保存');
+        assert_same($expPrimary, (int)Db::scalar('SELECT teacher_id FROM courses WHERE id=' . $ptCourse['id']), '主讲应自动=姓名序最前勾选者');
+        $coRows = \Plugin\course\CourseTeacherService::coTeachers((int)$ptCourse['id']);
+        assert_same(1, count($coRows), '另一人应进协讲');
+        assert_true(in_array($expPrimary === (int)$co1['id'] ? (int)$co2['id'] : (int)$co1['id'], array_map('intval', array_column($coRows, 'id')), true), '协讲应为另一人');
 
-        // 列表渲染：主讲 chip + 两个协讲 chip
+        // 列表渲染：两人 chips 都显示
         [, $htmlList] = http('GET', BASE . '/v2.php?_r=course&tenant=demo');
-        assert_true(str_contains($htmlList, 'PT协讲丁') && str_contains($htmlList, 'PT协讲戊'), '列表应渲染协讲 chips');
+        assert_true(str_contains($htmlList, 'PT协讲丁') && str_contains($htmlList, 'PT协讲戊'), '列表应渲染全部授课老师 chips');
 
-        // 编辑页回显 selected
+        // 编辑页回显 checked（主讲 ∪ 协讲 = 两人都勾上）
         [, $htmlEdit2] = http('GET', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo');
-        assert_true((bool)preg_match('/<option value="' . $co1['id'] . '"[^>]*selected/', $htmlEdit2), '编辑页协讲丁应回显选中');
+        assert_true((bool)preg_match('/name="teacher_ids\[\]" value="' . $co1['id'] . '" checked/', $htmlEdit2), '编辑页丁应回显勾选');
+        assert_true((bool)preg_match('/name="teacher_ids\[\]" value="' . $co2['id'] . '" checked/', $htmlEdit2), '编辑页戊应回显勾选');
 
-        // 减员：只留丁
+        // 减员：只留丁 → 主讲=丁，戊移出
         [$code] = http('POST', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo', [
-            '_csrf' => $m[1], 'name' => $ptCourse['name'], 'price' => 10, 'teacher_id' => $ptTeacher['id'],
+            '_csrf' => $m[1], 'name' => $ptCourse['name'], 'price' => 10,
             'teacher_ids' => [$co1['id']],
         ]);
         assert_same(302, $code, '减员保存应 302');
-        assert_same([$co1['id']], array_column(\Plugin\course\CourseTeacherService::coTeachers((int)$ptCourse['id']), 'id'), '减员后应只剩丁');
+        assert_same((int)$co1['id'], (int)Db::scalar('SELECT teacher_id FROM courses WHERE id=' . $ptCourse['id']), '减员后主讲应=丁');
+        assert_same([], \Plugin\course\CourseTeacherService::coTeachers((int)$ptCourse['id']), '减员后无协讲');
         [, $htmlList2] = http('GET', BASE . '/v2.php?_r=course&tenant=demo');
         assert_true(str_contains($htmlList2, 'PT协讲丁'), '减员后列表仍应显示丁');
         assert_false(str_contains($htmlList2, 'PT协讲戊'), '减员后列表不应再显示戊');
