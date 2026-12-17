@@ -31,6 +31,9 @@ student_admin_flash($flash);
 /* 时间列小字号（2026-12-17 用户裁定）：一行记录更舒展；手机端需盖过 admin.css xk-mfit 的 16px */
 .ctl-time { font-size: 12px; }
 @media (max-width: 720px) { table td.ctl-time { font-size: 11px !important; } }
+/* 「人数 N/M」按钮与时间列同规格（2026-12-17 用户反馈大小不和谐）：12px/手机 11px，紧凑内边距 */
+.ctl-people-btn { font-size: 12px; padding: 4px 10px; height: auto; }
+@media (max-width: 720px) { table .ctl-people-btn { font-size: 11px !important; padding: 3px 8px; } }
 </style>
 <?php if ($error): ?>
 <div class="flash error"><?= e($error) ?></div>
