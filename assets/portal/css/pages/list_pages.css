@@ -892,6 +892,12 @@ body.page-student-edit .lp {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
 }
+/* 2026-12-17 修复：display:grid 覆盖 [hidden] UA 样式，导致常规价格行与活动套餐行同屏 */
+.ce-row[hidden],
+.ce-field[hidden],
+.ce-package-summary[hidden] {
+    display: none !important;
+}
 .ce-row .ce-field { margin-bottom: 0; }
 .ce-hint {
     display: flex;
