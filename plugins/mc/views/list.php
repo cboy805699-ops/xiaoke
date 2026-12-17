@@ -23,8 +23,8 @@ admin_layout_header('打卡辅助', '教务', \App\Tenant\TenantResolver::url('c
             <?php foreach ($rows as $row): ?>
                 <?php $status = (int)($row['status'] ?? 1) === 1; ?>
                 <tr>
-                    <td><a href="<?= e(\App\Tenant\TenantResolver::url('mc/view/' . $row['id'])) ?>"><?= e($row['name']) ?></a></td>
-                    <td><?= e($row['start_date']) ?> ~ <?= e($row['end_date']) ?></td>
+                    <td><div class="mc-clip"><a href="<?= e(\App\Tenant\TenantResolver::url('mc/view/' . $row['id'])) ?>" title="<?= e($row['name']) ?>"><?= e($row['name']) ?></a></div></td>
+                    <td><div class="mc-clip"><?= e($row['start_date']) ?> ~ <?= e($row['end_date']) ?></div></td>
                     <td><?= e(rtrim(rtrim((string)$row['day_score'], '0'), '.')) ?></td>
                     <td><?= (int)($row['member_count'] ?? 0) ?></td>
                     <td><?= (int)($row['record_count'] ?? 0) ?></td>
@@ -61,5 +61,15 @@ admin_layout_header('打卡辅助', '教务', \App\Tenant\TenantResolver::url('c
 .mc-badge.off{background:#f1f5f9;color:#64748b}
 .mc-ops a,.mc-link-btn{color:var(--xk-link-blue);text-decoration:none;background:none;border:none;cursor:pointer;padding:0 6px;font-size:14px}
 .mc-empty{text-align:center;color:#94a3b8;padding:28px}
+.mc-clip{max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 手机端：钳制长文本列 + 压缩内边距，操作列（含删除/结束）一屏可见，残余超宽走 .tbl-scroll 横滑 */
+@media (max-width:720px){
+  .mc-clip{max-width:6em}
+  .mc-table{font-size:12px}
+  .mc-table th,.mc-table td{padding:8px 6px}
+  .mc-ops a,.mc-link-btn{font-size:12px;padding:0 3px}
+  .mc-badge{font-size:11px;padding:2px 7px}
+  .mc-table th:last-child,.mc-table td:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(0,0,0,.15)}
+}
 </style>
 <?php admin_layout_footer(); ?>
