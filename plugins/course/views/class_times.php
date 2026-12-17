@@ -28,6 +28,9 @@ student_admin_flash($flash);
 #ctlPeopleModal { position: fixed; inset: 0; margin: 0; z-index: 1000; background: rgba(0,0,0,0.45); justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
 #ctlPeopleModal:not([style*="none"]) { display: flex; }
 .ctl-people-panel { background: var(--xk-surface); border-radius: 12px; width: 100%; max-width: 420px; max-height: 76vh; overflow: auto; box-shadow: var(--xk-shadow-pop); padding: 16px; box-sizing: border-box; }
+/* 时间列小字号（2026-12-17 用户裁定）：一行记录更舒展；手机端需盖过 admin.css xk-mfit 的 16px */
+.ctl-time { font-size: 12px; }
+@media (max-width: 720px) { table td.ctl-time { font-size: 11px !important; } }
 </style>
 <?php if ($error): ?>
 <div class="flash error"><?= e($error) ?></div>
@@ -146,7 +149,7 @@ foreach ($groupedTimes as $daySlots) {
         $slotLabel = \Plugin\course\CourseRecordService::slotLabel($ct);
     ?>
     <tr<?= (int)$ct['status'] === 0 ? ' style="color:#aaa"' : '' ?>>
-      <td><i class="fa-solid fa-clock"></i> <?= e(substr((string)$ct['start_time'], 0, 5) . ' - ' . substr((string)$ct['end_time'], 0, 5)) ?></td>
+      <td class="ctl-time"><i class="fa-solid fa-clock"></i> <?= e(substr((string)$ct['start_time'], 0, 5) . ' - ' . substr((string)$ct['end_time'], 0, 5)) ?></td>
       <td>
         <?php
         $occColor = $max > 0 && $slotCount / $max >= 0.9 ? '#dc2626' : ($slotCount / $max >= 0.7 ? '#ea580c' : '#64748b');
