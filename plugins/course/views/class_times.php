@@ -151,11 +151,7 @@ foreach ($groupedTimes as $daySlots) {
     <tr<?= (int)$ct['status'] === 0 ? ' style="color:#aaa"' : '' ?>>
       <td class="ctl-time"><i class="fa-solid fa-clock"></i> <?= e(substr((string)$ct['start_time'], 0, 5) . ' - ' . substr((string)$ct['end_time'], 0, 5)) ?></td>
       <td>
-        <?php
-        $occColor = $max > 0 && $slotCount / $max >= 0.9 ? '#dc2626' : ($slotCount / $max >= 0.7 ? '#ea580c' : '#64748b');
-        ?>
-        <?php /* 「人数/满数」形态（2026-12-17 用户裁定）：已排/上限；上限 0（不限）显示「不限」；≥70%/≥90% 变色保留占用预警 */ ?>
-        <strong style="color:<?= $max > 0 ? $occColor : '#64748b' ?>"><?= $slotCount ?>/<?= $max > 0 ? $max : '不限' ?></strong>
+        <?php /* 「人数/满数」形态（2026-12-17 用户裁定）：仅按钮展示（列内数字与按钮重复，已去除）；上限 0（不限）显示「不限」 */ ?>
         <button type="button" class="gray ctl-people-btn" data-slot-id="<?= $slotId ?>" data-slot-label="<?= e($slotLabel) ?>">人数 <?= $slotCount ?>/<?= $max > 0 ? $max : '不限' ?></button>
       </td>
       <td>
