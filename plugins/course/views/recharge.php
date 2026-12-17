@@ -243,7 +243,7 @@ admin_layout_flash(null);
                     </div>
                     <div class="form-group">
                         <label for="total_fee"><i class="fa-solid fa-calculator"></i> 应付费用</label>
-                        <input type="text" id="total_fee" readonly value="¥0.00" class="input-readonly">
+                        <input type="text" id="total_fee" readonly value="¥0" class="input-readonly">
                     </div>
                 </div>
 
@@ -290,7 +290,7 @@ function openRechargeModal(card) {
     document.getElementById('hours').value = '';
     document.getElementById('price').value = '';
     document.getElementById('material_fee').value = 0;
-    document.getElementById('total_fee').value = '¥0.00';
+    document.getElementById('total_fee').value = '¥0';
     document.getElementById('remark').value = '';
     document.getElementById('amount').value = '0';
 
