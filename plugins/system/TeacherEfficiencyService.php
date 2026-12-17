@@ -103,7 +103,7 @@ final class TeacherEfficiencyService
         [$monthStart, $monthEnd] = self::monthRange($month);
 
         $teachers = Db::select(
-            'SELECT u.id, u.real_name FROM users u
+            'SELECT u.id, u.real_name, u.campus_id FROM users u
              WHERE u.role = 2 AND u.status != -1 AND u.deleted_at IS NULL'
             . SystemService::tenantAnd('u') . CampusScope::and('u') . '
              ORDER BY u.id ASC',
@@ -147,6 +147,9 @@ final class TeacherEfficiencyService
         $sumLessons = 0.0;
         $sumAmount = 0.0;
         $sumCost = 0.0;
+        // 分校区合计（阶段4，仅总校长视角有对比意义）：老师未绑定校区(campus_id=0)归本租户总校
+        $headId = CampusScope::writeCampus();
+        $campusAgg = [];
         foreach ($teachers as $t) {
             $tid = (int)$t['id'];
             $l = $lessons[$tid] ?? 0.0;
@@ -155,6 +158,12 @@ final class TeacherEfficiencyService
             $sumLessons += $l;
             $sumAmount += $a;
             $sumCost += $c;
+            $cid = (int)($t['campus_id'] ?? 0) ?: $headId;
+            $campusAgg[$cid] ??= ['campus_id' => $cid, 'lessons' => 0.0, 'amount' => 0.0, 'cost' => 0.0, 'teachers' => 0];
+            $campusAgg[$cid]['lessons'] += $l;
+            $campusAgg[$cid]['amount'] += $a;
+            $campusAgg[$cid]['cost'] += $c;
+            $campusAgg[$cid]['teachers']++;
             $rows[] = [
                 'teacher_id' => $tid,
                 'teacher_name' => (string)$t['real_name'],
@@ -166,9 +175,25 @@ final class TeacherEfficiencyService
             ];
         }
         usort($rows, static fn($x, $y) => $y['amount'] <=> $x['amount']);
+        // 校区名映射 + 排序（总校在前）
+        $campusNames = [];
+        foreach (Db::select('SELECT id, name FROM tenant_campuses WHERE status = 1' . SystemService::tenantAnd(), []) as $c) {
+            $campusNames[(int)$c['id']] = (string)$c['name'];
+        }
+        $campusTotals = array_values($campusAgg);
+        foreach ($campusTotals as &$ct) {
+            $cid = (int)$ct['campus_id'];
+            $ct['name'] = $campusNames[$cid] ?? ($cid > 0 ? '已删校区#' . $cid : '未分配');
+        }
+        unset($ct);
+        usort($campusTotals, static function ($a, $b) use ($headId) {
+            return [(int)$a['campus_id'] === $headId ? 0 : 1, (int)$a['campus_id']]
+                <=> [(int)$b['campus_id'] === $headId ? 0 : 1, (int)$b['campus_id']];
+        });
         return [
             'month' => $month,
             'rows' => $rows,
+            'campus_totals' => $campusTotals,
             'totals' => [
                 'lessons' => round($sumLessons, 2),
                 'amount' => round($sumAmount, 2),

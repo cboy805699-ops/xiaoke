@@ -80,6 +80,28 @@ $u = static fn(string $p, array $q = []): string => \App\Tenant\TenantResolver::
   </form>
 </div>
 
+<?php /* 阶段4 分校区对比（2026-12-17）：仅总校长且多校区时渲染，分校页面源码无此区块 */ ?>
+<?php if (\Plugin\system\CampusScope::mayViewAll() && count($report['campus_totals'] ?? []) > 1): ?>
+<div class="te-card">
+  <div class="is-card-title" style="margin-bottom:10px;">分校区对比（<?= $e($month) ?> 账期）</div>
+  <table class="te-table">
+    <thead><tr><th>校区</th><th>老师数</th><th>消课节数</th><th>课耗金额</th><th>成本合计</th><th>人效</th></tr></thead>
+    <tbody>
+    <?php foreach ($report['campus_totals'] as $ct): ?>
+      <tr>
+        <td><?= $e($ct['name']) ?><?= (int)$ct['campus_id'] === (int)\Plugin\system\CampusScope::writeCampus() ? ' <span class="te-muted">（总校）</span>' : '' ?></td>
+        <td><?= (int)$ct['teachers'] ?></td>
+        <td><?= $e($fmt($ct['lessons'])) ?></td>
+        <td><?= $e($money($ct['amount'])) ?></td>
+        <td><?= $e($money($ct['cost'])) ?></td>
+        <td><?php if ((float)$ct['cost'] > 0): ?><?= $e((string)round((float)$ct['amount'] / (float)$ct['cost'], 2)) ?><?php else: ?><span class="te-muted">—</span><?php endif; ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+</div>
+<?php endif; ?>
+
 <div class="te-card">
   <div class="is-card-title" style="margin-bottom:10px;">分老师明细（按课耗金额降序）</div>
   <?php if ($report['rows'] === []): ?>

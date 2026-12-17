@@ -275,4 +275,109 @@ final class OpsReportService
             ],
         ];
     }
+
+    /**
+     * 分校区对比（2026-12-17 阶段4，校长明确要求）：仅总校长视角（mayViewAll）返回数据。
+     *  - 口径与 incomeStats/incomeTrends 一致：实收/退费按 DATE(created_at) 区间且迁移截止日前充值排除；
+     *    课耗=type1 排除「取消赠课 #」「含退费」备注，金额=Σ(hours×价目价)；新增报名按 student_courses 区间；
+     *  - 归组：campus_id 为 0/NULL 的历史行归本租户总校（写入侧阶段2 起总会落校区，0 仅存在于改造前数据）；
+     *  - 分校视角调用返回空数组（视图层也以 mayViewAll 双重控制渲染）。
+     *
+     * @return array{head_id:int, rows:list<array{campus_id:int,name:string,new_enroll:int,recharge:float,refund:float,consume_hours:float,consume_amount:float,students:int}>, total:array}
+     */
+    public static function campusBreakdown(string $start, string $end): array
+    {
+        if (!CampusScope::mayViewAll()) {
+            return ['head_id' => 0, 'rows' => [], 'total' => []];
+        }
+        // 单校区租户无对比意义：直接返回空（保持单校区现状零变化）
+        $campusCount = (int)Db::scalar('SELECT COUNT(*) FROM tenant_campuses WHERE status = 1' . SystemService::tenantAnd());
+        if ($campusCount <= 1) {
+            return ['head_id' => 0, 'rows' => [], 'total' => []];
+        }
+        $headId = CampusScope::writeCampus();
+        $cut = SystemService::migrationCutoff();
+
+        // 充值(type2)/退费(type3) 按校区聚合
+        $money = Db::select(
+            'SELECT COALESCE(NULLIF(cr.campus_id, 0), ?) AS cid, cr.record_type AS t,
+                    COALESCE(SUM(cr.amount), 0) AS amt
+             FROM course_records cr
+             WHERE cr.record_type IN (2, 3) AND DATE(cr.created_at) BETWEEN ? AND ?'
+            . ($cut !== '' ? ' AND DATE(cr.created_at) > ?' : '')
+            . SystemService::tenantAnd('cr') . CampusScope::and('cr') . '
+             GROUP BY cid, t',
+            array_merge([$headId, $start, $end], $cut !== '' ? [$cut] : [])
+        );
+
+        // 课耗(type1 有效记录)：课时/金额(×价目价)/人次/消课人数
+        $consume = Db::select(
+            'SELECT COALESCE(NULLIF(cr.campus_id, 0), ?) AS cid,
+                    COALESCE(SUM(cr.hours), 0) AS h, COALESCE(SUM(cr.hours * c.price), 0) AS amt,
+                    COUNT(*) AS n, COUNT(DISTINCT cr.student_id) AS stu
+             FROM course_records cr
+             LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
+             WHERE cr.record_type = 1 AND ' . self::CONSUMED_COND . '
+               AND DATE(cr.created_at) BETWEEN ? AND ?'
+            . SystemService::tenantAnd('cr') . CampusScope::and('cr') . '
+             GROUP BY cid',
+            [$headId, $start, $end]
+        );
+
+        // 新增报名（student_courses 随学生校区落库；DATE() 包裹避免 datetime 与日期上界比较漏当日记录）
+        $enroll = Db::select(
+            'SELECT COALESCE(NULLIF(sc.campus_id, 0), ?) AS cid, COUNT(*) AS n
+             FROM student_courses sc
+             WHERE DATE(sc.created_at) BETWEEN ? AND ?'
+            . SystemService::tenantAnd('sc') . CampusScope::and('sc') . '
+             GROUP BY cid',
+            [$headId, $start, $end]
+        );
+
+        // 校区名映射（启用中）
+        $names = [];
+        foreach (Db::select('SELECT id, name FROM tenant_campuses WHERE status = 1' . SystemService::tenantAnd(), []) as $c) {
+            $names[(int)$c['id']] = (string)$c['name'];
+        }
+
+        $rows = [];
+        foreach ($money as $r) {
+            $cid = (int)$r['cid'];
+            $rows[$cid] ??= ['campus_id' => $cid, 'new_enroll' => 0, 'recharge' => 0.0, 'refund' => 0.0, 'consume_hours' => 0.0, 'consume_amount' => 0.0, 'students' => 0];
+            if ((int)$r['t'] === 2) {
+                $rows[$cid]['recharge'] = (float)$r['amt'];
+            } else {
+                $rows[$cid]['refund'] = (float)$r['amt'];
+            }
+        }
+        foreach ($consume as $r) {
+            $cid = (int)$r['cid'];
+            $rows[$cid] ??= ['campus_id' => $cid, 'new_enroll' => 0, 'recharge' => 0.0, 'refund' => 0.0, 'consume_hours' => 0.0, 'consume_amount' => 0.0, 'students' => 0];
+            $rows[$cid]['consume_hours'] = (float)$r['h'];
+            $rows[$cid]['consume_amount'] = (float)$r['amt'];
+            $rows[$cid]['students'] = (int)$r['stu'];
+        }
+        foreach ($enroll as $r) {
+            $cid = (int)$r['cid'];
+            $rows[$cid] ??= ['campus_id' => $cid, 'new_enroll' => 0, 'recharge' => 0.0, 'refund' => 0.0, 'consume_hours' => 0.0, 'consume_amount' => 0.0, 'students' => 0];
+            $rows[$cid]['new_enroll'] = (int)$r['n'];
+        }
+        foreach ($rows as &$row) {
+            $cid = $row['campus_id'];
+            $row['name'] = $names[$cid] ?? ($cid > 0 ? '已删校区#' . $cid : '未分配');
+        }
+        unset($row);
+        usort($rows, static function ($a, $b) use ($headId) {
+            return [(int)$a['campus_id'] === $headId ? 0 : 1, (int)$a['campus_id']]
+                <=> [(int)$b['campus_id'] === $headId ? 0 : 1, (int)$b['campus_id']];
+        });
+
+        $total = ['new_enroll' => 0, 'recharge' => 0.0, 'refund' => 0.0, 'consume_hours' => 0.0, 'consume_amount' => 0.0, 'students' => 0];
+        foreach ($rows as $row) {
+            foreach ($total as $k => $v) {
+                $total[$k] += $row[$k];
+            }
+        }
+        return ['head_id' => $headId, 'rows' => array_values($rows), 'total' => $total];
+    }
 }

@@ -81,6 +81,37 @@ $money = static function ($v): string { return number_format((float)$v, 0, '.', 
     </div>
   </form>
 </div>
+<?php /* 阶段4 分校区对比（2026-12-17）：仅总校长视角渲染，分校页面源码无此区块 */ ?>
+<?php if (\Plugin\system\CampusScope::mayViewAll() && count($breakdown['rows']) > 1): ?>
+<div class="is-record-card" style="border-left:4px solid var(--xk-primary);">
+  <div class="is-card-title"><i class="fa-solid fa-building-columns" style="color:var(--xk-primary);margin-right:6px;"></i>分校区对比（<?= $e($stats['start']) ?> ~ <?= $e($stats['end']) ?>）</div>
+  <table>
+    <thead><tr><th>校区</th><th class="num">新增报名</th><th class="num">实收</th><th class="num">退费</th><th class="num">课耗课时</th><th class="num">课耗金额</th><th class="num">消课人数</th></tr></thead>
+    <tbody>
+    <?php foreach ($breakdown['rows'] as $r): ?>
+      <tr>
+        <td><?= $e($r['name']) ?><?= (int)$r['campus_id'] === (int)$breakdown['head_id'] ? ' <span style="font-size:11px;color:#64748b;">（总校）</span>' : '' ?></td>
+        <td class="num"><?= (int)$r['new_enroll'] ?></td>
+        <td class="num">¥<?= $e(number_format((float)$r['recharge'], 0, '.', '')) ?></td>
+        <td class="num">¥<?= $e(number_format((float)$r['refund'], 0, '.', '')) ?></td>
+        <td class="num"><?= $e((string)number_format((float)$r['consume_hours'], 1, '.', '')) ?></td>
+        <td class="num">¥<?= $e(number_format((float)$r['consume_amount'], 0, '.', '')) ?></td>
+        <td class="num"><?= (int)$r['students'] ?></td>
+      </tr>
+    <?php endforeach; ?>
+      <tr style="font-weight:700;">
+        <td>合计</td>
+        <td class="num"><?= (int)$breakdown['total']['new_enroll'] ?></td>
+        <td class="num">¥<?= $e(number_format((float)$breakdown['total']['recharge'], 0, '.', '')) ?></td>
+        <td class="num">¥<?= $e(number_format((float)$breakdown['total']['refund'], 0, '.', '')) ?></td>
+        <td class="num"><?= $e((string)number_format((float)$breakdown['total']['consume_hours'], 1, '.', '')) ?></td>
+        <td class="num">¥<?= $e(number_format((float)$breakdown['total']['consume_amount'], 0, '.', '')) ?></td>
+        <td class="num"><?= (int)$breakdown['total']['students'] ?></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<?php endif; ?>
 <div class="is-record-card" id="isPrepaidCard" style="border-left:4px solid #f59e0b;">
   <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">
     <div class="is-card-title" style="margin-bottom:0;"><i class="fa-solid fa-scale-balanced" style="color:#f59e0b;margin-right:6px;"></i>预收负债（已收未消，还不是你的钱）</div>

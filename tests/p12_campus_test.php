@@ -89,6 +89,11 @@ register_shutdown_function(function () use ($originalCampus, $originalUser, $ori
     } else {
         Session::set('role', $originalRole);
     }
+    // 临时开通的功能码（阶段4 income 页需要 stats.income）
+    if (!empty($GLOBALS['__P12_PF_ADDED'])) {
+        [$pf, $ff] = $GLOBALS['__P12_PF_ADDED'];
+        Db::execute('DELETE FROM plan_features WHERE plan_id = ? AND feature_id = ?', [$pf, $ff]);
+    }
 });
 
 /** 建测试校区（返回 id） */
@@ -544,6 +549,10 @@ test('阶段3 人效隔离：老师人效报表按校区过滤老师与课耗归
     assert_same(50.0, (float)$rowB['cost'], '分校老师成本=50');
     assert_same(0.4, (float)$rowB['ratio'], '分校老师人效=20/50');
     assert_same(20.0, (float)$rep['totals']['amount'], '分校人效合计只含本校课耗');
+    // 阶段4：分校区合计（分校视角只有一组）
+    assert_same(1, count($rep['campus_totals']), '分校视角分校区合计只应有 1 组');
+    assert_same(20.0, (float)$rep['campus_totals'][0]['amount'], '分校组课耗合计');
+    assert_same(50.0, (float)$rep['campus_totals'][0]['cost'], '分校组成本合计');
 
     // 总校视图：两校区老师都在，合计仍只有分校老师有课耗
     Session::set('campus_id', 0);
@@ -551,6 +560,108 @@ test('阶段3 人效隔离：老师人效报表按校区过滤老师与课耗归
     $idsH = array_column($repH['rows'], 'teacher_id');
     assert_true(in_array($tBranch['id'], $idsH, true) && in_array($tHead['id'], $idsH, true), '总校长人效应含两校区老师');
     assert_same(20.0, (float)$repH['totals']['amount'], '总校长人效课耗合计=两校区合计');
+    // 阶段4：分校区合计（总校长视角两组，各归各校区）
+    $ctMap = [];
+    foreach ($repH['campus_totals'] as $ct) {
+        $ctMap[(int)$ct['campus_id']] = $ct;
+    }
+    assert_true(isset($ctMap[$branch], $ctMap[$head]), '总校长分校区合计应含两校区');
+    assert_same(20.0, (float)$ctMap[$branch]['amount'], '分校组课耗合计');
+    assert_same(50.0, (float)$ctMap[$branch]['cost'], '分校组成本合计');
+    assert_same(70.0, (float)$ctMap[$head]['cost'], '总校组成本合计');
+    assert_same(1, (int)$ctMap[$branch]['teachers'], '分校组老师数');
+    assert_same(1, (int)$ctMap[$head]['teachers'], '总校组老师数');
 });
+
+// ================= 阶段4：分校区对比视图（总校长专属） =================
+
+test('阶段4 对比服务：campusBreakdown 仅总校长返回数据且按校区正确分组', function (): void {
+    $today = date('Y-m-d');
+    $head = p12Campus('对比总', 1);
+    $branch = p12Campus('对比支');
+    $cHead = p12Course($head);
+    $cBranch = p12Course($branch);
+    $sHead = p12Student($head, 'P12对比总校生');
+    $sBranch = p12Student($branch, 'P12对比分校生');
+
+    // 分校视角：服务层直接返回空
+    Session::set('campus_id', $branch);
+    $bb = \Plugin\system\OpsReportService::campusBreakdown($today, $today);
+    assert_same([], $bb['rows'], '分校视角对比数据应为空数组');
+
+    // 双校区充值 + 分校消课（随学生校区落库）
+    Session::set('campus_id', $branch);
+    \Plugin\portal\MessageService::grantCourseHours([
+        'student_id' => $sBranch['id'], 'course_id' => $cBranch['id'], 'hours' => 5.0,
+        'amount' => 100, 'operator_id' => 999, 'remark' => 'P12对比支充',
+        'course_name' => 'P12对比支课', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+    Session::set('campus_id', 0);
+    \Plugin\portal\MessageService::grantCourseHours([
+        'student_id' => $sHead['id'], 'course_id' => $cHead['id'], 'hours' => 3.0,
+        'amount' => 200, 'operator_id' => 999, 'remark' => 'P12对比总充',
+        'course_name' => 'P12对比总课', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+    $r = \Plugin\course\CourseRecordService::deduct((int)$sBranch['id'], 2.0, (int)$cBranch['id'], 999, 'P12对比支消');
+    assert_true($r['success'], '对比消课应成功：' . ($r['message'] ?? ''));
+
+    // 总校长视角：两校区行各自正确
+    Session::set('campus_id', 0);
+    $bd = \Plugin\system\OpsReportService::campusBreakdown($today, $today);
+    $byId = [];
+    foreach ($bd['rows'] as $row) {
+        $byId[(int)$row['campus_id']] = $row;
+    }
+    assert_true(isset($byId[$head], $byId[$branch]), '总校长对比应含两校区行');
+    assert_same(200.0, (float)$byId[$head]['recharge'], '总校行实收只含本校');
+    assert_same(100.0, (float)$byId[$branch]['recharge'], '分校行实收只含本校');
+    assert_same(2.0, (float)$byId[$branch]['consume_hours'], '分校行课耗课时');
+    assert_same(20.0, (float)$byId[$branch]['consume_amount'], '分校行课耗金额=2课时×10元');
+    assert_same(1, (int)$byId[$branch]['students'], '分校行消课人数');
+    assert_same(1, (int)$byId[$head]['new_enroll'], '总校行新增报名');
+    assert_same(1, (int)$byId[$branch]['new_enroll'], '分校行新增报名');
+    // 合计=各行之和（不与历史数据断绝对值，避免污染）
+    $rowSum = 0.0;
+    foreach ($bd['rows'] as $row) {
+        $rowSum += (float)$row['recharge'];
+    }
+    assert_same($rowSum, (float)$bd['total']['recharge'], '合计实收应等于各行之和');
+    // 排序：headId（归并未分配历史行的目标校区）行若存在必排第一；本测试建的 is_head 校区不一定是租户 writeCampus 首选，不做绝对断言
+    foreach ($bd['rows'] as $i => $row) {
+        if ((int)$row['campus_id'] === (int)$bd['head_id']) {
+            assert_same(0, $i, 'headId 行应排第一');
+            break;
+        }
+    }
+});
+
+if ($serverUp) {
+    // income 页有 FeatureGate('stats.income') 门槛：demo 套餐未开通时临时开通（shutdown 清理）
+    $fid = (int)Db::scalar("SELECT id FROM features WHERE code = 'stats.income' LIMIT 1");
+    $pid = (int)Db::scalar('SELECT plan_id FROM tenants WHERE id = ?', [PT_TENANT]);
+    if ($fid > 0 && $pid > 0
+        && (int)Db::scalar('SELECT COUNT(*) FROM plan_features WHERE plan_id = ? AND feature_id = ?', [$pid, $fid]) === 0) {
+        Db::execute('INSERT INTO plan_features (plan_id, feature_id) VALUES (?, ?)', [$pid, $fid]);
+        $GLOBALS['__P12_PF_ADDED'] = [$pid, $fid];
+    }
+
+    test('阶段4 HTTP：分校校长收入页无对比区块，总校长有且含合计', function () use ($login, $httpGet, $cookieBranch, $cookieHead): void {
+        $e = $GLOBALS['__P12_E2P'];
+        [, $htmlB] = $httpGet(BASE . '/v2.php?_r=system/income&tenant=demo', $cookieBranch);
+        assert_false(str_contains($htmlB, '分校区对比'), '分校页面源码不应含对比区块');
+        $login($e['admHead'], $cookieHead);
+        [, $htmlH] = $httpGet(BASE . '/v2.php?_r=system/income&tenant=demo', $cookieHead);
+        assert_true(str_contains($htmlH, '分校区对比'), '总校长页面源码应含对比区块');
+        assert_true(str_contains($htmlH, '合计'), '对比区块应含合计行');
+    });
+
+    test('阶段4 HTTP：分校校长人效页无对比区块，总校长多校区时渲染', function () use ($httpGet, $cookieBranch, $cookieHead): void {
+        [, $htmlB] = $httpGet(BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo', $cookieBranch);
+        assert_false(str_contains($htmlB, '分校区对比'), '分校人效页不应含对比区块');
+        [, $htmlH] = $httpGet(BASE . '/v2.php?_r=system/teacher-efficiency&tenant=demo', $cookieHead);
+        // demo 租户此时已有多个校区（含历史老师归属），总校长应渲染对比表
+        assert_true(str_contains($htmlH, '分校区对比'), '总校长人效页应含对比区块');
+    });
+}
 
 exit(run());

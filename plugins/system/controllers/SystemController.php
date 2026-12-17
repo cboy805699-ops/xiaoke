@@ -257,6 +257,8 @@ final class SystemController
             'trends' => S::incomeTrends($courseId),
             // 2026-12-16 预收负债卡（运营总监评估 P0-3）：已收未消课时 × 充值加权单价
             'prepaid' => OpsReportService::prepaidLiability(),
+            // 2026-12-17 阶段4 分校区对比：仅总校长（mayViewAll）返回数据，分校为空数组
+            'breakdown' => OpsReportService::campusBreakdown($start, $end),
             'flash' => $this->flash(),
         ]);
     }
