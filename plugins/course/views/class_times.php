@@ -35,6 +35,9 @@ student_admin_flash($flash);
   table td.ctl-time { font-size: 12px !important; }
   table .ctl-people-btn { font-size: 12px !important; padding: 5px 10px; }
 }
+/* gray 按钮与背景太融合（2026-12-17 用户反馈）：页内加浅灰底+深边框，悬停加深 */
+.panel button.gray { background: #f1f5f9; border-color: #94a3b8; color: #475569; }
+.panel button.gray:hover { background: #e2e8f0; color: #1e293b; border-color: #64748b; }
 </style>
 <?php if ($error): ?>
 <div class="flash error"><?= e($error) ?></div>
