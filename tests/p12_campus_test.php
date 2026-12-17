@@ -912,6 +912,23 @@ if ($serverUp) {
         assert_same(0, (int)Db::scalar('SELECT campus_id FROM booking_form_fields WHERE id = ?', [$fH]), '总校长新建字段应落 0（通用）');
         [, $pubH] = $httpGet(BASE . '/v2.php?_r=booking/submit&tenant=demo', null);
         assert_true(str_contains($pubH, 'P12B总校新建字段'), '总校长新建字段应出现在无参公开页');
+
+        // 9. 2026-12-17 增量：radio/checkbox 公开页渲染与多选提交落库
+        Db::insert('booking_form_fields', ['field_name' => 'p12bfc' . $suffix2, 'field_label' => 'P12B兴趣',
+            'field_type' => 'checkbox', 'options' => '["钢琴","围棋","书法"]', 'is_required' => 0,
+            'sort_order' => 0, 'status' => 1, 'tenant_id' => PT_TENANT, 'campus_id' => 0]);
+        [, $pubRc] = $httpGet(BASE . '/v2.php?_r=booking/submit&tenant=demo', null);
+        assert_true(str_contains($pubRc, 'type="checkbox"') && str_contains($pubRc, 'value="钢琴"'), '复选字段应在公开页渲染');
+        $pubCookie3 = tempnam(sys_get_temp_dir(), 'p12ck_pub');
+        [$codeRc] = $csrfPost(
+            BASE . '/v2.php?_r=booking/submit&tenant=demo',
+            BASE . '/v2.php?_r=booking/submit&tenant=demo',
+            ['name' => 'P12B勾选', 'phone' => '13800000000', 'p12bfc' . $suffix2 => ['钢琴', '书法']],
+            $pubCookie3
+        );
+        assert_same(200, $codeRc, '复选提交应 200');
+        $rcVal = (string)Db::scalar('SELECT form_data FROM booking_records WHERE form_data LIKE ?', ['%P12B勾选%']);
+        assert_true(str_contains($rcVal, '钢琴，书法'), '复选多选应落「，」连接值');
     });
 }
 

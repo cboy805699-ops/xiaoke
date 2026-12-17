@@ -51,8 +51,9 @@ portal_layout_header('预约试听');
       <?php endif; ?>
       <?php foreach ($fields as $f): ?>
       <?php
-      // 旧版仅渲染 text/number/textarea/select/date 四类控件（booking_submit.php:71-119）
-      if (!in_array((string)$f['field_type'], ['text', 'number', 'textarea', 'select', 'date'], true)) {
+      // 旧版渲染 text/number/textarea/select/date 四类控件（booking_submit.php:71-119）；
+      // 2026-12-17 增量：补 radio/checkbox 渲染（提交端 is_array 早已支持，仅缺控件）
+      if (!in_array((string)$f['field_type'], ['text', 'number', 'textarea', 'select', 'date', 'radio', 'checkbox'], true)) {
           continue;
       }
       $val = (string)($formData[$f['field_name']] ?? '');
@@ -61,8 +62,22 @@ portal_layout_header('预约试听');
           'number' => 'fa-hashtag',
           'date' => 'fa-calendar',
           'select' => 'fa-list',
+          'radio' => 'fa-dot-circle',
+          'checkbox' => 'fa-square-check',
           default => 'fa-pen',
       };
+      // 选项来源（与 select 一致）：课程特例字段取 courses 表，其余取字段 options JSON
+      $isCourseField = (string)$f['field_name'] === 'course'
+          || mb_strpos((string)$f['field_label'], '意向课程') !== false
+          || mb_strpos((string)$f['field_label'], '课程') !== false;
+      $options = $isCourseField && $courses !== []
+          ? $courses
+          : (function () use ($f): array {
+              $decoded = json_decode((string)($f['options'] ?? ''), true);
+              return is_array($decoded) ? array_values(array_filter($decoded, 'is_string')) : [];
+          })();
+      // checkbox 回显：历史值按「，」拆分（提交端 implode('，') 存储）
+      $valArr = $val === '' ? [] : array_map('trim', explode('，', $val));
       ?>
       <div class="bks-group">
         <label class="bks-label" for="field_<?= e((string)$f['field_name']) ?>">
@@ -84,21 +99,25 @@ portal_layout_header('预约试听');
         <select class="bks-select" id="field_<?= e((string)$f['field_name']) ?>"
                 name="<?= e((string)$f['field_name']) ?>" <?= (int)$f['is_required'] === 1 ? 'required' : '' ?>>
           <option value="">请选择</option>
-          <?php
-          // 特例（旧 booking_submit.php:94）：字段名 course / 标签含「意向课程」/ 含「课程」→ 选项取 courses 表
-          $isCourseField = (string)$f['field_name'] === 'course'
-              || mb_strpos((string)$f['field_label'], '意向课程') !== false
-              || mb_strpos((string)$f['field_label'], '课程') !== false;
-          $options = $isCourseField && $courses !== []
-              ? $courses
-              : (function () use ($f): array {
-                  $decoded = json_decode((string)($f['options'] ?? ''), true);
-                  return is_array($decoded) ? array_values(array_filter($decoded, 'is_string')) : [];
-              })();
-          foreach ($options as $opt): ?>
+          <?php foreach ($options as $opt): ?>
           <option value="<?= e((string)$opt) ?>" <?= $val === (string)$opt ? 'selected' : '' ?>><?= e((string)$opt) ?></option>
           <?php endforeach; ?>
         </select>
+        <?php elseif ((string)$f['field_type'] === 'radio' || (string)$f['field_type'] === 'checkbox'): ?>
+        <div style="display:flex;flex-direction:column;gap:8px;padding-top:2px">
+          <?php foreach ($options as $opt): ?>
+          <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--xk-text,#555);font-weight:400">
+            <input type="<?= e((string)$f['field_type']) ?>"
+                   name="<?= e((string)$f['field_name']) ?><?= (string)$f['field_type'] === 'checkbox' ? '[]' : '' ?>"
+                   value="<?= e((string)$opt) ?>"
+                   <?= (string)$f['field_type'] === 'radio' && $val === (string)$opt ? 'checked' : '' ?>
+                   <?= (string)$f['field_type'] === 'checkbox' && in_array((string)$opt, $valArr, true) ? 'checked' : '' ?>
+                   <?= (int)$f['is_required'] === 1 ? 'required' : '' ?>>
+            <span><?= e((string)$opt) ?></span>
+          </label>
+          <?php endforeach; ?>
+          <?php if ($options === []): ?><span style="font-size:12px;color:var(--xk-muted,#999)">暂无可选项</span><?php endif; ?>
+        </div>
         <?php elseif ((string)$f['field_type'] === 'date'): ?>
         <input type="date" class="bks-input" id="field_<?= e((string)$f['field_name']) ?>"
                name="<?= e((string)$f['field_name']) ?>" <?= (int)$f['is_required'] === 1 ? 'required' : '' ?>>
