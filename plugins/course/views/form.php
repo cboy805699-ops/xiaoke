@@ -130,7 +130,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
                 <?php else: ?>
                 <div class="ce-teachers">
                     <?php foreach ($teachers as $teacher): $tid = (int)$teacher['id']; ?>
-                    <label class="ce-teacher-item">
+                    <label class="ce-teacher-item" data-cat="<?= (int)($teacher['category_id'] ?? 0) ?>">
                         <input type="checkbox" name="teacher_ids[]" value="<?= $tid ?>" <?= in_array($tid, $teacherAllIds ?? [], true) ? 'checked' : '' ?>>
                         <span><?= $e((string)$teacher['real_name']) ?></span>
                     </label>
@@ -263,6 +263,23 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
     Array.prototype.slice.call(document.querySelectorAll('.ce-rate-row')).forEach(function (row) {
         rateRows[row.getAttribute('data-teacher')] = row;
     });
+    // 2026-12-17 老师候选按归属类别联动：切类别实时重筛；
+    // 初始不清勾选（已选老师即使类别不符也保留显示，防换类别保存即丢）；
+    // 用户主动切换类别时，类别外勾选自动取消（所见即所得）。
+    var catSelect = document.querySelector('select[name="category_id"]');
+    function syncTeacherFilter(clearForeign) {
+        var cat = catSelect ? catSelect.value : '0';
+        tItems.forEach(function (item) {
+            var box = item.querySelector('input[type="checkbox"]');
+            var catMatch = (cat === '0') || (item.getAttribute('data-cat') === cat);
+            if (!catMatch && clearForeign && box) box.checked = false;
+            var keepChecked = box && box.checked && !clearForeign;
+            item.hidden = !(catMatch || keepChecked);
+            var row = box ? rateRows[box.value] : null;
+            if (row) row.hidden = !box.checked;
+        });
+    }
+    if (catSelect) catSelect.addEventListener('change', function () { syncTeacherFilter(true); });
     function syncPrimary() {
         var marked = false;
         tItems.forEach(function (item) {
@@ -286,6 +303,7 @@ $pageTitleText = $course ? '编辑课程' : '添加课程';
         var box = item.querySelector('input[type="checkbox"]');
         if (box) box.addEventListener('change', syncPrimary);
     });
+    syncTeacherFilter(false);
     syncPrimary();
 })();
 </script>

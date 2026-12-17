@@ -208,24 +208,11 @@ final class CourseController
                 array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
             ))
             : array_map('intval', (array)$req->input('teacher_ids', []));
-        // 2026-12-17 校长规则：课程归属类别后，授课老师候选只显示同类别老师；
-        // 未分类课程不限制（显示全部）；已在课程上的老师（历史/换类别）强制保留显示，避免保存即丢。
-        $courseCat = ($course !== null ? (int)($course['category_id'] ?? 0) : (int)$req->input('category_id', 0));
-        $selIds = array_values(array_unique(array_filter(array_map('intval', $teacherAllIds))));
-        $teacherSql = 'SELECT id, real_name FROM users WHERE role = 2 AND status = 1 AND tenant_id = ?';
+        // 2026-12-17 校长规则：授课老师候选按课程类别过滤。
+        // 服务端返回全部启用老师（含 category_id），首屏过滤与「归属类别」切换联动由前端 JS 完成
+        //（切换下拉时实时重筛，无需保存重开）。
+        $teacherSql = 'SELECT id, real_name, category_id FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? ORDER BY real_name';
         $teacherParams = [TenantResolver::id()];
-        if ($courseCat > 0) {
-            if ($selIds !== []) {
-                $in = implode(',', array_fill(0, count($selIds), '?'));
-                $teacherSql .= " AND (category_id = ? OR id IN ($in))";
-                $teacherParams[] = $courseCat;
-                array_push($teacherParams, ...$selIds);
-            } else {
-                $teacherSql .= ' AND category_id = ?';
-                $teacherParams[] = $courseCat;
-            }
-        }
-        $teacherSql .= ' ORDER BY real_name';
         Response::html(view('course::form', [
             'course'  => $course,
             'errors'  => $errors,
