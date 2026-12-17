@@ -1085,6 +1085,44 @@ if ($serverUp) {
         assert_true(str_contains($html4, '¥10/节'), '戊应按统一提成 10/节');
     });
 
+    test('HTTP：老师候选按课程类别过滤（未分类不限 / 同类别 / 已选老师保留）（2026-12-17）', function () use ($ptCourse) {
+        Db::execute("DELETE FROM categories WHERE tenant_id = ? AND name LIKE 'PT类别%'", [PT_TENANT]);
+        $catA = (int)Db::insert('categories', ['tenant_id' => PT_TENANT, 'name' => 'PT类别甲', 'status' => 1]);
+        $tSame = ptUser(2, ['real_name' => 'PT类别内师']);
+        $tOther = ptUser(2, ['real_name' => 'PT类别外师']);
+        $tOut = ptUser(2, ['real_name' => 'PT类别候选外']);
+        Db::execute('UPDATE users SET category_id = ? WHERE id = ?', [$catA, $tSame['id']]);
+        $course = ptCourse(['category_id' => $catA]);
+
+        // 未分类课程：全部老师可见
+        [, $html0] = http('GET', BASE . '/v2.php?_r=course/edit/' . $ptCourse['id'] . '&tenant=demo');
+        assert_true(str_contains($html0, 'PT类别外师'), '未分类课程应显示全部老师');
+
+        // 归属类别甲：只显示同类老师；已选的类别外老师强制保留
+        \Plugin\course\CourseTeacherService::saveCoTeachers((int)$course['id'], [(int)$tOther['id']], 0);
+        Db::execute('UPDATE courses SET category_id = ? WHERE id = ?', [$catA, $course['id']]);
+        [, $html1] = http('GET', BASE . '/v2.php?_r=course/edit/' . $course['id'] . '&tenant=demo');
+        assert_true(str_contains($html1, 'PT类别内师'), '同类别老师应显示');
+        assert_true(str_contains($html1, 'PT类别外师'), '已勾选的类别外老师应强制保留显示');
+        // 全列表其他老师（如 PT主讲师，未分类）不应出现
+        assert_false(str_contains($html1, 'PT类别候选外'), '类别外未选老师不应显示');
+
+        // 已选老师不在类别内仍可保存（勾选组含他）
+        preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html1, $m);
+        [$code] = http('POST', BASE . '/v2.php?_r=course/edit/' . $course['id'] . '&tenant=demo', [
+            '_csrf' => $m[1], 'name' => $course['name'], 'price' => 10,
+            'teacher_ids' => [$tSame['id'], $tOther['id']], 'category_id' => $catA,
+        ]);
+        assert_same(302, $code, '保存应 302');
+        // 主讲 = 勾选中姓名序最前（PT类别内师 < PT类别外师），另一人进协讲表
+        assert_same((int)$tSame['id'], (int)Db::scalar('SELECT teacher_id FROM courses WHERE id = ' . $course['id']), '主讲应为姓名序最前者');
+        assert_same(
+            [(int)$tOther['id']],
+            array_map('intval', array_column(\Plugin\course\CourseTeacherService::coTeachers((int)$course['id']), 'id')),
+            '另一位应进协讲表'
+        );
+    });
+
     test('HTTP：课时备份导出签名旁路（无会话 403 / 带签名 200 xlsx）', function () use ($ptStudent, $ptCourse) {
         // 页面应含签名导出链接
         [, $html] = http('GET', BASE . '/v2.php?_r=course/hour-backup&tenant=demo');

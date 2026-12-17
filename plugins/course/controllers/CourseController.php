@@ -201,6 +201,31 @@ final class CourseController
     private function form(?array $course, Request $req, array $errors): never
     {
         $old = static fn(string $key, mixed $default = '') => (string)$req->input($key, $course[$key] ?? $default);
+        // 2026-12-17 一课多师 v2（单一授课老师勾选组）：回显 = 主讲 ∪ 协讲；校验失败回显本次勾选
+        $teacherAllIds = $course !== null
+            ? array_values(array_merge(
+                array_filter([(int)($course['teacher_id'] ?? 0)]),
+                array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
+            ))
+            : array_map('intval', (array)$req->input('teacher_ids', []));
+        // 2026-12-17 校长规则：课程归属类别后，授课老师候选只显示同类别老师；
+        // 未分类课程不限制（显示全部）；已在课程上的老师（历史/换类别）强制保留显示，避免保存即丢。
+        $courseCat = ($course !== null ? (int)($course['category_id'] ?? 0) : (int)$req->input('category_id', 0));
+        $selIds = array_values(array_unique(array_filter(array_map('intval', $teacherAllIds))));
+        $teacherSql = 'SELECT id, real_name FROM users WHERE role = 2 AND status = 1 AND tenant_id = ?';
+        $teacherParams = [TenantResolver::id()];
+        if ($courseCat > 0) {
+            if ($selIds !== []) {
+                $in = implode(',', array_fill(0, count($selIds), '?'));
+                $teacherSql .= " AND (category_id = ? OR id IN ($in))";
+                $teacherParams[] = $courseCat;
+                array_push($teacherParams, ...$selIds);
+            } else {
+                $teacherSql .= ' AND category_id = ?';
+                $teacherParams[] = $courseCat;
+            }
+        }
+        $teacherSql .= ' ORDER BY real_name';
         Response::html(view('course::form', [
             'course'  => $course,
             'errors'  => $errors,
@@ -218,17 +243,10 @@ final class CourseController
                 'commission_per_lesson'=> (string)(int)round((float)$old('commission_per_lesson', '0')),
                 'status'               => (int)$req->input('status', $course['status'] ?? 1),
             ],
-            'teachers' => Db::select(
-                'SELECT id, real_name FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? ORDER BY real_name',
-                [TenantResolver::id()]
-            ),
+            'teachers' => Db::select($teacherSql, $teacherParams),
             // 2026-12-17 一课多师 v2（单一授课老师勾选组）：回显 = 主讲 ∪ 协讲；校验失败回显本次勾选
-            'teacherAllIds' => $course !== null
-                ? array_values(array_merge(
-                    array_filter([(int)($course['teacher_id'] ?? 0)]),
-                    array_map(static fn ($r) => (int)$r['id'], \Plugin\course\CourseTeacherService::coTeachers((int)$course['id']))
-                ))
-                : array_map('intval', (array)$req->input('teacher_ids', [])),
+            // 2026-12-17 一课多师 v2（单一授课老师勾选组）：回显 = 主讲 ∪ 协讲；校验失败回显本次勾选
+            'teacherAllIds' => $teacherAllIds,
             // 2026-12-17 老师级提成：编辑时已设名单回显；校验失败回显本次提交（金额整数化）
             'teacherRates' => $course !== null && $errors === []
                 ? array_map(static fn ($v) => (int)round((float)$v), \Plugin\course\CourseTeacherService::ratesMap((int)$course['id']))
