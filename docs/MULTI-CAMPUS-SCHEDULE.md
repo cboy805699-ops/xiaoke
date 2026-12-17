@@ -131,6 +131,14 @@
 4. **测试数据清理**：删除测试分校、测试账号、测试学生/课程/记录；确认租户9 回到单校区状态、生产数据无残留。
 5. 交付：更新 `MULTI-CAMPUS-PLAN.md` 状态列 + HANDOFF + 本计划勾选完成项。
 
+> **阶段6 完工记录（2026-12-17）——多校区改造整体收官**：
+> - **全量回归**：p12 校区专项 22/22 + 13 套功能回归全绿（`d1_acceptance` C-1/C-3 为 demo 库缺支付凭证的既有环境基线）。
+> - **租户9 双校区实测（生产库，即建即清）**：建测试分校（id=367）+ 总校管理员(campus=0) + 分校管理员 + 两学生/两课程；经服务层报课+充值+消课，落库归属五项校验全过（student_courses/充值 record_type=2/消课 record_type=1 均随学生校区）。
+> - **HTTP 端到端走查 22/22 全过**：分校管理员——学员列表只本校、跨校详情 403、本校详情 200、手改 `campus/switch?id=0` 被拒、checkin/mc/homework/booking 四长尾列表 200 且不含总校数据（「2026秋季打卡」「3222」）、income 页无对比区块；总校管理员——学员列表含两校、income 分校区对比区块含测试分校行与合计行、人效页 200。
+> - **清理与零残留复查 10/10**：先子表后主表删除（course_records×3 / student_courses×2 / student_points×1 / messages×2 / users×4 / courses×2 / campuses×1，服务层衍生的积分与站内信一并清除）；五表计数恢复基线（users=100 / courses=3 / tenant_campuses=1 / student_courses=89 / course_records=643）、租户9 校区数=1（总校 id=4 完好）、无任何 P6 前缀残留。
+> - **口径说明**：充值/退费流水在 `course_records`（record_type=2/3），`recharge_records` 属支付域（user_id、无 campus_id）不参与统计隔离；`student_points`/`mc_records` 等学生维度衍生表已在清理脚本中按学生 ID 扫除。
+> - **多校区改造阶段1~6 全部完工**：后续观察项（commissions/referrals 市场域保持租户级、class_notices 二期加 campus_id、公开预约表单分校专属化）见阶段5 记录。
+
 ## 八、风险登记（PM 持续跟踪）
 
 | 风险 | 影响 | 对策 |
