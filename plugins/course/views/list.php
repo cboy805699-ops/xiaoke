@@ -52,15 +52,6 @@ $renewalCount = count($packages);
   </div>
 </div>
 
-<div class="xk-card xk-card-flush">
-  <div class="xk-card-head"><i class="fa-solid fa-bolt"></i>常用操作</div>
-  <div class="xk-row" style="padding:12px 16px;margin:0">
-    <?php foreach ([['course/records', '消课记录', 'fa-clock-rotate-left'], ['course/record-add', '消课录入', 'fa-plus-minus'], ['course/recharge', '学生充值', 'fa-wallet'], ['course/class-times', '上课时间', 'fa-calendar-days'], ['course/hour-backup', '课时备份', 'fa-file-arrow-down']] as [$path, $label, $icon]): ?>
-      <a class="xk-btn xk-btn-ghost xk-btn-sm" href="<?= $e(TenantResolver::url($path)) ?>"><i class="fa-solid <?= $e($icon) ?>"></i><?= $e($label) ?></a>
-    <?php endforeach; ?>
-  </div>
-</div>
-
 <div class="lp" style="margin-top:14px">
     <nav class="cl-tabs" aria-label="课程分类">
         <span class="cl-tab is-on"><i class="fa-solid fa-book-open"></i>课程<span class="cl-tab-count"><?= $courseCount ?></span></span>
