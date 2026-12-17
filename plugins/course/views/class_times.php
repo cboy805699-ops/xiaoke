@@ -41,6 +41,9 @@ student_admin_flash($flash);
 /* 「禁用」（关闭时段）按钮仍不够醒目（2026-12-17 用户二次反馈）：深灰实底白字，与红色「删除」区分 */
 .panel button.ctl-toggle-btn { background: #475569; border-color: #475569; color: #fff; }
 .panel button.ctl-toggle-btn:hover { background: #334155; border-color: #334155; color: #fff; }
+/* 人数弹窗底部「关闭」按钮（2026-12-17 用户三次反馈定位：弹窗不在 .panel 内，前两次样式未覆盖）：深灰实底白字 */
+.ctl-people-panel button.gray { background: #475569; border-color: #475569; color: #fff; }
+.ctl-people-panel button.gray:hover { background: #334155; border-color: #334155; color: #fff; }
 </style>
 <?php if ($error): ?>
 <div class="flash error"><?= e($error) ?></div>
