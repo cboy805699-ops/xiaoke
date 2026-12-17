@@ -149,14 +149,11 @@ foreach ($groupedTimes as $daySlots) {
       <td><i class="fa-solid fa-clock"></i> <?= e(substr((string)$ct['start_time'], 0, 5) . ' - ' . substr((string)$ct['end_time'], 0, 5)) ?></td>
       <td>
         <?php
-        $occPct = $max > 0 ? (int)floor($slotCount / $max * 100) : -1;
         $occColor = $max > 0 && $slotCount / $max >= 0.9 ? '#dc2626' : ($slotCount / $max >= 0.7 ? '#ea580c' : '#64748b');
         ?>
-        <?= $max > 0 ? ('限 ' . $max . ' 人') : '不限人数' ?> · 已排 <?= $slotCount ?> 人
-        <?php if ($occPct >= 0 && (int)$ct['status'] === 1): ?>
-        <strong style="color:<?= $occColor ?>">（占用 <?= $occPct ?>%）</strong>
-        <?php endif; ?>
-        <button type="button" class="gray ctl-people-btn" data-slot-id="<?= $slotId ?>" data-slot-label="<?= e($slotLabel) ?>">人数<?= $slotCount > 0 ? ('(' . $slotCount . ')') : '' ?></button>
+        <?php /* 「人数/满数」形态（2026-12-17 用户裁定）：已排/上限；上限 0（不限）显示「不限」；≥70%/≥90% 变色保留占用预警 */ ?>
+        <strong style="color:<?= $max > 0 ? $occColor : '#64748b' ?>"><?= $slotCount ?>/<?= $max > 0 ? $max : '不限' ?></strong>
+        <button type="button" class="gray ctl-people-btn" data-slot-id="<?= $slotId ?>" data-slot-label="<?= e($slotLabel) ?>">人数 <?= $slotCount ?>/<?= $max > 0 ? $max : '不限' ?></button>
       </td>
       <td>
         <form method="POST" action="<?= e($actionUrl) ?>" style="display:inline">

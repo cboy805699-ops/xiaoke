@@ -769,8 +769,9 @@ if ($serverUp) {
             assert_same(200, $code, "GET {$path} 应 200");
             assert_true(str_contains($html, $needle), "GET {$path} 应含「{$needle}」");
             if ($path === '/course/class-times') {
-                assert_true(str_contains($html, '满班率概览') || str_contains($html, '限 ') , '上课时间页应含满班率概览或容纳信息（2026-12-17）');
-                assert_true(preg_match('/占用 \d+%/', $html) === 1 || str_contains($html, '不限人数'), '启用时段应显示占用率（2026-12-17）');
+                assert_true(str_contains($html, '满班率概览'), '上课时间页应含满班率概览（2026-12-17）');
+                // 「人数/满数」形态（2026-12-17 用户裁定）：已排/上限；上限 0 显示「不限」
+                assert_true(preg_match('/\d+\/(\d+|不限)/', $html) === 1, '启用时段应显示 人数/满数 形态');
             }
         }
         // 学生视角双路由（C1）：管理员访问 my-records 应重定向回 records
