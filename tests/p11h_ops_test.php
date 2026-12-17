@@ -70,6 +70,7 @@ register_shutdown_function(function (): void {
     Db::execute("DELETE FROM student_courses WHERE student_id IN ({$uids}) OR course_id IN ({$cids})");
     Db::execute("DELETE FROM teacher_costs WHERE id IN ({$tcids}) OR teacher_id IN ({$uids})");
     Db::execute("DELETE FROM lead_sources WHERE id IN ({$lsids})");
+    Db::execute("DELETE FROM system_settings WHERE setting_key IN ('renew_alert_balance', 'renew_alert_weeks') AND tenant_id = " . PT_TENANT);
     Db::execute("DELETE FROM courses WHERE id IN ({$cids})");
     Db::execute("DELETE FROM users WHERE id IN ({$uids})");
 });
@@ -453,6 +454,27 @@ test('招生漏斗：来源字典管理与三段漏斗差值（2026-12-17）', f
     assert_true(in_array($sid, $mRows, true), '当月视图含来源行');
 });
 
+// ================= P1 预警阈值自定义（2026-12-17） =================
+
+test('续费预警阈值：租户级持久化、校验与读取回落（2026-12-17）', function (): void {
+    $before = RA::thresholds();
+    // 非法值被拒（balance 0 会被读取端回落默认值，故不允许存 0）
+    assert_true(RA::saveThresholds(0, 2) !== '', '余额阈值 0 应被拒');
+    assert_true(RA::saveThresholds(100, 2) !== '', '余额阈值 100 应被拒');
+    assert_true(RA::saveThresholds(6, 0) !== '', '窗口 0 周应被拒');
+    assert_true(RA::saveThresholds(6, 13) !== '', '窗口 13 周应被拒');
+    // 合法自定义值持久化
+    assert_same('', RA::saveThresholds(7, 3), '合法自定义值保存成功');
+    assert_same(['balance' => 7, 'weeks' => 3], RA::thresholds(), '自定义阈值读回一致');
+    // alerts() 签名兼容（服务层直传不受影响）
+    $data = RA::alerts(7.0, 3.0);
+    assert_same(7.0, (float)$data['balance_threshold'], 'alerts 返回阈值字段');
+    // 恢复默认档（KV 写入 5/2，语义等同缺省）
+    assert_same('', RA::saveThresholds(5, 2));
+    assert_same(['balance' => 5, 'weeks' => 2], RA::thresholds(), '恢复默认档');
+    assert_same($before['balance'] === 5 ? 5 : $before['balance'], RA::thresholds()['balance'], '不破坏原有配置语义');
+});
+
 // ================= HTTP 冒烟（服务器未启动则跳过） =================
 
 $cookieFile = null;
@@ -500,6 +522,20 @@ test('HTTP：经营概览/续费预警/宫格入口可达', function (): void {
     [$c2, $b2] = http('GET', BASE . '/v2.php?_r=student/renew-alert&tenant=demo');
     assert_same(200, $c2, '续费预警应 200');
     assert_true(str_contains($b2, '预警口径'), '续费预警含口径说明');
+    // 阈值自定义（2026-12-17）：POST 保存自定义值 → 回显 → 预设档恢复
+    [$c] = http('POST', BASE . '/v2.php?_r=student/renew-alert&tenant=demo',
+        ['_csrf' => $m[1] ?? '', 'action' => 'save_thresholds', 'balance' => 6, 'weeks' => 3]);
+    assert_true($c === 200 || $c === 302, '阈值保存请求可达');
+    [$c, $b2] = http('GET', BASE . '/v2.php?_r=student/renew-alert&tenant=demo');
+    assert_same(200, $c, '保存后页面应 200');
+    assert_true(str_contains($b2, '预警口径已保存'), '保存成功 flash');
+    assert_true(str_contains($b2, '≤ <b>6</b> 次') || preg_match('/≤\s*<b>6<\/b>\s*次/', $b2) === 1, '自定义余额阈值 6 回显');
+    assert_true(preg_match('/预计\s*<b>3<\/b>\s*周/', $b2) === 1, '自定义窗口 3 周回显');
+    assert_true(str_contains($b2, 'name="balance"'), '自定义输入框存在');
+    [$c] = http('POST', BASE . '/v2.php?_r=student/renew-alert&tenant=demo',
+        ['_csrf' => $m[1] ?? '', 'action' => 'save_thresholds', 'balance' => 5, 'weeks' => 2]);
+    [$c, $b2] = http('GET', BASE . '/v2.php?_r=student/renew-alert&tenant=demo');
+    assert_true(preg_match('/≤\s*<b>5<\/b>\s*次/', $b2) === 1, '恢复默认档回显 5 次');
     [$c3, $b3] = http('GET', BASE . '/v2.php?_r=portal/admin-home&tenant=demo');
     assert_same(200, $c3, '管理宫格应 200');
     assert_true(str_contains($b3, '经营概览') && str_contains($b3, '续费预警'), '宫格含两个新入口');

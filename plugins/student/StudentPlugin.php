@@ -39,7 +39,9 @@ final class StudentPlugin implements PluginInterface
         // 久未上课查询（流失预警）：有报名关系的学员按最近一次消课排序
         $router->get('/idle', [controllers\StudentController::class, 'idle'], $guard);
         // 续费预警（2026-12-16 运营报表 P0-2）：课程余额低/快耗尽双口径
+        // POST：预警阈值租户级持久化（预设档/自定义输入统一保存，2026-12-17）
         $router->get('/renew-alert', [controllers\StudentController::class, 'renewAlert'], $guard);
+        $router->post('/renew-alert', [controllers\StudentController::class, 'renewAlert'], [...$guard, $csrf]);
         $router->get('/trash', [controllers\StudentController::class, 'trash'], $guard);
         $router->post('/trash/empty', [controllers\StudentController::class, 'trashEmpty'], [...$guard, $csrf]);
         $router->post('/restore/{id}', [controllers\StudentController::class, 'restore'], [...$guard, $csrf]);

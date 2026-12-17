@@ -178,13 +178,24 @@ final class StudentController
     /** 续费预警（2026-12-16 运营总监评估 P0-2）：课程余额低 / 快耗尽双口径名单 */
     public function renewAlert(Request $req): never
     {
-        $balanceThreshold = max(0, (int)$req->query('balance', 5));
-        $weeksThreshold = max(1, min(12, (int)$req->query('weeks', 2)));
+        // 预警阈值租户级持久化（2026-12-17）：预设档与自定义输入统一 POST 保存
+        if ($req->isPost() && (string)$req->input('action', '') === 'save_thresholds') {
+            $err = RenewAlertService::saveThresholds(
+                (int)$req->input('balance', -1),
+                (int)$req->input('weeks', -1)
+            );
+            StudentHourService::flashSet($err !== '' ? 'error' : 'success', $err !== '' ? $err : '预警口径已保存');
+            Response::redirect($this->url('renew-alert'));
+        }
+        $t = RenewAlertService::thresholds();
+        $balanceThreshold = $t['balance'];
+        $weeksThreshold = $t['weeks'];
         $data = RenewAlertService::alerts((float)$balanceThreshold, (float)$weeksThreshold);
         Response::html(view('student::renew_alert', [
             'rows' => $data['rows'],
             'balanceThreshold' => $balanceThreshold,
             'weeksThreshold' => $weeksThreshold,
+            'flash' => StudentHourService::flashGet(),
         ]));
     }
 

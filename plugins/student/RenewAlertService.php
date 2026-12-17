@@ -19,6 +19,37 @@ final class RenewAlertService
 {
     private const CONSUMED_COND = "(remark IS NULL OR (remark NOT LIKE '取消赠课 #%' AND remark NOT LIKE '%退费%'))";
 
+    public const DEFAULT_BALANCE = 5;
+    public const DEFAULT_WEEKS = 2;
+
+    /**
+     * 租户级预警阈值（system_settings KV 持久化，2026-12-17 校长需求「阈值自己填」）。
+     * 未配置或缺省回落 5 次 / 2 周（与旧默认一致）。预设档与自定义输入统一走 saveThresholds。
+     */
+    public static function thresholds(): array
+    {
+        $b = (int)\Plugin\course\CourseRecordService::getSetting('renew_alert_balance', '');
+        $w = (int)\Plugin\course\CourseRecordService::getSetting('renew_alert_weeks', '');
+        return [
+            'balance' => $b > 0 ? $b : self::DEFAULT_BALANCE,
+            'weeks' => $w > 0 ? $w : self::DEFAULT_WEEKS,
+        ];
+    }
+
+    /** 保存预警阈值：余额 1~99 次、窗口 1~12 周；返回错误文案，''=成功（0 会被读取端回落默认值，故不允许） */
+    public static function saveThresholds(int $balance, int $weeks): string
+    {
+        if ($balance < 1 || $balance > 99) {
+            return '余额阈值应在 1~99 次';
+        }
+        if ($weeks < 1 || $weeks > 12) {
+            return '耗尽窗口应在 1~12 周';
+        }
+        \Plugin\course\CourseRecordService::setSetting('renew_alert_balance', (string)$balance);
+        \Plugin\course\CourseRecordService::setSetting('renew_alert_weeks', (string)$weeks);
+        return '';
+    }
+
     /** @return array{rows:array,balance_threshold:float,weeks_threshold:float} */
     public static function alerts(float $hoursThreshold = 5.0, float $weeksThreshold = 2.0): array
     {

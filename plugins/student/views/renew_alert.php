@@ -1,21 +1,36 @@
 <?php
 /** 续费预警（运营报表 P0-2，2026-12-16）：低余额 / 快耗尽双口径名单 */
+/** 2026-12-17：预警阈值租户级持久化——预设档/自定义输入统一 POST save_thresholds 保存 */
 /** @var array $rows */
 /** @var int $balanceThreshold */
 /** @var int $weeksThreshold */
 require_once __DIR__ . '/../../portal/views/_admin_layout.php';
 
 admin_layout_header('续费预警', '运营', '', false);
+admin_layout_flash($flash ?? null);
 $e = 'htmlspecialchars';
-$url = static fn(array $p = []): string => \App\Tenant\TenantResolver::url('student/renew-alert', $p);
+$u = \App\Tenant\TenantResolver::url('student/renew-alert');
+/** 预设档按钮：当前阈值与该档一致时高亮 */
+$presetBtn = static function (string $label, int $b, int $w, bool $on) use ($e, $u): string {
+    return '<form method="post" action="' . $e($u) . '" style="display:inline;">'
+        . \App\Core\Csrf::field()
+        . '<input type="hidden" name="action" value="save_thresholds">'
+        . '<input type="hidden" name="balance" value="' . $b . '">'
+        . '<input type="hidden" name="weeks" value="' . $w . '">'
+        . '<button type="submit" class="ra-tab' . ($on ? ' is-on' : '') . '">' . $e($label) . '</button>'
+        . '</form>';
+};
+$isDefault = $balanceThreshold === 5 && $weeksThreshold === 2;
 ?>
 <style>
 .ra-bar { background: var(--xk-surface); border-radius: 10px; padding: 14px 15px; box-shadow: var(--xk-shadow); border: 1px solid #eef0f3; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .ra-thRESH { font-size: 13px; color: var(--xk-text-2); }
 .ra-thRESH b { color: var(--xk-text); }
-.ra-tabs { display: flex; gap: 6px; }
-.ra-tab { border: 1px solid var(--xk-border); border-radius: 8px; padding: 5px 12px; font-size: 12px; color: var(--xk-text-2); text-decoration: none; }
+.ra-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ra-tab { border: 1px solid var(--xk-border); border-radius: 8px; padding: 5px 12px; font-size: 12px; color: var(--xk-text-2); text-decoration: none; background: transparent; cursor: pointer; }
 .ra-tab.is-on { background: var(--xk-primary); border-color: var(--xk-primary); color: #fff; }
+.ra-input { border: 1px solid var(--xk-border); border-radius: 8px; padding: 5px 8px; font-size: 12px; width: 58px; text-align: center; }
+.ra-save { border: 1px solid var(--xk-primary); background: var(--xk-primary); border-radius: 8px; padding: 5px 12px; font-size: 12px; color: #fff; cursor: pointer; }
 .ra-table { width: 100%; border-collapse: collapse; background: var(--xk-surface); border-radius: 10px; overflow: hidden; box-shadow: var(--xk-shadow); border: 1px solid #eef0f3; }
 .ra-table th, .ra-table td { padding: 10px 12px; border-bottom: 1px solid var(--xk-border); text-align: left; font-size: 13px; }
 .ra-table th { color: var(--xk-text-2); font-weight: 600; white-space: nowrap; }
@@ -32,9 +47,18 @@ $url = static fn(array $p = []): string => \App\Tenant\TenantResolver::url('stud
     预警口径：课程余额 ≤ <b><?= (int)$balanceThreshold ?></b> 次，或按近 4 周周均消课预计 <b><?= (int)$weeksThreshold ?></b> 周内耗尽
   </div>
   <div class="ra-tabs">
-    <a class="ra-tab is-on" href="<?= $e($url()) ?>">默认（5 次 / 2 周）</a>
-    <a class="ra-tab" href="<?= $e($url(['balance' => 8, 'weeks' => 4])) ?>">宽松（8 次 / 4 周）</a>
-    <a class="ra-tab" href="<?= $e($url(['balance' => 3, 'weeks' => 1])) ?>">收紧（3 次 / 1 周）</a>
+    <?= $presetBtn('默认（5 次 / 2 周）', 5, 2, $isDefault) ?>
+    <?= $presetBtn('宽松（8 次 / 4 周）', 8, 4, $balanceThreshold === 8 && $weeksThreshold === 4) ?>
+    <?= $presetBtn('收紧（3 次 / 1 周）', 3, 1, $balanceThreshold === 3 && $weeksThreshold === 1) ?>
+    <form method="post" action="<?= $e($u) ?>" style="display:inline-flex;gap:6px;align-items:center;margin-left:4px;">
+      <?= \App\Core\Csrf::field() ?>
+      <input type="hidden" name="action" value="save_thresholds">
+      <input type="number" class="ra-input" name="balance" min="1" max="99" value="<?= (int)$balanceThreshold ?>" title="余额阈值（次）" required>
+      <span class="ra-thRESH">次 /</span>
+      <input type="number" class="ra-input" name="weeks" min="1" max="12" value="<?= (int)$weeksThreshold ?>" title="耗尽窗口（周）" required>
+      <span class="ra-thRESH">周</span>
+      <button type="submit" class="ra-save">保存</button>
+    </form>
   </div>
 </div>
 
