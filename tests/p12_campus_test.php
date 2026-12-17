@@ -837,14 +837,18 @@ if ($serverUp) {
         assert_true($fB > 0, '分校字段应落库');
         assert_same($branch, (int)Db::scalar('SELECT campus_id FROM booking_form_fields WHERE id = ?', [$fB]), '分校建字段应落分校 campus_id');
 
-        // 2. 分校管理列表只含本校字段（通用字段归总校长管，不出现在分校列表）
-        [, $htmlB] = $httpGet(BASE . '/v2.php?_r=booking&tenant=demo', $cookieBranch);
-        assert_true(str_contains($htmlB, 'P12B分校字段'), '分校管理列表应含本校字段');
-
-        // 3. 通用字段（campus_id=0，模拟总校长建）→ 公开页口径验证
+        // 1.5 预插通用字段（campus_id=0，模拟总校长建）供后续列表与公开页断言
         Db::insert('booking_form_fields', ['field_name' => 'p12bfz' . $suffix, 'field_label' => 'P12B通用字段',
             'field_type' => 'text', 'options' => null, 'is_required' => 0, 'sort_order' => 0, 'status' => 1,
             'tenant_id' => PT_TENANT, 'campus_id' => 0]);
+
+        // 2. 分校管理列表含本校字段与通用字段（口径修正：通用行可见但只读，归总校长管理）
+        [, $htmlB] = $httpGet(BASE . '/v2.php?_r=booking&tenant=demo', $cookieBranch);
+        assert_true(str_contains($htmlB, 'P12B分校字段'), '分校管理列表应含本校字段');
+        assert_true(str_contains($htmlB, 'P12B通用字段'), '分校管理列表应含通用字段（只读展示）');
+        assert_true(str_contains($htmlB, '总校管理'), '分校视图下通用字段应显示只读标记');
+
+        // 3. 公开页口径验证（通用字段已于 1.5 预插）
         [, $pubB] = $httpGet(BASE . '/v2.php?_r=booking/submit&tenant=demo&campus=' . $branch, null);
         assert_true(str_contains($pubB, 'P12B分校字段'), '分校公开页应显示分校专属字段');
         assert_true(str_contains($pubB, 'P12B通用字段'), '分校公开页应显示通用字段');
@@ -894,6 +898,20 @@ if ($serverUp) {
         $login($e['admHead'], $cookieHead);
         [, $htmlH] = $httpGet(BASE . '/v2.php?_r=booking&tenant=demo', $cookieHead);
         assert_true(str_contains($htmlH, 'P12B分校字段') && str_contains($htmlH, 'P12B通用字段'), '总校长管理列表应含分校与通用字段');
+
+        // 8. 口径修正：总校长新建字段落 0（全校通用）而非总校 ID，公开页无参可见
+        $suffix2 = bin2hex(random_bytes(3));
+        $createH = BASE . '/v2.php?_r=booking/fields/create&tenant=demo';
+        [$codeH] = $csrfPost($createH, $createH, [
+            'field_name' => 'p12bfh' . $suffix2, 'field_label' => 'P12B总校新建字段',
+            'field_type' => 'text', 'is_required' => '0', 'sort_order' => '0', 'status' => '1',
+        ], $cookieHead);
+        assert_same(302, $codeH, '总校长建字段应 302');
+        $fH = (int)Db::scalar('SELECT id FROM booking_form_fields WHERE field_name = ?', ['p12bfh' . $suffix2]);
+        assert_true($fH > 0, '总校长新建字段应落库');
+        assert_same(0, (int)Db::scalar('SELECT campus_id FROM booking_form_fields WHERE id = ?', [$fH]), '总校长新建字段应落 0（通用）');
+        [, $pubH] = $httpGet(BASE . '/v2.php?_r=booking/submit&tenant=demo', null);
+        assert_true(str_contains($pubH, 'P12B总校新建字段'), '总校长新建字段应出现在无参公开页');
     });
 }
 

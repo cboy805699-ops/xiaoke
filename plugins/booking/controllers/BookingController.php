@@ -35,9 +35,13 @@ final class BookingController
     public function fields(Request $req): never
     {
         $tenantId = TenantResolver::id();
-        // 二期B：表单字段按校区隔离（分校只管理本校字段；campus_id=0 通用字段仅总校长可见/管理）
+        // 二期B（2026-12-17 口径修正）：分校可见 本校 + 通用(campus_id=0) 字段，
+        // 通用行仅总校长可管理（操作守卫不变）；总校长视图（campus=0）全见
+        $cid = \Plugin\system\CampusScope::current();
         $rows = Db::select(
-            'SELECT * FROM booking_form_fields WHERE tenant_id = ?' . \Plugin\system\CampusScope::and() . ' ORDER BY sort_order ASC, id ASC',
+            'SELECT * FROM booking_form_fields WHERE tenant_id = ?'
+            . ($cid > 0 ? " AND (campus_id = 0 OR campus_id = {$cid})" : '')
+            . ' ORDER BY sort_order ASC, id ASC',
             [$tenantId]
         );
         // 归属校区名映射（列表徽标展示）
@@ -293,8 +297,8 @@ final class BookingController
 
     private function fieldForm(?array $field, Request $req, array $errors): never
     {
-        // 二期B：归属校区提示（编辑=字段现归属；新建=操作者将落校区）
-        $campusId = $field !== null ? (int)$field['campus_id'] : \Plugin\system\CampusScope::writeCampus();
+        // 二期B：归属校区提示（编辑=字段现归属；新建=当前视图校区，总校视图落 0 通用）
+        $campusId = $field !== null ? (int)$field['campus_id'] : \Plugin\system\CampusScope::current();
         $campusLabel = $campusId > 0
             ? (string)(Db::scalar('SELECT name FROM tenant_campuses WHERE id = ?', [$campusId]) ?: ('校区#' . $campusId))
             : '通用（全部校区可见）';
@@ -359,8 +363,9 @@ final class BookingController
         ];
         if ($field === null) {
             $data['tenant_id'] = TenantResolver::id();
-            // 二期B：新建字段落操作者校区（分校视图=本校；总校视图=本租户总校）
-            $data['campus_id'] = \Plugin\system\CampusScope::writeCampus();
+            // 二期B（口径修正）：新建字段落当前视图校区——分校=本校；总校视图=0（全校通用，
+            // 公开页无参口径仅认 campus_id=0，落总校 ID 会导致新字段公开页不显示）
+            $data['campus_id'] = \Plugin\system\CampusScope::current();
             Db::insert('booking_form_fields', $data);
             Session::set('flash', ['type' => 'success', 'message' => '添加成功']);
         } else {

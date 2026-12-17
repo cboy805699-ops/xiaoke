@@ -68,8 +68,12 @@ admin_layout_header('预约表单管理', '教务', '', false);
   <form method="post" action="<?= e(TenantResolver::url('/booking/fields/sort')) ?>" id="sort_form">
     <?= Csrf::field() ?>
     <?php foreach ($rows as $f): ?>
+    <?php
+    // 二期B（口径修正）：通用行(campus_id=0)归总校长管理；分校视图下只读展示
+    $canManage = \Plugin\system\CampusScope::isAll() || (int)$f['campus_id'] === \Plugin\system\CampusScope::current();
+    ?>
     <div class="bkf-item">
-      <div class="bkf-sort"><input type="number" name="sort[<?= (int)$f['id'] ?>]" value="<?= (int)$f['sort_order'] ?>" min="0"></div>
+      <div class="bkf-sort"><input type="number" name="sort[<?= (int)$f['id'] ?>]" value="<?= (int)$f['sort_order'] ?>" min="0"<?= $canManage ? '' : ' disabled' ?>></div>
       <div class="bkf-info">
         <div class="bkf-label"><?= e((string)$f['field_label']) ?></div>
         <div class="bkf-meta">
@@ -94,6 +98,9 @@ admin_layout_header('预约表单管理', '教务', '', false);
         <?php endif; ?>
       </div>
       <div class="bkf-actions">
+        <?php if (!$canManage): ?>
+        <span class="xk-tag xk-tag-muted"><i class="fa-solid fa-lock"></i> 总校管理</span>
+        <?php else: ?>
         <form method="post" action="<?= e(TenantResolver::url('/booking/fields/toggle/' . $f['id'])) ?>" style="display:inline">
           <?= Csrf::field() ?>
           <input type="hidden" name="status" value="<?= (int)$f['status'] === 1 ? 0 : 1 ?>">
@@ -106,6 +113,7 @@ admin_layout_header('预约表单管理', '教务', '', false);
           <?= Csrf::field() ?>
           <button type="submit" class="xk-btn xk-btn-danger xk-btn-sm"><i class="fa-solid fa-trash"></i> 删除</button>
         </form>
+        <?php endif; ?>
       </div>
     </div>
     <?php endforeach; ?>
