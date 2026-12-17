@@ -88,6 +88,10 @@ final class CourseRecordController
             $where .= ' AND DATE(cr.created_at) <= ?';
             $params[] = $endDate;
         }
+        // 多校区隔离（阶段2）：仅管理员视角按校区过滤（老师/学生不参与校区模型，仍按各自归属）
+        if ($isAdmin) {
+            $where .= \Plugin\system\CampusScope::and('cr');
+        }
         $where .= R::tenantAnd('cr');
         // 排除取消赠课、无课程的特殊扣减，只展示正常消课
         $where .= " AND cr.course_id > 0 AND (cr.remark IS NULL OR (cr.remark NOT LIKE '取消赠课 #%' AND cr.remark NOT LIKE '%退费%'))";
@@ -156,11 +160,16 @@ final class CourseRecordController
             }
             $recordId = (int)$req->input('record_id', 0);
             $record = $recordId > 0 ? Db::first(
-                'SELECT id, teacher_id, student_id, record_type, course_id, remark FROM course_records WHERE id = ?' . R::tenantAnd() . ' LIMIT 1',
+                'SELECT id, teacher_id, student_id, record_type, course_id, campus_id, remark FROM course_records WHERE id = ?' . R::tenantAnd() . ' LIMIT 1',
                 [$recordId]
             ) : null;
             if (!$record) {
                 Response::json(['ok' => false, 'message' => '记录不存在']);
+            }
+            // 多校区隔离（阶段2）：分校校长只能撤销本校消课记录
+            if ($isAdmin && !\Plugin\system\CampusScope::isAll()
+                && (int)($record['campus_id'] ?? 0) !== \Plugin\system\CampusScope::current()) {
+                Response::json(['ok' => false, 'message' => '只能撤销本校区的消课记录']);
             }
             if ($isTeacher && (int)$record['teacher_id'] !== $uid) {
                 Response::json(['ok' => false, 'message' => '只能撤销自己录入的消课']);
@@ -417,7 +426,7 @@ final class CourseRecordController
                          INNER JOIN users st ON cr2.student_id = st.id
                          WHERE cr2.teacher_id = u.id AND st.status = 1" . R::tenantAnd('cr2') . R::tenantAnd('st') . ") as student_count
                  FROM users u
-                 WHERE u.role = ? AND u.status = 1" . R::tenantAnd('u') . '
+                 WHERE u.role = ? AND u.status = 1" . R::tenantAnd('u') . \Plugin\system\CampusScope::and('u') . '
                  ORDER BY u.real_name',
                 [R::ROLE_TEACHER]
             );
@@ -696,8 +705,10 @@ final class CourseRecordController
             );
         } else {
             // 2026-12-17 老师下拉按课程类别过滤（同课程管理页 §3.85 口径）：带出 category_id 供前端实时筛选
+            // 阶段2 多校区：先校区（本校老师）再类别（前端 JS），两层过滤叠加
             $teachers = Db::select(
-                'SELECT id, real_name, category_id FROM users WHERE role = ? AND status = 1' . R::tenantAnd() . ' ORDER BY real_name',
+                'SELECT id, real_name, category_id FROM users WHERE role = ? AND status = 1' . R::tenantAnd()
+                . \Plugin\system\CampusScope::and() . ' ORDER BY real_name',
                 [R::ROLE_TEACHER]
             );
         }
@@ -706,7 +717,7 @@ final class CourseRecordController
             'SELECT c.*, u.real_name as teacher_name
              FROM courses c
              LEFT JOIN users u ON c.teacher_id = u.id
-             WHERE c.status = 1' . R::tenantAnd('c') . '
+             WHERE c.status = 1' . R::tenantAnd('c') . \Plugin\system\CampusScope::and('c') . '
              ORDER BY c.name'
         );
 
@@ -762,14 +773,15 @@ final class CourseRecordController
 
         $kwParams = [R::ROLE_STUDENT];
         $keywordSql = $keyword !== '' ? ' AND ' . R::keywordSql($keyword, $kwParams) : '';
+        $campusSql = \Plugin\system\CampusScope::and();
         $totalStudents = (int)Db::scalar(
-            "SELECT COUNT(*) FROM users WHERE role = ? AND status = 1 AND LEFT(username, 3) <> 'wx_'" . R::tenantAnd() . $keywordSql,
+            "SELECT COUNT(*) FROM users WHERE role = ? AND status = 1 AND LEFT(username, 3) <> 'wx_'" . R::tenantAnd() . $campusSql . $keywordSql,
             $kwParams
         );
         $students = Db::select(
             "SELECT id, real_name, phone, total_lessons, used_lessons
              FROM users
-             WHERE role = ? AND status = 1 AND LEFT(username, 3) <> 'wx_'" . R::tenantAnd() . $keywordSql . "
+             WHERE role = ? AND status = 1 AND LEFT(username, 3) <> 'wx_'" . R::tenantAnd() . $campusSql . $keywordSql . "
              ORDER BY real_name
              LIMIT {$offset}, {$perPage}",
             $kwParams
@@ -804,7 +816,7 @@ final class CourseRecordController
                     END as unit_price
              FROM courses c
              LEFT JOIN users u ON c.teacher_id = u.id
-             WHERE c.status = 1" . R::tenantAnd('c') . '
+             WHERE c.status = 1" . R::tenantAnd('c') . \Plugin\system\CampusScope::and('c') . '
              ORDER BY c.name'
         );
         $renewalPackages = Db::select(
@@ -999,12 +1011,9 @@ final class CourseRecordController
         $uid = (int)$hbUser['id'];
 
         // ① 学生范围：老师只看自己名下，管理员看全机构（沿用学生列表的隔离口径；旧 sqlScopeAnd = 租户 + 校区）
-        $studentWhere = "WHERE u.role = ? AND u.status != -1 AND LEFT(u.username, 3) <> 'wx_'" . R::tenantAnd('u');
+        $studentWhere = "WHERE u.role = ? AND u.status != -1 AND LEFT(u.username, 3) <> 'wx_'" . R::tenantAnd('u')
+            . \Plugin\system\CampusScope::and('u');
         $studentParams = [R::ROLE_STUDENT];
-        $cid = (int)Session::get('campus_id', 0);
-        if ($cid > 0) {
-            $studentWhere .= ' AND u.campus_id = ' . $cid;
-        }
         if ($hbIsTeacher) {
             $studentWhere .= ' AND EXISTS (SELECT 1 FROM student_courses sc WHERE sc.student_id = u.id AND sc.teacher_id = ?)';
             $studentParams[] = $uid;

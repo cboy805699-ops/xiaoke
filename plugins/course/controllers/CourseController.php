@@ -31,7 +31,7 @@ final class CourseController
              LEFT JOIN users u ON u.id = c.teacher_id
              LEFT JOIN (SELECT course_id, COUNT(*) AS student_count FROM student_courses
                         WHERE tenant_id = ? GROUP BY course_id) sc ON sc.course_id = c.id
-             WHERE c.tenant_id = ?{$catWhere}
+             WHERE c.tenant_id = ?{$catWhere}" . \Plugin\system\CampusScope::and('c') . "
              ORDER BY c.status DESC, c.id DESC",
             [$tenantId, $tenantId]
         );
@@ -47,7 +47,7 @@ final class CourseController
         $packages = Db::select(
             'SELECT rp.*, c.name AS course_name FROM renewal_packages rp
              LEFT JOIN courses c ON rp.course_id = c.id
-             WHERE rp.tenant_id = ?' . $pkgWhere . '
+             WHERE rp.tenant_id = ?' . $pkgWhere . \Plugin\system\CampusScope::and('c') . '
              ORDER BY rp.id DESC',
             $pkgParams
         );
@@ -215,8 +215,9 @@ final class CourseController
             : array_map('intval', (array)$req->input('teacher_ids', []));
         // 2026-12-17 校长规则：授课老师候选按课程类别过滤。
         // 服务端返回全部启用老师（含 category_id），首屏过滤与「归属类别」切换联动由前端 JS 完成
-        //（切换下拉时实时重筛，无需保存重开）。
-        $teacherSql = 'SELECT id, real_name, category_id FROM users WHERE role = 2 AND status = 1 AND tenant_id = ? ORDER BY real_name';
+        //（切换下拉时实时重筛，无需保存重开）。阶段2 多校区：老师候选先限本校（再由前端按类别筛）。
+        $teacherSql = 'SELECT id, real_name, category_id FROM users WHERE role = 2 AND status = 1 AND tenant_id = ?'
+            . \Plugin\system\CampusScope::and() . ' ORDER BY real_name';
         $teacherParams = [TenantResolver::id()];
         Response::html(view('course::form', [
             'course'  => $course,
@@ -320,6 +321,8 @@ final class CourseController
         }
 
         if ($course === null) {
+            // 多校区隔离（阶段2 写入侧）：新课程归属当前校区（总校视图=总校 ID，与历史数据一致）
+            $values['campus_id'] = \Plugin\system\CampusScope::writeCampus();
             $newId = (int)Db::insert('courses', $values + ['tenant_id' => $tenantId]);
             // 2026-12-17 一课多师 v2：协讲 = 勾选组 − 主讲（服务层自动剔除主讲/去重）
             \Plugin\course\CourseTeacherService::saveCoTeachers($newId, $teacherIds, $primaryId);

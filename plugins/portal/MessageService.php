@@ -322,7 +322,7 @@ final class MessageService
         if ($operatorId <= 0) {
             return ['ok' => false, 'message' => '缺少操作人'];
         }
-        $student = Db::first('SELECT id, real_name, total_lessons FROM users WHERE id = ? AND role = ?' . self::tenantAnd(), [$studentId, self::ROLE_STUDENT]);
+        $student = Db::first('SELECT id, real_name, total_lessons, campus_id FROM users WHERE id = ? AND role = ?' . self::tenantAnd(), [$studentId, self::ROLE_STUDENT]);
         if (!$student) {
             return ['ok' => false, 'message' => '学生不存在'];
         }
@@ -358,6 +358,8 @@ final class MessageService
                     'amount' => $amount,
                     'remark' => $remark,
                     'tenant_id' => $tenantId,
+                    // 多校区隔离（阶段2 写入侧）：充值记录随学生校区（阶段3 收入统计按校区）
+                    'campus_id' => (int)($student['campus_id'] ?? 0) ?: \Plugin\system\CampusScope::writeCampus(),
                     'created_at' => $now,
                 ]);
                 $existing = Db::first('SELECT id, teacher_id FROM student_courses WHERE student_id = ? AND course_id = ?' . self::tenantAnd(), [$studentId, $courseId]);
@@ -367,6 +369,8 @@ final class MessageService
                         'course_id' => $courseId,
                         'teacher_id' => $teacherId,
                         'tenant_id' => $tenantId,
+                        // 多校区隔离（阶段2 写入侧）：报课关系随学生校区
+                        'campus_id' => (int)($student['campus_id'] ?? 0) ?: \Plugin\system\CampusScope::writeCampus(),
                     ]);
                 } elseif ($teacherId > 0 && (empty($existing['teacher_id']) || (int)$existing['teacher_id'] !== $teacherId)) {
                     Db::execute('UPDATE student_courses SET teacher_id = ? WHERE id = ?', [$teacherId, (int)$existing['id']]);

@@ -338,6 +338,8 @@ final class SystemService
         $perPage = 15;
         $offset = ($page - 1) * $perPage;
         $where = 'WHERE role = ?' . self::tenantAnd();
+        // 多校区隔离（阶段2）：分校校长只看本校老师；总校（campus=0）不加条件
+        $where .= CampusScope::and();
         $params = [self::ROLE_TEACHER];
         if ($search !== '') {
             $where .= ' AND (real_name LIKE ? OR phone LIKE ? OR username LIKE ?)';
@@ -459,6 +461,8 @@ final class SystemService
             'status' => $status,
             'category_id' => $categoryId,
             'tenant_id' => self::tid(),
+            // 多校区隔离（阶段2 写入侧）：新老师归属当前校区（总校视图=总校 ID）
+            'campus_id' => CampusScope::writeCampus(),
         ]);
         return '';
     }

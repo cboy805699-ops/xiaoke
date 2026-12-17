@@ -56,6 +56,11 @@ register_shutdown_function(function () use ($originalCampus, $originalUser, $ori
     $uids = implode(',', $GLOBALS['__P12_USER_IDS'] ?: [0]);
     $cids = implode(',', $GLOBALS['__P12_CAMPUS_IDS'] ?: [0]);
     Db::execute("DELETE FROM users WHERE id IN ({$uids})");
+    $sids = implode(',', $GLOBALS['__P12_USER_IDS'] ?: [0]);
+    if ($sids !== '0') {
+        Db::execute("DELETE FROM student_courses WHERE student_id IN ({$sids})");
+        Db::execute("DELETE FROM course_records WHERE student_id IN ({$sids})");
+    }
     $kcids = implode(',', $GLOBALS['__P12_COURSE_IDS'] ?? [0]);
     if ($kcids !== '0') {
         Db::execute("DELETE FROM courses WHERE id IN ({$kcids})");
@@ -109,12 +114,14 @@ function p12Admin(int $campusId, string $name = 'P12管理员'): array
 
 // ================= 1. CampusScope 基座 =================
 
-test('CampusScope：campus=0 总校长 → and/whereStudent 返回空串、writeCampus=0', function (): void {
+test('CampusScope：campus=0 总校长 → and/whereStudent 返回空串、writeCampus=本租户总校ID', function (): void {
     Session::set('campus_id', 0);
     assert_same('', CS::and(), '总校 and 应为空串');
     assert_same('', CS::and('s'), '总校带别名 and 应为空串');
     assert_same('', CS::whereStudent('cr'), '总校 whereStudent 应为空串');
-    assert_same(0, CS::writeCampus(), '总校写入校区应为 0');
+    // 阶段2 语义：总校视图写入归属本租户总校（is_head=1），与历史数据一致；无总校兜底 0
+    $headId = (int)Db::scalar('SELECT id FROM tenant_campuses WHERE tenant_id = ? AND is_head = 1 AND status = 1 LIMIT 1', [PT_TENANT]);
+    assert_same($headId, CS::writeCampus(), '总校写入校区应为本租户总校 ID');
     assert_true(CS::isAll(), 'campus=0 应 isAll');
     assert_true(CS::mayViewAll(), 'campus=0 应 mayViewAll');
 });
@@ -233,5 +240,160 @@ test('campusDisplay：总校长(campus=0)展示分支正确（单校区=真实�
     assert_same(0, (int)$display['id'], '多校区总校长应显示全部校区(id=0)');
     assert_same('全部校区', (string)$display['name'], '多校区总校区名应为全部校区');
 });
+
+/** 建测试课程（绑定校区） */
+function p12Course(int $campusId): array
+{
+    $id = Db::insert('courses', [
+        'name' => 'P12课程' . bin2hex(random_bytes(3)), 'tenant_id' => PT_TENANT,
+        'campus_id' => $campusId, 'price' => 10, 'status' => 1,
+        'total_lessons' => 10, 'course_type' => 1, 'course_points' => 1,
+        'created_at' => date('Y-m-d H:i:s'),
+    ]);
+    $GLOBALS['__P12_COURSE_IDS'][] = $id;
+    return ['id' => $id];
+}
+
+// ================= 阶段2：双校区端到端（列表 + 写入） =================
+
+/** 建测试学生（role=1，绑定校区） */
+function p12Student(int $campusId, string $name): array
+{
+    $username = 'p12_stu_' . bin2hex(random_bytes(4));
+    $id = Db::insert('users', [
+        'username' => $username, 'password' => password_hash('p12_pass123', PASSWORD_DEFAULT),
+        'real_name' => $name, 'role' => 1, 'status' => 1, 'tenant_id' => PT_TENANT,
+        'campus_id' => $campusId, 'total_lessons' => 0, 'used_lessons' => 0,
+        'created_at' => date('Y-m-d H:i:s'),
+    ]);
+    $GLOBALS['__P12_USER_IDS'][] = $id;
+    return ['id' => $id, 'username' => $username, 'real_name' => $name];
+}
+
+$serverUp = \MiniT\http_ready(BASE . '/v2.php?_r=portal/home');
+if (!$serverUp) {
+    fwrite(STDOUT, "[skip] 测试服务器未就绪（8910），阶段2 HTTP 端到端段未执行——本次结果不是全量门禁\n");
+}
+
+test('阶段2 写入隔离：分校学生报课/充值记录落本校 campus_id', function (): void {
+    $branch = p12Campus('分校写入');
+    $stu = p12Student($branch, 'P12写入学生');
+    $course = p12Course($branch);
+    Session::set('campus_id', $branch);
+
+    \Plugin\portal\MessageService::grantCourseHours([
+        'student_id' => $stu['id'], 'course_id' => $course['id'], 'hours' => 5.0,
+        'amount' => 0, 'operator_id' => 999, 'remark' => 'P12写入隔离',
+        'course_name' => 'P12课程', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+
+    $scCampus = (int)Db::scalar('SELECT campus_id FROM student_courses WHERE student_id = ?', [$stu['id']]);
+    assert_same($branch, $scCampus, 'student_courses 应落学生校区');
+
+    $rcCampus = (int)Db::scalar(
+        "SELECT campus_id FROM course_records WHERE student_id = ? AND record_type = 2 AND remark = 'P12写入隔离' LIMIT 1",
+        [$stu['id']]
+    );
+    assert_same($branch, $rcCampus, '充值记录应落学生校区');
+});
+
+test('阶段2 消课归属：总校长给分校学生消课，记录仍归学生校区', function (): void {
+    $branch = p12Campus('分校消课');
+    $stu = p12Student($branch, 'P12消课学生');
+    $course = p12Course($branch);
+    \Plugin\portal\MessageService::grantCourseHours([
+        'student_id' => $stu['id'], 'course_id' => $course['id'], 'hours' => 5.0,
+        'amount' => 0, 'operator_id' => 999, 'remark' => 'P12消课准备',
+        'course_name' => 'P12消课课程', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+    $preCampus = (int)Db::scalar(
+        "SELECT campus_id FROM course_records WHERE student_id = ? AND remark = 'P12消课准备' LIMIT 1",
+        [$stu['id']]
+    );
+    assert_same($branch, $preCampus, '准备充值记录应落分校');
+
+    Session::set('campus_id', 0); // 总校长视角
+    $r = \Plugin\course\CourseRecordService::deduct((int)$stu['id'], 2.0, (int)$course['id'], 999, 'P12总校代消');
+    assert_true($r['success'], '消课应成功：' . ($r['message'] ?? ''));
+    $cid = (int)Db::scalar(
+        "SELECT campus_id FROM course_records WHERE student_id = ? AND record_type = 1 AND remark = 'P12总校代消' LIMIT 1",
+        [$stu['id']]
+    );
+    assert_same($branch, $cid, '消课记录应归学生校区，而非操作者当前视图');
+});
+
+if ($serverUp) {
+    $GLOBALS['__P12_E2P'] = (static function (): array {
+        $head = p12Campus('总校E2P', 1);
+        $branch = p12Campus('分校E2P');
+        $sHead = p12Student($head, 'P12E2P总校学生甲');
+        $sBranch = p12Student($branch, 'P12E2P分校学生乙');
+        $admBranch = p12Admin($branch, 'P12E2P分校校长');
+        $admHead = p12Admin($head, 'P12E2P总校长');
+        return compact('head', 'branch', 'sHead', 'sBranch', 'admBranch', 'admHead');
+    })();
+
+    $cookieBranch = tempnam(sys_get_temp_dir(), 'p12ck_b');
+    $cookieHead = tempnam(sys_get_temp_dir(), 'p12ck_h');
+    $httpGet = static function (string $url, ?string $cookie): array {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30,
+            CURLOPT_COOKIEFILE => $cookie, CURLOPT_COOKIEJAR => $cookie, CURLOPT_FOLLOWLOCATION => false,
+        ]);
+        $body = (string)curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        return [$code, $body];
+    };
+    $login = static function (array $admin, string $cookie) use ($httpGet): void {
+        [, $html] = $httpGet(BASE . '/v2.php?_r=auth/login&tenant=demo', $cookie);
+        assert_true(preg_match('/name="_csrf" value="([0-9a-f]+)"/', $html, $m) === 1, '登录页应含 csrf');
+        [$code] = (static function () use ($httpGet, $cookie, $m, $admin): array {
+            $ch = curl_init(BASE . '/v2.php?_r=auth/login&tenant=demo');
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_COOKIEFILE => $cookie,
+                CURLOPT_COOKIEJAR => $cookie, CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_POSTFIELDS => http_build_query(['_csrf' => $m[1], 'username' => $admin['username'], 'password' => 'p12_pass123']),
+            ]);
+            curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            curl_close($ch);
+            return [$code, ''];
+        })();
+        assert_same(302, $code, '登录应 302');
+    };
+
+    test('阶段2 HTTP：分校校长登录后学员列表只见本校学生', function () use ($login, $httpGet, $cookieBranch): void {
+        $e = $GLOBALS['__P12_E2P'];
+        $login($e['admBranch'], $cookieBranch);
+        [, $html] = $httpGet(BASE . '/v2.php?_r=student&tenant=demo', $cookieBranch);
+        assert_true(str_contains($html, 'P12E2P分校学生乙'), '分校列表应含本校学生');
+        assert_false(str_contains($html, 'P12E2P总校学生甲'), '分校列表不应含总校学生');
+    });
+
+    test('阶段2 HTTP：分校校长跨校区学员详情 → 403', function () use ($httpGet, $cookieBranch): void {
+        $e = $GLOBALS['__P12_E2P'];
+        [$code] = $httpGet(BASE . '/v2.php?_r=student/detail/' . $e['sHead']['id'] . '&tenant=demo', $cookieBranch);
+        assert_same(403, $code, '跨校区详情应 403');
+        [$codeOwn] = $httpGet(BASE . '/v2.php?_r=student/detail/' . $e['sBranch']['id'] . '&tenant=demo', $cookieBranch);
+        assert_same(200, $codeOwn, '本校详情应 200');
+    });
+
+    test('阶段2 HTTP：手改切换 URL 切全部校区被拒，列表仍本校', function () use ($httpGet, $cookieBranch): void {
+        $httpGet(BASE . '/v2.php?_r=system/campus/switch?id=0&return=index&tenant=demo', $cookieBranch);
+        [, $html] = $httpGet(BASE . '/v2.php?_r=student&tenant=demo', $cookieBranch);
+        assert_true(str_contains($html, 'P12E2P分校学生乙'), '切换被拒后仍应看到本校学生');
+        assert_false(str_contains($html, 'P12E2P总校学生甲'), '切换被拒后不应看到总校学生');
+    });
+
+    test('阶段2 HTTP：总校长登录看全部两校区学生（登录重置+看全部组合）', function () use ($login, $httpGet, $cookieHead): void {
+        $e = $GLOBALS['__P12_E2P'];
+        $login($e['admHead'], $cookieHead);
+        [, $html] = $httpGet(BASE . '/v2.php?_r=student&tenant=demo', $cookieHead);
+        assert_true(str_contains($html, 'P12E2P总校学生甲'), '总校列表应含总校学生');
+        assert_true(str_contains($html, 'P12E2P分校学生乙'), '总校列表应含分校学生');
+    });
+}
 
 exit(run());

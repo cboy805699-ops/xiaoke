@@ -185,7 +185,7 @@ final class CourseRecordService
 
         $recordId = Db::transaction(function () use ($studentId, $hours, $courseId, $operatorId, $remark, $course, $teacher, $teacherLabel, $newRemaining, $customPoints, $ts, $recordCreatedAt, $msgTime, $checkDay) {
             // 同步更新 users 表（保持向后兼容，旧版同款写法）
-            $student = Db::first('SELECT used_lessons FROM users WHERE id = ?' . $ts . ' FOR UPDATE', [$studentId]);
+            $student = Db::first('SELECT used_lessons, campus_id FROM users WHERE id = ?' . $ts . ' FOR UPDATE', [$studentId]);
             // 2026-12-14 PM 裁定黑B（批次2）：服务端幂等防重——行锁后检查同生同课同日（补录按所选日期）已消课则拒绝，
             // 防双击/重复提交产生第二条消课记录（前端 ajax_get_students 过滤之外的兜底，防重复扣课时）
             $dup = (int)Db::scalar(
@@ -212,6 +212,8 @@ final class CourseRecordService
                 'record_type' => self::RECORD_TYPE_DEDUCT,
                 'remark' => $remark,
                 'tenant_id' => self::tid(),
+                // 多校区隔离（阶段2 写入侧）：消课归属学生所在校区（分校统计按学生归属）
+                'campus_id' => (int)($student['campus_id'] ?? 0) ?: \Plugin\system\CampusScope::writeCampus(),
                 'created_at' => $recordCreatedAt,
             ]);
 
@@ -513,7 +515,7 @@ final class CourseRecordService
                 'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
                  FROM users u
                  INNER JOIN student_courses sc ON u.id = sc.student_id
-                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ?' . self::tenantAnd('u') .
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ?' . self::tenantAnd('u') . \Plugin\system\CampusScope::and('u') .
                 " AND LEFT(u.username, 3) <> 'wx_'
                  ORDER BY u.real_name",
                 [self::ROLE_STUDENT, $courseId]
@@ -523,7 +525,7 @@ final class CourseRecordService
                 'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
                  FROM users u
                  INNER JOIN student_courses sc ON u.id = sc.student_id
-                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ? AND sc.teacher_id = ?' . self::tenantAnd('u') .
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ? AND sc.teacher_id = ?' . self::tenantAnd('u') . \Plugin\system\CampusScope::and('u') .
                 " AND LEFT(u.username, 3) <> 'wx_'
                  ORDER BY u.real_name",
                 [self::ROLE_STUDENT, $courseId, $operatorId]
@@ -533,7 +535,7 @@ final class CourseRecordService
                 'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
                  FROM users u
                  INNER JOIN student_courses sc ON u.id = sc.student_id
-                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ? AND sc.teacher_id = ?' . self::tenantAnd('u') .
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ? AND sc.teacher_id = ?' . self::tenantAnd('u') . \Plugin\system\CampusScope::and('u') .
                 " AND LEFT(u.username, 3) <> 'wx_'
                  ORDER BY u.real_name",
                 [self::ROLE_STUDENT, $courseId, $filterTeacherId]
@@ -543,7 +545,7 @@ final class CourseRecordService
                 'SELECT u.id, u.real_name, u.total_lessons, u.used_lessons, sc.class_time
                  FROM users u
                  INNER JOIN student_courses sc ON u.id = sc.student_id
-                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ?' . self::tenantAnd('u') .
+                 WHERE u.role = ? AND u.status = 1 AND sc.course_id = ?' . self::tenantAnd('u') . \Plugin\system\CampusScope::and('u') .
                 " AND LEFT(u.username, 3) <> 'wx_'
                  ORDER BY u.real_name",
                 [self::ROLE_STUDENT, $courseId]
@@ -947,6 +949,7 @@ final class CourseRecordService
              LEFT JOIN courses c ON sc.course_id = c.id
              LEFT JOIN users tu ON sc.teacher_id = tu.id
              WHERE sc.class_time IS NOT NULL AND sc.class_time != '' AND sc.class_time != '[]' AND sc.class_time != 'null'" . $ts
+            . \Plugin\system\CampusScope::and('sc')
         );
         $map = [];
         foreach ($rows as $row) {

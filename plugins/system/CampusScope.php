@@ -67,10 +67,33 @@ final class CampusScope
             . ' AND cu.campus_id = ' . $cid . ')';
     }
 
-    /** 写入时落库的校区 ID：当前会话 >0 用当前，总校=0 保持 0（不擅自归属某分校） */
+    /**
+     * 写入时落库的校区 ID：
+     *   - 分校视图（session>0）→ 本校 ID；
+     *   - 总校视图（session=0）→ 本租户总校 ID（is_head=1，与历史数据归属一致，避免 0 造成分裂）；
+     *   - 无总校记录时兜底 0。
+     */
     public static function writeCampus(): int
     {
-        return self::current();
+        static $headCache = [];
+        $cid = self::current();
+        if ($cid > 0) {
+            return $cid;
+        }
+        $tid = TenantResolver::id();
+        if (!array_key_exists($tid, $headCache)) {
+            $row = null;
+            try {
+                $row = Db::first(
+                    'SELECT id FROM tenant_campuses WHERE is_head = 1 AND status = 1'
+                    . ($tid > 0 ? ' AND tenant_id = ' . $tid : '') . ' LIMIT 1'
+                );
+            } catch (\Throwable $e) {
+                $row = null;
+            }
+            $headCache[$tid] = $row ? (int)$row['id'] : 0;
+        }
+        return $headCache[$tid];
     }
 
     /**

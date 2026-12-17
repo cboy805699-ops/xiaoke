@@ -189,6 +189,8 @@ final class ReferralService
                 'record_type' => self::RECORD_TYPE_RECHARGE,
                 'remark' => '推荐奖励课时',
                 'tenant_id' => $tenantId,
+                // 多校区隔离（阶段2 写入侧）：奖励课时归属推荐人所在校区
+                'campus_id' => (int)(Db::scalar('SELECT campus_id FROM users WHERE id = ?', [$referrerId]) ?? 0) ?: \Plugin\system\CampusScope::writeCampus(),
             ]);
 
             self::notify($referrerId, '推荐奖励',

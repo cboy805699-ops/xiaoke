@@ -142,6 +142,8 @@ final class StudentScheduleController
                             'teacher_id' => $teacherId,
                             'class_time' => $classTimeJson,
                             'tenant_id'  => $tid,
+                            // 多校区隔离（阶段2 写入侧）：报课关系随学生校区
+                            'campus_id'  => (int)($student['campus_id'] ?? 0),
                         ]);
                     }
                     $success = '上课时间修改成功';

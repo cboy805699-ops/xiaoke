@@ -62,7 +62,8 @@ final class RenewAlertService
                         WHEN 3 THEN -cr.hours
                         ELSE -cr.hours END), 0) AS bal
              FROM course_records cr
-             WHERE cr.record_type IN (1, 2, 3)' . \Plugin\system\SystemService::tenantAnd('cr') . '
+             WHERE cr.record_type IN (1, 2, 3)' . \Plugin\system\SystemService::tenantAnd('cr')
+            . \Plugin\system\CampusScope::and('cr') . '
              GROUP BY cr.student_id, cr.course_id',
             []
         ) as $r) {
@@ -76,7 +77,8 @@ final class RenewAlertService
              FROM course_records cr
              WHERE cr.record_type = 1 AND ' . self::CONSUMED_COND . '
                AND cr.created_at >= DATE_SUB(NOW(), INTERVAL 28 DAY)'
-            . \Plugin\system\SystemService::tenantAnd('cr') . '
+            . \Plugin\system\SystemService::tenantAnd('cr')
+            . \Plugin\system\CampusScope::and('cr') . '
              GROUP BY cr.student_id, cr.course_id',
             []
         ) as $r) {
@@ -89,14 +91,16 @@ final class RenewAlertService
             "SELECT u.id, u.real_name, u.phone FROM users u
              WHERE u.role = 1 AND u.deleted_at IS NULL
                AND (u.username IS NULL OR u.username = '' OR LEFT(u.username, 3) <> 'wx_')"
-            . \Plugin\system\SystemService::tenantAnd('u'),
+            . \Plugin\system\SystemService::tenantAnd('u')
+            . \Plugin\system\CampusScope::and('u'),
             []
         ) as $u) {
             $students[(int)$u['id']] = $u;
         }
         $courses = [];
         foreach (Db::select(
-            'SELECT id, name FROM courses WHERE 1=1' . \Plugin\system\SystemService::tenantAnd(),
+            'SELECT id, name FROM courses WHERE 1=1' . \Plugin\system\SystemService::tenantAnd()
+            . \Plugin\system\CampusScope::and(),
             []
         ) as $c) {
             $courses[(int)$c['id']] = (string)$c['name'];

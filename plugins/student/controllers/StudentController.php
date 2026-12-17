@@ -41,6 +41,8 @@ final class StudentController
         $where = 'u.role = 1 AND u.status != -1 AND u.tenant_id = ?';
         // 微信访客（wx_ 前缀）不进正式学员列表（旧 sqlExcludeWxGuest）
         $where .= " AND (u.username IS NULL OR u.username = '' OR LEFT(u.username, 3) <> 'wx_')";
+        // 多校区隔离（阶段2）：分校校长只看本校学员；总校（campus=0）不加条件
+        $where .= \Plugin\system\CampusScope::and('u');
         $whereArgs = [$tenantId];
         // 老师只看自己关联的学生（旧 isTeacher 过滤）
         $user = Auth::user();
@@ -123,6 +125,7 @@ final class StudentController
 
         $where = "u.role = 1 AND u.status != -1 AND u.tenant_id = ?";
         $where .= " AND (u.username IS NULL OR u.username = '' OR LEFT(u.username, 3) <> 'wx_')";
+        $where .= \Plugin\system\CampusScope::and('u');
         $args = [$tenantId];
         if ($isTeacher) {
             $where .= ' AND EXISTS (SELECT 1 FROM student_courses sct WHERE sct.student_id = u.id AND sct.teacher_id = ?)';
@@ -268,6 +271,7 @@ final class StudentController
         if ($student === null) {
             Response::notFound('学员不存在');
         }
+        \Plugin\system\CampusScope::guard('users', $studentId, '无权查看其他校区的学员');
 
         $isAdmin = Auth::isAdmin();
         if ($isAdmin && empty($student['new_viewed'])) {
@@ -333,6 +337,7 @@ final class StudentController
         $offset = ($page - 1) * $perPage;
 
         $where = 'role = 1 AND status = -1 AND tenant_id = ?';
+        $where .= \Plugin\system\CampusScope::and();
         $params = [$tid];
         if ($search !== '') {
             $where .= ' AND (real_name LIKE ? OR phone LIKE ? OR username LIKE ?)';
@@ -528,6 +533,11 @@ final class StudentController
             'campus_id' => $values['campus_id'],
             'source_id' => $values['source_id'],
         ];
+        // 多校区隔离（阶段2 写入侧）：新建未选校区时自动归属当前校区
+        // （分校视图=本校；总校视图=本租户总校 ID，与历史数据归属一致）
+        if ($student === null && $data['campus_id'] <= 0) {
+            $data['campus_id'] = \Plugin\system\CampusScope::writeCampus();
+        }
         if ($password !== '') {
             $data['password'] = password_hash($password, PASSWORD_DEFAULT);
         }
@@ -545,11 +555,15 @@ final class StudentController
                 Db::insert('student_courses', [
                     'student_id' => $newId, 'course_id' => $initialCourseId, 'teacher_id' => 0,
                     'class_time' => '', 'tenant_id' => $tenantId,
+                    // 多校区隔离（阶段2 写入侧）：报课关系随学生校区
+                    'campus_id' => (int)($data['campus_id'] ?? 0),
                 ]);
                 Db::insert('course_records', [
                     'record_type' => 2, 'student_id' => $newId, 'course_id' => $initialCourseId,
                     'teacher_id' => 0, 'hours' => $initialLessons, 'amount' => 0, 'material_fee' => 0,
                     'remark' => '期初导入', 'tenant_id' => $tenantId,
+                    // 充值型记录同样随学生校区（阶段3 收入统计按校区）
+                    'campus_id' => (int)($data['campus_id'] ?? 0),
                 ]);
                 StudentHourService::flashSet('success', "学员已创建，期初课时 {$initialLessons} 节已导入（备注「期初导入」，可在消课记录中撤销）");
             }

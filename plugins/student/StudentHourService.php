@@ -187,6 +187,8 @@ final class StudentHourService
                     'amount'     => 0,
                     'remark'     => self::giftCancelRemark($giftId),
                     'tenant_id'  => $tid,
+                    // 多校区隔离（阶段2 写入侧）：记录归属学生所在校区
+                    'campus_id'  => (int)($student['campus_id'] ?? 0),
                     'created_at' => date('Y-m-d H:i:s'),
                 ]);
                 $courseName = '';
@@ -481,7 +483,7 @@ final class StudentHourService
         }
         $remaining = (float)$target['remaining_hours'];
         try {
-            Db::transaction(function () use ($studentId, $courseId, $amount, $remark, $target, $remaining, $tid): void {
+            Db::transaction(function () use ($studentId, $courseId, $amount, $remark, $target, $remaining, $tid, $student): void {
                 if ($remaining > 0) {
                     Db::insert('course_records', [
                         'student_id' => $studentId,
@@ -492,6 +494,8 @@ final class StudentHourService
                         'amount'     => 0,
                         'remark'     => '退费销课：退课程【' . $target['course_name'] . '】，清空剩余 ' . $remaining . ' 课时',
                         'tenant_id'  => $tid,
+                        // 多校区隔离（阶段2 写入侧）：记录归属学生所在校区
+                        'campus_id'  => (int)($student['campus_id'] ?? 0),
                         'created_at' => date('Y-m-d H:i:s'),
                     ]);
                 }
@@ -504,6 +508,7 @@ final class StudentHourService
                     'amount'     => $amount,
                     'remark'     => '课程退费：' . $target['course_name'] . ($remark !== '' ? ' - ' . $remark : '') . '，退回金额 ¥' . number_format($amount),
                     'tenant_id'  => $tid,
+                    'campus_id'  => (int)($student['campus_id'] ?? 0),
                     'created_at' => date('Y-m-d H:i:s'),
                 ]);
                 Db::execute('DELETE FROM student_courses WHERE student_id = ? AND course_id = ?', [$studentId, $courseId]);
@@ -551,7 +556,7 @@ final class StudentHourService
         }
         $totalRemaining = $preview['totalRemaining'];
         try {
-            Db::transaction(function () use ($studentId, $amount, $remark, $totalRemaining, $tid): void {
+            Db::transaction(function () use ($studentId, $amount, $remark, $totalRemaining, $tid, $student): void {
                 if ($totalRemaining > 0) {
                     Db::insert('course_records', [
                         'student_id' => $studentId,
@@ -562,6 +567,8 @@ final class StudentHourService
                         'amount'     => 0,
                         'remark'     => '退费销课：学生退费，清空剩余 ' . $totalRemaining . ' 课时',
                         'tenant_id'  => $tid,
+                        // 多校区隔离（阶段2 写入侧）：记录归属学生所在校区
+                        'campus_id'  => (int)($student['campus_id'] ?? 0),
                         'created_at' => date('Y-m-d H:i:s'),
                     ]);
                     Db::execute('UPDATE users SET total_lessons = 0 WHERE id = ?', [$studentId]);
@@ -575,6 +582,7 @@ final class StudentHourService
                     'amount'     => $amount,
                     'remark'     => '全部退费：' . ($remark !== '' ? $remark : '学生退费') . '，退回金额 ¥' . number_format($amount),
                     'tenant_id'  => $tid,
+                    'campus_id'  => (int)($student['campus_id'] ?? 0),
                     'created_at' => date('Y-m-d H:i:s'),
                 ]);
                 Db::execute('UPDATE users SET status = 0 WHERE id = ?', [$studentId]);
