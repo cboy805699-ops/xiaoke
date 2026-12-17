@@ -105,7 +105,7 @@ final class TeacherEfficiencyService
         $teachers = Db::select(
             'SELECT u.id, u.real_name FROM users u
              WHERE u.role = 2 AND u.status != -1 AND u.deleted_at IS NULL'
-            . SystemService::tenantAnd('u') . '
+            . SystemService::tenantAnd('u') . CampusScope::and('u') . '
              ORDER BY u.id ASC',
             []
         );
@@ -122,7 +122,7 @@ final class TeacherEfficiencyService
                  WHERE cr.record_type = 1
                    AND (cr.remark IS NULL OR (cr.remark NOT LIKE \'取消赠课 #%\' AND cr.remark NOT LIKE \'%退费%\'))
                    AND cr.created_at BETWEEN ? AND ?'
-                . SystemService::tenantAnd('cr') . '
+                . SystemService::tenantAnd('cr') . CampusScope::and('cr') . '
                  GROUP BY cr.teacher_id',
                 [$monthStart, $monthEnd]
             ) as $r

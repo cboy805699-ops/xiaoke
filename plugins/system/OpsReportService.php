@@ -31,38 +31,38 @@ final class OpsReportService
         $newStudents = (int)Db::scalar(
             'SELECT COUNT(*) FROM users u WHERE u.role = 1 AND u.deleted_at IS NULL'
             . " AND (u.username IS NULL OR u.username = '' OR LEFT(u.username, 3) <> 'wx_')"
-            . ' AND u.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('u'),
+            . ' AND u.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('u') . CampusScope::and('u'),
             [$dayStart, $dayEnd]
         );
 
         $lessons = (float)Db::scalar(
             'SELECT COALESCE(SUM(cr.hours), 0) FROM course_records cr
              WHERE cr.record_type = 1 AND cr.created_at BETWEEN ? AND ? AND ' . self::CONSUMED_COND
-            . SystemService::tenantAnd('cr'),
+            . SystemService::tenantAnd('cr') . CampusScope::and('cr'),
             [$dayStart, $dayEnd]
         );
         $lessonCount = (int)Db::scalar(
             'SELECT COUNT(*) FROM course_records cr
              WHERE cr.record_type = 1 AND cr.created_at BETWEEN ? AND ? AND ' . self::CONSUMED_COND
-            . SystemService::tenantAnd('cr'),
+            . SystemService::tenantAnd('cr') . CampusScope::and('cr'),
             [$dayStart, $dayEnd]
         );
 
         $recharge = (float)Db::scalar(
             'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr
              WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?'
-            . " AND DATE(cr.created_at) > ?" . SystemService::tenantAnd('cr'),
+            . " AND DATE(cr.created_at) > ?" . SystemService::tenantAnd('cr') . CampusScope::and('cr'),
             [$dayStart, $dayEnd, SystemService::migrationCutoff()]
         );
         $materialFee = (float)Db::scalar(
             'SELECT COALESCE(SUM(cr.material_fee), 0) FROM course_records cr
              WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?'
-            . " AND DATE(cr.created_at) > ?" . SystemService::tenantAnd('cr'),
+            . " AND DATE(cr.created_at) > ?" . SystemService::tenantAnd('cr') . CampusScope::and('cr'),
             [$dayStart, $dayEnd, SystemService::migrationCutoff()]
         );
         $refund = (float)Db::scalar(
             'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr
-             WHERE cr.record_type = 3 AND cr.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('cr'),
+             WHERE cr.record_type = 3 AND cr.created_at BETWEEN ? AND ?' . SystemService::tenantAnd('cr') . CampusScope::and('cr'),
             [$dayStart, $dayEnd]
         );
         $commission = (float)Db::scalar(
@@ -73,7 +73,7 @@ final class OpsReportService
 
         $newEnroll = (int)Db::scalar(
             'SELECT COUNT(*) FROM student_courses sc WHERE sc.created_at BETWEEN ? AND ?'
-            . SystemService::tenantAnd('sc'),
+            . SystemService::tenantAnd('sc') . CampusScope::and('sc'),
             [$dayStart, $dayEnd]
         );
 
@@ -81,7 +81,7 @@ final class OpsReportService
         $renewCount = (int)Db::scalar(
             'SELECT COUNT(*) FROM course_records cr
              WHERE cr.record_type = 2 AND cr.created_at BETWEEN ? AND ?'
-            . SystemService::tenantAnd('cr')
+            . SystemService::tenantAnd('cr') . CampusScope::and('cr')
             . ' AND EXISTS (SELECT 1 FROM student_courses sc
                             WHERE sc.student_id = cr.student_id AND sc.tenant_id = cr.tenant_id
                               AND sc.created_at <= DATE_SUB(?, INTERVAL 90 DAY))',
@@ -146,7 +146,7 @@ final class OpsReportService
         $recharged = [];
         foreach (Db::select(
             'SELECT cr.course_id, COALESCE(SUM(cr.hours),0) AS h, COALESCE(SUM(cr.amount),0) AS a
-             FROM course_records cr WHERE cr.record_type = 2' . SystemService::tenantAnd('cr') . '
+             FROM course_records cr WHERE cr.record_type = 2' . SystemService::tenantAnd('cr') . CampusScope::and('cr') . '
              GROUP BY cr.course_id',
             []
         ) as $r) {
@@ -159,7 +159,7 @@ final class OpsReportService
                     COALESCE(SUM(CASE WHEN DATE(cr.created_at) <= ? THEN cr.hours ELSE 0 END), 0) AS h_all,
                     COALESCE(SUM(CASE WHEN DATE(cr.created_at) >= ? THEN cr.hours ELSE 0 END), 0) AS h_month
              FROM course_records cr
-             WHERE cr.record_type = 1 AND ' . self::CONSUMED_COND . SystemService::tenantAnd('cr') . '
+             WHERE cr.record_type = 1 AND ' . self::CONSUMED_COND . SystemService::tenantAnd('cr') . CampusScope::and('cr') . '
              GROUP BY cr.course_id',
             [date('Y-m-d'), date('Y-m-01')]
         ) as $r) {
@@ -169,7 +169,7 @@ final class OpsReportService
         $refunded = [];
         foreach (Db::select(
             'SELECT cr.course_id, COALESCE(SUM(cr.hours),0) AS h
-             FROM course_records cr WHERE cr.record_type = 3' . SystemService::tenantAnd('cr') . '
+             FROM course_records cr WHERE cr.record_type = 3' . SystemService::tenantAnd('cr') . CampusScope::and('cr') . '
              GROUP BY cr.course_id',
             []
         ) as $r) {
@@ -177,7 +177,7 @@ final class OpsReportService
         }
         $prices = [];
         foreach (Db::select(
-            'SELECT id, name, price FROM courses WHERE 1=1' . SystemService::tenantAnd(),
+            'SELECT id, name, price FROM courses WHERE 1=1' . SystemService::tenantAnd() . CampusScope::and(),
             []
         ) as $c) {
             $prices[(int)$c['id']] = ['name' => (string)$c['name'], 'price' => (float)$c['price']];
@@ -232,11 +232,11 @@ final class OpsReportService
                     MIN(sc.created_at) AS first_enrolled_at,
                     MAX(cr.created_at) AS last_class_at
              FROM users u
-             JOIN student_courses sc ON sc.student_id = u.id' . SystemService::tenantAnd('sc') . '
-             LEFT JOIN course_records cr ON cr.student_id = u.id AND cr.record_type = 1' . SystemService::tenantAnd('cr') . '
+             JOIN student_courses sc ON sc.student_id = u.id' . SystemService::tenantAnd('sc') . CampusScope::and('sc') . '
+             LEFT JOIN course_records cr ON cr.student_id = u.id AND cr.record_type = 1' . SystemService::tenantAnd('cr') . CampusScope::and('cr') . '
              WHERE u.role = 1 AND u.status != -1 AND u.deleted_at IS NULL
                AND (u.username IS NULL OR u.username = \'\' OR LEFT(u.username, 3) <> \'wx_\')'
-            . SystemService::tenantAnd('u') . '
+            . SystemService::tenantAnd('u') . CampusScope::and('u') . '
              GROUP BY u.id',
             []
         );

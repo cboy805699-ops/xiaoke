@@ -48,6 +48,7 @@ if (!TenantResolver::activateTenant('demo')) {
 
 $GLOBALS['__P12_USER_IDS'] = [];
 $GLOBALS['__P12_CAMPUS_IDS'] = [];
+$GLOBALS['__P12_TEACHER_IDS'] = [];
 $GLOBALS['__P12_SESSION_CAMPUS'] = $originalCampus = Session::get('campus_id', null);
 $GLOBALS['__P12_SESSION_USER'] = $originalUser = Session::get('user_id', null);
 $GLOBALS['__P12_SESSION_ROLE'] = $originalRole = Session::get('role', null);
@@ -56,6 +57,10 @@ register_shutdown_function(function () use ($originalCampus, $originalUser, $ori
     $uids = implode(',', $GLOBALS['__P12_USER_IDS'] ?: [0]);
     $cids = implode(',', $GLOBALS['__P12_CAMPUS_IDS'] ?: [0]);
     Db::execute("DELETE FROM users WHERE id IN ({$uids})");
+    $tids = implode(',', $GLOBALS['__P12_TEACHER_IDS'] ?? [0]);
+    if ($tids !== '0') {
+        Db::execute("DELETE FROM teacher_costs WHERE teacher_id IN ({$tids})");
+    }
     $sids = implode(',', $GLOBALS['__P12_USER_IDS'] ?: [0]);
     if ($sids !== '0') {
         Db::execute("DELETE FROM student_courses WHERE student_id IN ({$sids})");
@@ -395,5 +400,157 @@ if ($serverUp) {
         assert_true(str_contains($html, 'P12E2P分校学生乙'), '总校列表应含分校学生');
     });
 }
+
+// ================= 阶段3：财务/统计隔离（B组） =================
+
+/** 建测试老师（role=2，绑定校区） */
+function p12Teacher(int $campusId, string $name): array
+{
+    $username = 'p12_tea_' . bin2hex(random_bytes(4));
+    $id = Db::insert('users', [
+        'username' => $username, 'password' => password_hash('p12_pass123', PASSWORD_DEFAULT),
+        'real_name' => $name, 'role' => 2, 'status' => 1, 'tenant_id' => PT_TENANT,
+        'campus_id' => $campusId, 'total_lessons' => 0, 'used_lessons' => 0,
+        'created_at' => date('Y-m-d H:i:s'),
+    ]);
+    $GLOBALS['__P12_USER_IDS'][] = $id;
+    $GLOBALS['__P12_TEACHER_IDS'][] = $id;
+    return ['id' => $id, 'real_name' => $name];
+}
+
+test('阶段3 统计隔离：收入统计/趋势/日报/负债/流失分层按校区过滤（分校=子集、总校=全额）', function (): void {
+    $today = date('Y-m-d');
+    $ym = date('Y-m');
+    // months 为列表（每行含 ym 字段），按 ym 取当月实收
+    $monthRecharge = static function (array $trend, string $ym): float {
+        foreach ($trend['months'] as $m) {
+            if ((string)$m['ym'] === $ym) {
+                return (float)$m['recharge'];
+            }
+        }
+        return 0.0;
+    };
+    $head = p12Campus('统计总', 1);
+    $branch = p12Campus('统计支');
+    $cHead = p12Course($head);   // price 10
+    $cBranch = p12Course($branch);
+    $cnHead = (string)Db::scalar('SELECT name FROM courses WHERE id = ?', [$cHead['id']]);
+    $cnBranch = (string)Db::scalar('SELECT name FROM courses WHERE id = ?', [$cBranch['id']]);
+    $sHead = p12Student($head, 'P12统计总校生');
+    $sBranch = p12Student($branch, 'P12统计分校生');
+
+    // ---- 基线（插入前，两种视角各取一次） ----
+    Session::set('campus_id', 0);
+    $h0Stats = \Plugin\system\SystemService::incomeStats($today, $today, 0);
+    $h0Daily = \Plugin\system\OpsReportService::daily($today);
+    $h0Trend = \Plugin\system\SystemService::incomeTrends(0);
+    $h0Churn = \Plugin\system\OpsReportService::churnLayers();
+    Session::set('campus_id', $branch);
+    $b0Stats = \Plugin\system\SystemService::incomeStats($today, $today, 0);
+    $b0Daily = \Plugin\system\OpsReportService::daily($today);
+    $b0Trend = \Plugin\system\SystemService::incomeTrends(0);
+    $b0Churn = \Plugin\system\OpsReportService::churnLayers();
+
+    // ---- 双校区各充值（随学生校区落库） ----
+    Session::set('campus_id', $branch);
+    \Plugin\portal\MessageService::grantCourseHours([
+        'student_id' => $sBranch['id'], 'course_id' => $cBranch['id'], 'hours' => 5.0,
+        'amount' => 100, 'operator_id' => 999, 'remark' => 'P12统计分校充值',
+        'course_name' => 'P12统计分校课', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+    Session::set('campus_id', 0);
+    \Plugin\portal\MessageService::grantCourseHours([
+        'student_id' => $sHead['id'], 'course_id' => $cHead['id'], 'hours' => 3.0,
+        'amount' => 200, 'operator_id' => 999, 'remark' => 'P12统计总校充值',
+        'course_name' => 'P12统计总校课', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+
+    // ---- 分校视图：只见本校 ----
+    Session::set('campus_id', $branch);
+    $bs = \Plugin\system\SystemService::incomeStats($today, $today, 0);
+    assert_same((float)$b0Stats['total_amount'] + 100.0, (float)$bs['total_amount'], '分校收入统计应只含本校充值');
+    $bNames = array_column($bs['recharges'], 'student_name');
+    assert_true(in_array('P12统计分校生', $bNames, true), '分校充值明细应含本校学生');
+    assert_false(in_array('P12统计总校生', $bNames, true), '分校充值明细不应含总校学生');
+    $bt = \Plugin\system\SystemService::incomeTrends(0);
+    assert_same((float)($b0Trend ? $monthRecharge($b0Trend, $ym) : 0) + 100.0,
+        $monthRecharge($bt, $ym), '分校趋势当月实收只含本校');
+    $bd = \Plugin\system\OpsReportService::daily($today);
+    assert_same((float)$b0Daily['recharge'] + 100.0, (float)$bd['recharge'], '分校日报实收只含本校');
+    $bch = \Plugin\system\OpsReportService::churnLayers();
+    assert_same((int)$b0Churn['total'] + 1, (int)$bch['total'], '分校流失分层只含本校新报课学员');
+    $bpl = \Plugin\system\OpsReportService::prepaidLiability();
+    $bplNames = array_column($bpl['items'], 'course_name');
+    assert_true(in_array($cnBranch, $bplNames, true), '分校预收负债应含本校课程');
+    assert_false(in_array($cnHead, $bplNames, true), '分校预收负债不应含总校课程');
+
+    // ---- 分校消课后日报课耗 ----
+    $r = \Plugin\course\CourseRecordService::deduct((int)$sBranch['id'], 2.0, (int)$cBranch['id'], 999, 'P12统计分校消课');
+    assert_true($r['success'], '分校消课应成功：' . ($r['message'] ?? ''));
+    $bd2 = \Plugin\system\OpsReportService::daily($today);
+    assert_same((float)$b0Daily['lessons'] + 2.0, (float)$bd2['lessons'], '分校日报课耗只含本校消课');
+
+    // ---- 总校视图：两校区合计 ----
+    Session::set('campus_id', 0);
+    $hs = \Plugin\system\SystemService::incomeStats($today, $today, 0);
+    assert_same((float)$h0Stats['total_amount'] + 300.0, (float)$hs['total_amount'], '总校长收入统计应为两校区合计');
+    $ht = \Plugin\system\SystemService::incomeTrends(0);
+    assert_same((float)($h0Trend ? $monthRecharge($h0Trend, $ym) : 0) + 300.0,
+        $monthRecharge($ht, $ym), '总校长趋势当月实收为两校区合计');
+    $hd = \Plugin\system\OpsReportService::daily($today);
+    assert_same((float)$h0Daily['recharge'] + 300.0, (float)$hd['recharge'], '总校长日报实收为两校区合计');
+    assert_same((float)$h0Daily['lessons'] + 2.0, (float)$hd['lessons'], '总校长日报课耗含分校消课');
+    $hch = \Plugin\system\OpsReportService::churnLayers();
+    assert_same((int)$h0Churn['total'] + 2, (int)$hch['total'], '总校长流失分层为两校区合计');
+    $hpl = \Plugin\system\OpsReportService::prepaidLiability();
+    $hplNames = array_column($hpl['items'], 'course_name');
+    assert_true(in_array($cnBranch, $hplNames, true) && in_array($cnHead, $hplNames, true), '总校长预收负债应含两校区课程');
+});
+
+test('阶段3 人效隔离：老师人效报表按校区过滤老师与课耗归属', function (): void {
+    $month = \Plugin\system\TeacherEfficiencyService::normalizeMonth('');
+    $head = p12Campus('人效总', 1);
+    $branch = p12Campus('人效支');
+    $tHead = p12Teacher($head, 'P12人效总校师');
+    $tBranch = p12Teacher($branch, 'P12人效分校师');
+    $cBranch = p12Course($branch);
+    $sBranch = p12Student($branch, 'P12人效生');
+
+    Session::set('campus_id', $branch);
+    \Plugin\portal\MessageService::grantCourseHours([
+        'student_id' => $sBranch['id'], 'course_id' => $cBranch['id'], 'hours' => 4.0,
+        'amount' => 40, 'operator_id' => 999, 'remark' => 'P12人效充值',
+        'course_name' => 'P12人效课', 'notify_student' => false, 'notify_teacher' => false,
+    ]);
+    // 分校老师（作为操作人）给本校学生消课 2 课时 × 价目价 10 = 20 元课耗
+    $r = \Plugin\course\CourseRecordService::deduct((int)$sBranch['id'], 2.0, (int)$cBranch['id'], (int)$tBranch['id'], 'P12人效消课');
+    assert_true($r['success'], '人效消课应成功：' . ($r['message'] ?? ''));
+    assert_same('', \Plugin\system\TeacherEfficiencyService::saveCost((int)$tBranch['id'], $month, 50.0, 'P12'), '分校师成本登记');
+    assert_same('', \Plugin\system\TeacherEfficiencyService::saveCost((int)$tHead['id'], $month, 70.0, 'P12'), '总校师成本登记');
+
+    // 分校视图：只见本校老师，课耗只含本校
+    $rep = \Plugin\system\TeacherEfficiencyService::report($month);
+    $ids = array_column($rep['rows'], 'teacher_id');
+    assert_true(in_array($tBranch['id'], $ids, true), '分校人效应含本校老师');
+    assert_false(in_array($tHead['id'], $ids, true), '分校人效不应含总校老师');
+    $rowB = null;
+    foreach ($rep['rows'] as $row) {
+        if ((int)$row['teacher_id'] === $tBranch['id']) {
+            $rowB = $row;
+        }
+    }
+    assert_true($rowB !== null, '分校老师行应存在');
+    assert_same(20.0, (float)$rowB['amount'], '分校老师课耗金额=2课时×10元');
+    assert_same(50.0, (float)$rowB['cost'], '分校老师成本=50');
+    assert_same(0.4, (float)$rowB['ratio'], '分校老师人效=20/50');
+    assert_same(20.0, (float)$rep['totals']['amount'], '分校人效合计只含本校课耗');
+
+    // 总校视图：两校区老师都在，合计仍只有分校老师有课耗
+    Session::set('campus_id', 0);
+    $repH = \Plugin\system\TeacherEfficiencyService::report($month);
+    $idsH = array_column($repH['rows'], 'teacher_id');
+    assert_true(in_array($tBranch['id'], $idsH, true) && in_array($tHead['id'], $idsH, true), '总校长人效应含两校区老师');
+    assert_same(20.0, (float)$repH['totals']['amount'], '总校长人效课耗合计=两校区合计');
+});
 
 exit(run());

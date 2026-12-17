@@ -506,7 +506,7 @@ final class SystemService
             [$start, $end] = [$end, $start];
         }
         $courseAnd = $courseId > 0 ? ' AND cr.course_id = ' . $courseId : '';
-        $base = 'cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?' . self::tenantAnd('cr') . $courseAnd;
+        $base = 'cr.record_type = ? AND DATE(cr.created_at) BETWEEN ? AND ?' . self::tenantAnd('cr') . CampusScope::and('cr') . $courseAnd;
         // 迁移截止日（含）之前的充值从经营口径排除（2026-12-16）
         $cutoff = self::migrationCutoff();
         $cutSql = $cutoff !== '' ? ' AND DATE(cr.created_at) > ?' : '';
@@ -541,13 +541,13 @@ final class SystemService
         $totalAmount = $sum($recharges);
         $totalRefund = $sum($refunds);
         $totalCommission = $sum($commissions);
-        $courses = Db::select('SELECT id, name FROM courses WHERE status = 1' . self::tenantAnd() . ' ORDER BY name');
+        $courses = Db::select('SELECT id, name FROM courses WHERE status = 1' . self::tenantAnd() . CampusScope::and() . ' ORDER BY name');
         // 迁移充值金额（区间内、截止日及以前），供页面标注「已排除历史迁移」
         $migrationAmount = 0.0;
         if ($cutoff !== '') {
             $migrationAmount = (float)Db::scalar(
                 'SELECT COALESCE(SUM(cr.amount), 0) FROM course_records cr WHERE cr.record_type = ?'
-                . " AND DATE(cr.created_at) BETWEEN ? AND ? AND DATE(cr.created_at) <= ?" . self::tenantAnd('cr') . $courseAnd,
+                . " AND DATE(cr.created_at) BETWEEN ? AND ? AND DATE(cr.created_at) <= ?" . self::tenantAnd('cr') . CampusScope::and('cr') . $courseAnd,
                 [\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $start, $end, $cutoff]
             );
         }
@@ -585,7 +585,7 @@ final class SystemService
                     COALESCE(SUM(cr.amount), 0) AS total
              FROM course_records cr
              WHERE cr.record_type = ? AND DATE(cr.created_at) <= ?{$cutSql}"
-            . self::tenantAnd('cr') . $courseAnd . '
+            . self::tenantAnd('cr') . CampusScope::and('cr') . $courseAnd . '
              GROUP BY ym, y',
             array_merge([\Plugin\course\CourseRecordService::RECORD_TYPE_RECHARGE, $today],
                 $migCut !== '' ? [$migCut] : [])
@@ -595,7 +595,7 @@ final class SystemService
                     COALESCE(SUM(cr.amount), 0) AS total
              FROM course_records cr
              WHERE cr.record_type = ? AND DATE(cr.created_at) <= ?"
-            . self::tenantAnd('cr') . $courseAnd . '
+            . self::tenantAnd('cr') . CampusScope::and('cr') . $courseAnd . '
              GROUP BY ym, y',
             [\Plugin\course\CourseRecordService::RECORD_TYPE_REFUND, $today]
         );
@@ -615,7 +615,7 @@ final class SystemService
              LEFT JOIN courses c ON c.id = cr.course_id AND c.tenant_id = cr.tenant_id
              WHERE cr.record_type = ? AND cr.course_id > 0 AND DATE(cr.created_at) <= ?
                AND (cr.remark IS NULL OR (cr.remark NOT LIKE '取消赠课 #%' AND cr.remark NOT LIKE '%退费%'))"
-            . self::tenantAnd('cr') . $courseAnd . '
+            . self::tenantAnd('cr') . CampusScope::and('cr') . $courseAnd . '
              GROUP BY ym, y',
             [\Plugin\course\CourseRecordService::RECORD_TYPE_DEDUCT, $today]
         );
